@@ -1,182 +1,412 @@
 (() => {
-"use strict";
-const db=window.supabase.createClient(window.NILEIN_SUPABASE_URL,window.NILEIN_SUPABASE_KEY),$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let user=null;const message=s=>$("#adminMessage").textContent=s;
-
-function resolveAdminIdentity(currentUser, rolesList) {
-  const email = String(currentUser?.email || "").trim().toLowerCase();
-  const roleNames = (rolesList || []).map(x => x.role);
-  const defaultTitle = roleNames.includes("leader")
-    ? "ليدر الدفعة"
-    : roleNames.includes("admin")
-      ? "مشرف عام المنصة"
-      : "مشرف المنصة";
-
-  if (email === "zullkifl8@gmail.com") {
-    return {
-      name: "ذوالكفل حسن",
-      title: "مصمم الموقع",
-      badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)",
-      emblem: "ذ",
-      quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
-    };
-  }
-
-  if (email === "ahmdabraralamin@gmail.com") {
-    return {
-      name: "أبرار الأمين",
-      title: "ليدر الدفعة",
-      badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)",
-      emblem: "أ",
-      quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
-    };
-  }
-
-  const metaName = String(currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || "").trim();
-  const fallbackName = email.split("@")[0] || "عضو الإدارة";
-  const displayName = metaName || fallbackName;
-  const initials = displayName.trim().slice(0, 1).toUpperCase() || "33";
-
-  return {
-    name: displayName,
-    title: defaultTitle,
-    badge: defaultTitle + " • محاسبة النيلين (الدفعة 33)",
-    emblem: initials,
-    quote: "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
+  "use strict";
+  const db = window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
+  const $ = s => document.querySelector(s);
+  const $$ = s => [...document.querySelectorAll(s)];
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  let user = null;
+  const message = s => { $("#adminMessage").textContent = s; };
+  const subTypeLabels = {
+    suggestion: "مقترح",
+    resource: "مورد دراسي",
+    correction: "بلاغ / تصحيح",
+    schedule: "جدول",
+    faq: "سؤال شائع",
+    other: "أخرى"
   };
-}
 
-function renderAdminIdentity(currentUser, rolesList) {
-  const idInfo = resolveAdminIdentity(currentUser, rolesList);
-  if ($("#adminDisplayName")) $("#adminDisplayName").textContent = idInfo.name + " — " + idInfo.title;
-  if ($("#adminRoleBadge")) $("#adminRoleBadge").textContent = idInfo.title;
-  if ($("#adminAvatar")) $("#adminAvatar").textContent = idInfo.emblem;
-  if ($("#whoami")) $("#whoami").textContent = currentUser.email + " · الأدوار: " + rolesList.map(x => x.role).join("، ");
-}
+  function resolveAdminIdentity(currentUser, rolesList) {
+    const email = String(currentUser?.email || "").trim().toLowerCase();
+    const roleNames = (rolesList || []).map(x => x.role);
+    const defaultTitle = roleNames.includes("leader")
+      ? "ليدر الدفعة"
+      : roleNames.includes("admin")
+        ? "مشرف عام المنصة"
+        : "مشرف المنصة";
 
-function showWelcomeModal(currentUser, rolesList) {
-  const modal = $("#welcomeModal");
-  if (!modal) return;
-  
+    if (email === "zullkifl8@gmail.com") {
+      return {
+        name: "ذوالكفل حسن",
+        title: "مصمم الموقع",
+        badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)",
+        emblem: "ذ",
+        quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
+      };
+    }
 
-  const p = resolveAdminIdentity(currentUser, rolesList);
-  $("#welcomeTitle").textContent = "أهلاً وسهلاً، " + p.name;
-  $("#welcomeRole").textContent = p.badge;
-  $("#welcomeQuote").textContent = p.quote;
-  $("#welcomeEmblem").textContent = p.emblem;
-  modal.classList.remove("hidden");
+    if (email === "ahmdabraralamin@gmail.com") {
+      return {
+        name: "أبرار الأمين",
+        title: "ليدر الدفعة",
+        badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)",
+        emblem: "أ",
+        quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
+      };
+    }
 
-  const closeBtn = $("#enterDashboardBtn");
-  const closeFn = () => modal.classList.add("hidden");
-  closeBtn?.addEventListener("click", closeFn, { once: true });
-  modal.addEventListener("click", ev => { if (ev.target === modal) closeFn(); }, { once: true });
-}
+    const metaName = String(currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || "").trim();
+    const fallbackName = email.split("@")[0] || "عضو الإدارة";
+    const displayName = metaName || fallbackName;
+    const initials = displayName.trim().slice(0, 1).toUpperCase() || "33";
 
-function showLogin(){$("#loginPanel").classList.remove("hidden");$("#dashboard").classList.add("hidden");$("#logout").hidden=true}
-async function start(){const {data:{session}}=await db.auth.getSession();if(!session){showLogin();return}user=session.user;const {data:roles,error}=await db.from("user_roles").select("role").eq("user_id",user.id);if(error||!roles?.some(x=>["admin","leader","moderator"].includes(x.role))){await db.auth.signOut();$("#loginMessage").textContent="الحساب لا يملك صلاحية الإدارة.";showLogin();return}$("#loginPanel").classList.add("hidden");$("#dashboard").classList.remove("hidden");$("#logout").hidden=false;$("#whoami").textContent=user.email+" · "+roles.map(x=>x.role).join("، ");await Promise.all([loadSubjects(),loadFaqs(),loadAnnouncements(),loadSubmissions()])}
-$("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);$("#loginMessage").textContent="جارٍ التحقق...";const {error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error){$("#loginMessage").textContent="تعذر الدخول: "+error.message;return}await start()});
-$("#logout").addEventListener("click",async()=>{await db.auth.signOut();showLogin()});
-$("#showForgot").addEventListener("click",()=>{$("#forgotForm").classList.remove("hidden");$("#showForgot").classList.add("hidden");$("#loginMessage").textContent=""});
-$("#cancelForgot").addEventListener("click",()=>{$("#forgotForm").classList.add("hidden");$("#showForgot").classList.remove("hidden");$("#loginMessage").textContent=""});
-$("#forgotForm").addEventListener("submit",async e=>{e.preventDefault();const email=new FormData(e.currentTarget).get("email").trim();const btn=e.submitter;btn.disabled=true;$("#loginMessage").textContent="جارٍ إرسال رابط الاستعادة...";try{const {error}=await db.auth.resetPasswordForEmail(email,{redirectTo:window.location.origin+"/reset-password.html"});$("#loginMessage").textContent=error?"تعذر إرسال الرابط: "+error.message:"إذا كان البريد مسجلاً، فستصلك رسالة استعادة كلمة المرور. افحص الوارد والرسائل غير المرغوب فيها."}catch(err){$("#loginMessage").textContent="حدث خطأ أثناء الإرسال: "+err.message}finally{btn.disabled=false}});
+    return {
+      name: displayName,
+      title: defaultTitle,
+      badge: defaultTitle + " • محاسبة النيلين (الدفعة 33)",
+      emblem: initials,
+      quote: "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
+    };
+  }
 
-$$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$$("#dashboard section[id$='Tab']").forEach(x=>x.classList.add("hidden"));$("#"+b.dataset.tab+"Tab").classList.remove("hidden")}));
-async function loadSubjects(){const {data,error}=await db.from("subjects").select("id,name,semesters(name,semester_no,academic_years(level_no))").eq("is_active",true).order("name");if(error){message(error.message);return}$("#subjectSelect").innerHTML=(data||[]).map(s=>`<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no||""} / ${esc(s.semesters?.name||"")}</option>`).join("")}
-$("#resourceForm").addEventListener("submit", async e => {
-  e.preventDefault();
-  const form = e.currentTarget;
-  const submitBtn = form.querySelector('button[type="submit"]');
-  const f = new FormData(form);
-  const file = f.get("file");
-  let path = null;
+  function renderAdminIdentity(currentUser, rolesList) {
+    const idInfo = resolveAdminIdentity(currentUser, rolesList);
+    if ($("#adminDisplayName")) $("#adminDisplayName").textContent = idInfo.name + " — " + idInfo.title;
+    if ($("#adminRoleBadge")) $("#adminRoleBadge").textContent = idInfo.title;
+    if ($("#adminAvatar")) $("#adminAvatar").textContent = idInfo.emblem;
+    if ($("#whoami")) $("#whoami").textContent = currentUser.email + " · الأدوار: " + rolesList.map(x => x.role).join("، ");
+  }
 
-  if (submitBtn) submitBtn.disabled = true;
+  function showWelcomeModal(currentUser, rolesList) {
+    const modal = $("#welcomeModal");
+    if (!modal) return;
+    const p = resolveAdminIdentity(currentUser, rolesList);
+    $("#welcomeTitle").textContent = "أهلاً وسهلاً، " + p.name;
+    $("#welcomeRole").textContent = p.badge;
+    $("#welcomeQuote").textContent = p.quote;
+    $("#welcomeEmblem").textContent = p.emblem;
+    modal.classList.remove("hidden");
 
-  try {
-    if (file?.size) {
-      message("جارٍ رفع الملف إلى التخزين...");
-      const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
-      path = "resources/" + crypto.randomUUID() + "." + ext;
+    const closeBtn = $("#enterDashboardBtn");
+    const closeFn = () => modal.classList.add("hidden");
+    closeBtn?.addEventListener("click", closeFn, { once: true });
+    modal.addEventListener("click", ev => { if (ev.target === modal) closeFn(); }, { once: true });
+  }
 
-      const up = await db.storage
-        .from("academic-resources")
-        .upload(path, file);
+  function showLogin() {
+    $("#loginPanel").classList.remove("hidden");
+    $("#dashboard").classList.add("hidden");
+    $("#logout").hidden = true;
+    $("#welcomeModal")?.classList.add("hidden");
+  }
 
-      if (up.error) {
-        message("فشل رفع الملف: " + up.error.message);
+  async function start() {
+    const { data: { session } } = await db.auth.getSession();
+    if (!session) { showLogin(); return; }
+    user = session.user;
+    const { data: roles, error } = await db.from("user_roles").select("role").eq("user_id", user.id);
+    if (error || !roles?.some(x => ["admin", "leader", "moderator"].includes(x.role))) {
+      await db.auth.signOut();
+      $("#loginMessage").textContent = "الحساب لا يملك صلاحية الإدارة.";
+      showLogin();
+      return;
+    }
+    $("#loginPanel").classList.add("hidden");
+    $("#dashboard").classList.remove("hidden");
+    $("#logout").hidden = false;
+    renderAdminIdentity(user, roles);
+    await loadAll();
+    showWelcomeModal(user, roles);
+  }
+
+  async function loadAll() {
+    await Promise.all([
+      loadStructure(),
+      loadResources(),
+      loadFaqs(),
+      loadAnnouncements(),
+      loadSubmissions()
+    ]);
+  }
+
+  $("#loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    $("#loginMessage").textContent = "جارٍ التحقق...";
+    const { error } = await db.auth.signInWithPassword({ email: f.get("email"), password: f.get("password") });
+    if (error) { $("#loginMessage").textContent = "تعذر الدخول: " + error.message; return; }
+    await start();
+  });
+
+  $("#logout").addEventListener("click", async () => { await db.auth.signOut(); showLogin(); });
+  $("#showForgot").addEventListener("click", () => { $("#forgotForm").classList.remove("hidden"); $("#showForgot").classList.add("hidden"); $("#loginMessage").textContent = ""; });
+  $("#cancelForgot").addEventListener("click", () => { $("#forgotForm").classList.add("hidden"); $("#showForgot").classList.remove("hidden"); $("#loginMessage").textContent = ""; });
+
+  $("#forgotForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const email = new FormData(e.currentTarget).get("email").trim();
+    const btn = e.submitter;
+    btn.disabled = true;
+    $("#loginMessage").textContent = "جارٍ إرسال رابط الاستعادة...";
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reset-password.html" });
+      $("#loginMessage").textContent = error ? "تعذر إرسال الرابط: " + error.message : "إذا كان البريد مسجلاً، فستصلك رسالة استعادة كلمة المرور.";
+    } catch (err) {
+      $("#loginMessage").textContent = "حدث خطأ أثناء الإرسال: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  $$("[data-tab]").forEach(b => b.addEventListener("click", () => {
+    $$("[data-tab]").forEach(x => x.classList.remove("active"));
+    b.classList.add("active");
+    $$("#dashboard section[id$='Tab']").forEach(x => x.classList.add("hidden"));
+    $("#" + b.dataset.tab + "Tab").classList.remove("hidden");
+  }));
+
+  async function loadStructure() {
+    const [yrRes, semRes, subRes] = await Promise.all([
+      db.from("academic_years").select("*").order("level_no"),
+      db.from("semesters").select("*,academic_years(level_no,name)").order("semester_no"),
+      db.from("subjects").select("*,semesters(name,semester_no,academic_years(level_no))").order("name")
+    ]);
+    if (yrRes.error) { message(yrRes.error.message); return; }
+    const years = yrRes.data || [];
+    const sems = semRes.data || [];
+    const subs = subRes.data || [];
+
+    $("#yearSelect").innerHTML = years.map(y => `<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
+    $("#semesterSelect").innerHTML = sems.map(s => `<option value="${s.id}">السنة ${s.academic_years?.level_no || ""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
+    $("#subjectSelect").innerHTML = subs.filter(s => s.is_active).map(s => `<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no || ""} / ${esc(s.semesters?.name || "")}</option>`).join("");
+
+    $("#yearList").innerHTML = years.map(y => `
+      <div class="admin-row">
+        <div><strong>${esc(y.name)}</strong> (المستوى ${y.level_no}) <span class="status-pill">${y.is_active ? "نشط" : "معطّل"}</span></div>
+        <div class="row-actions">
+          <button data-toggle-active="academic_years" data-id="${y.id}" data-active="${!y.is_active}">${y.is_active ? "تعطيل" : "تفعيل"}</button>
+        </div>
+      </div>`).join("") || "لا توجد سنوات.";
+
+    $("#semesterList").innerHTML = sems.map(s => `
+      <div class="admin-row">
+        <div><strong>${esc(s.name)}</strong> (سمستر ${s.semester_no}) · السنة ${s.academic_years?.level_no || ""} <span class="status-pill">${s.is_active ? "نشط" : "معطّل"}</span></div>
+        <div class="row-actions">
+          <button data-toggle-active="semesters" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
+        </div>
+      </div>`).join("") || "لا توجد سمسترات.";
+
+    $("#subjectList").innerHTML = subs.map(s => `
+      <div class="admin-row">
+        <div><strong>${esc(s.name)}</strong><small>السنة ${s.semesters?.academic_years?.level_no || ""} · ${esc(s.semesters?.name || "")} · ${s.is_active ? "نشطة" : "معطّلة"}</small></div>
+        <div class="row-actions">
+          <button data-toggle-active="subjects" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
+          <button class="danger" data-del-table="subjects" data-id="${s.id}">حذف</button>
+        </div>
+      </div>`).join("") || "لا توجد مواد.";
+  }
+
+  $("#yearForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await db.from("academic_years").insert({ level_no: Number(f.get("level_no")), name: String(f.get("name")).trim(), is_active: true });
+    if (error) { message("فشل إضافة السنة: " + error.message); return; }
+    e.currentTarget.reset();
+    message("تمت إضافة السنة الدراسية.");
+    await loadStructure();
+  });
+
+  $("#semesterForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await db.from("semesters").insert({ academic_year_id: f.get("academic_year_id"), semester_no: Number(f.get("semester_no")), name: String(f.get("name")).trim(), is_active: true });
+    if (error) { message("فشل إضافة السمستر: " + error.message); return; }
+    e.currentTarget.reset();
+    message("تمت إضافة السمستر.");
+    await loadStructure();
+  });
+
+  $("#subjectForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await db.from("subjects").insert({ semester_id: f.get("semester_id"), name: String(f.get("name")).trim(), description: String(f.get("description") || "").trim() || null, is_active: true });
+    if (error) { message("فشل إضافة المادة: " + error.message); return; }
+    e.currentTarget.reset();
+    message("تمت إضافة المادة الدراسية.");
+    await loadStructure();
+  });
+
+  $("#resourceForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const f = new FormData(form);
+    const file = f.get("file");
+    let path = null;
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      if (file?.size) {
+        message("جارٍ رفع الملف إلى التخزين...");
+        const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
+        path = "resources/" + crypto.randomUUID() + "." + ext;
+        const up = await db.storage.from("academic-resources").upload(path, file);
+        if (up.error) { message("فشل رفع الملف: " + up.error.message); return; }
+        message("تم رفع الملف. جارٍ حفظ البيانات...");
+      } else {
+        message("جارٍ حفظ البيانات...");
+      }
+
+      const { error } = await db.from("resources").insert({
+        subject_id: f.get("subject_id"),
+        title: f.get("title"),
+        description: f.get("description") || null,
+        resource_type: f.get("resource_type"),
+        status: f.get("status"),
+        file_path: path,
+        external_url: f.get("external_url") || null,
+        file_name: file?.name || null,
+        file_size: file?.size || null,
+        created_by: user.id
+      });
+
+      if (error) {
+        if (path) await db.storage.from("academic-resources").remove([path]);
+        message("فشل الحفظ: " + error.message);
         return;
       }
 
-      message("تم رفع الملف. جارٍ حفظ البيانات...");
-    } else {
-      message("جارٍ حفظ البيانات...");
+      form.reset();
+      message("تم حفظ المورد بنجاح.");
+      await loadResources();
+    } catch (err) {
+      if (path) await db.storage.from("academic-resources").remove([path]).catch(() => {});
+      message("فشل الحفظ: " + (err?.message || "حدث خطأ غير متوقع"));
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
+  });
 
-    const { error } = await db.from("resources").insert({
-      subject_id: f.get("subject_id"),
-      title: f.get("title"),
-      description: f.get("description") || null,
-      resource_type: f.get("resource_type"),
-      status: f.get("status"),
-      file_path: path,
-      external_url: f.get("external_url") || null,
-      file_name: file?.name || null,
-      file_size: file?.size || null,
-      created_by: user.id
-    });
+  async function loadResources() {
+    const { data, error } = await db.from("resources").select("id,title,resource_type,status,file_path,created_at,subjects(name)").order("created_at", { ascending: false }).limit(50);
+    if (error) { $("#resourceList").innerHTML = esc(error.message); return; }
+    $("#resourceList").innerHTML = (data || []).map(r => `
+      <div class="admin-row">
+        <div>
+          <strong>${esc(r.title)}</strong>
+          <small>${esc(r.subjects?.name || "بدون مادة")} · ${esc(r.resource_type)} · ${r.status === "published" ? "منشور" : "مسودة"}</small>
+        </div>
+        <div class="row-actions">
+          <button data-toggle-status="resources" data-id="${r.id}" data-next="${r.status === "published" ? "draft" : "published"}">${r.status === "published" ? "تحويل لمسودة" : "نشر"}</button>
+          <button class="danger" data-del-resource="${r.id}" data-path="${esc(r.file_path || "")}">حذف</button>
+        </div>
+      </div>`).join("") || "لا توجد موارد بعد.";
+  }
 
-    if (error) {
-      if (path) {
-        await db.storage.from("academic-resources").remove([path]);
-      }
-      message("فشل الحفظ: " + error.message);
+  $("#faqForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await db.from("faqs").insert({ question: f.get("question"), answer: f.get("answer"), status: f.get("status"), created_by: user.id });
+    if (error) { message(error.message); return; }
+    e.currentTarget.reset();
+    message("تم حفظ السؤال.");
+    loadFaqs();
+  });
+
+  $("#announcementForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const { error } = await db.from("announcements").insert({ title: f.get("title"), content: f.get("content"), priority: f.get("priority"), status: f.get("status"), created_by: user.id });
+    if (error) { message(error.message); return; }
+    e.currentTarget.reset();
+    message("تم حفظ الإعلان.");
+    loadAnnouncements();
+  });
+
+  async function loadFaqs() {
+    const { data, error } = await db.from("faqs").select("id,question,status").order("created_at", { ascending: false });
+    $("#faqList").innerHTML = error ? esc(error.message) : (data || []).map(x => `
+      <div class="admin-row">
+        <div>${esc(x.question)}<small>${x.status === "published" ? "منشور" : "مسودة"}</small></div>
+        <div class="row-actions">
+          <button data-toggle-status="faqs" data-id="${x.id}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
+          <button class="danger" data-del-table="faqs" data-id="${x.id}">حذف</button>
+        </div>
+      </div>`).join("") || "لا توجد أسئلة.";
+  }
+
+  async function loadAnnouncements() {
+    const { data, error } = await db.from("announcements").select("id,title,priority,status").order("created_at", { ascending: false });
+    $("#announcementList").innerHTML = error ? esc(error.message) : (data || []).map(x => `
+      <div class="admin-row">
+        <div>${esc(x.title)}<small>${esc(x.priority)} · ${x.status === "published" ? "منشور" : "مسودة"}</small></div>
+        <div class="row-actions">
+          <button data-toggle-status="announcements" data-id="${x.id}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
+          <button class="danger" data-del-table="announcements" data-id="${x.id}">حذف</button>
+        </div>
+      </div>`).join("") || "لا توجد إعلانات.";
+  }
+
+  async function loadSubmissions() {
+    const { data, error } = await db.from("submissions").select("*").eq("status", "pending").order("created_at", { ascending: false });
+    $("#submissionList").innerHTML = error ? esc(error.message) : (data || []).map(x => `
+      <div class="admin-row">
+        <div>
+          <strong>${esc(x.title)}</strong>
+          <small>${esc(subTypeLabels[x.submission_type] || x.submission_type)} · ${esc(x.submitter_name || "مساهم")} · ${new Date(x.created_at).toLocaleString("ar")}</small>
+          <p>${esc(x.content || "")}</p>
+        </div>
+        <div class="row-actions">
+          <button class="ok" data-review="${x.id}" data-state="approved">قبول</button>
+          <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button>
+        </div>
+      </div>`).join("") || "لا توجد مساهمات معلقة.";
+  }
+
+  document.addEventListener("click", async e => {
+    const togActive = e.target.closest("[data-toggle-active]");
+    if (togActive) {
+      const tbl = togActive.dataset.toggleActive;
+      const active = togActive.dataset.active === "true";
+      const { error } = await db.from(tbl).update({ is_active: active }).eq("id", togActive.dataset.id);
+      message(error ? error.message : "تم تحديث الحالة.");
+      await loadStructure();
       return;
     }
 
-    form.reset();
-    message("تم حفظ المورد بنجاح.");
-  } catch (err) {
-    if (path) {
-      await db.storage.from("academic-resources").remove([path]).catch(() => {});
+    const togStatus = e.target.closest("[data-toggle-status]");
+    if (togStatus) {
+      const tbl = togStatus.dataset.toggleStatus;
+      const { error } = await db.from(tbl).update({ status: togStatus.dataset.next }).eq("id", togStatus.dataset.id);
+      message(error ? error.message : "تم تحديث حالة النشر.");
+      if (tbl === "resources") await loadResources();
+      if (tbl === "faqs") await loadFaqs();
+      if (tbl === "announcements") await loadAnnouncements();
+      return;
     }
-    message("فشل الحفظ: " + (err?.message || "حدث خطأ غير متوقع"));
-  } finally {
-    if (submitBtn) submitBtn.disabled = false;
-  }
-});
-$("#faqForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{error}=await db.from("faqs").insert({question:f.get("question"),answer:f.get("answer"),status:f.get("status"),created_by:user.id});if(error){message(error.message);return}e.currentTarget.reset();message("تم حفظ السؤال.");loadFaqs()});
-$("#announcementForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{error}=await db.from("announcements").insert({title:f.get("title"),content:f.get("content"),priority:f.get("priority"),status:f.get("status"),created_by:user.id});if(error){message(error.message);return}e.currentTarget.reset();message("تم حفظ الإعلان.");loadAnnouncements()});
-async function loadFaqs(){const {data,error}=await db.from("faqs").select("id,question,status").order("created_at",{ascending:false});$("#faqList").innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="admin-row"><div>${esc(x.question)}<small>${esc(x.status)}</small></div><button class="danger" data-del-faq="${x.id}">حذف</button></div>`).join("")||"لا توجد أسئلة."}
-async function loadAnnouncements(){const {data,error}=await db.from("announcements").select("id,title,status").order("created_at",{ascending:false});$("#announcementList").innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="admin-row"><div>${esc(x.title)}<small>${esc(x.status)}</small></div><button class="danger" data-del-ann="${x.id}">حذف</button></div>`).join("")||"لا توجد إعلانات."}
-async function loadSubmissions(){const {data,error}=await db.from("submissions").select("*").eq("status","pending").order("created_at");$("#submissionList").innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="admin-row"><div><strong>${esc(x.title)}</strong><small>${esc((subTypeLabels[x.submission_type]||x.submission_type))} · ${esc(x.submitter_name||"مساهم")} · ${new Date(x.created_at).toLocaleString("ar")}</small><p>${esc(x.content||"")}</p></div><div><button data-review="${x.id}" data-state="approved">قبول</button> <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button></div></div>`).join("")||"لا توجد مساهمات معلقة."}
-document.addEventListener("click",async e=>{const f=e.target.closest("[data-del-faq]"),a=e.target.closest("[data-del-ann]"),r=e.target.closest("[data-review]");if(f&&confirm("حذف السؤال؟")){const {error}=await db.from("faqs").delete().eq("id",f.dataset.delFaq);message(error?.message||"تم الحذف.");loadFaqs()}if(a&&confirm("حذف الإعلان؟")){const {error}=await db.from("announcements").delete().eq("id",a.dataset.delAnn);message(error?.message||"تم الحذف.");loadAnnouncements()}if(r){const {error}=await db.from("submissions").update({status:r.dataset.state,reviewed_by:user.id,reviewed_at:new Date().toISOString()}).eq("id",r.dataset.review);message(error?.message||"تم تحديث حالة المساهمة.");loadSubmissions()}});
 
-const subTypeLabels={suggestion:"مقترح",resource:"مورد دراسي",correction:"بلاغ / تصحيح",schedule:"جدول",faq:"سؤال شائع",other:"أخرى"};
-async function loadStructure(){
-  const [yrRes,semRes,subRes]=await Promise.all([
-    db.from("academic_years").select("*").order("level_no"),
-    db.from("semesters").select("*,academic_years(level_no,name)").order("semester_no"),
-    db.from("subjects").select("*,semesters(name,semester_no,academic_years(level_no))").order("name")
-  ]);
-  if(yrRes.error){message(yrRes.error.message);return}
-  const years=yrRes.data||[],sems=semRes.data||[],subs=subRes.data||[];
-  if($("#yearSelect"))$("#yearSelect").innerHTML=years.map(y=>`<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
-  if($("#semesterSelect"))$("#semesterSelect").innerHTML=sems.map(s=>`<option value="${s.id}">السنة ${s.academic_years?.level_no||""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
-  if($("#subjectSelect"))$("#subjectSelect").innerHTML=subs.filter(s=>s.is_active).map(s=>`<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no||""} / ${esc(s.semesters?.name||"")}</option>`).join("");
-  if($("#yearList"))$("#yearList").innerHTML=years.map(y=>`<div class="admin-row"><div><strong>${esc(y.name)}</strong> (المستوى ${y.level_no}) <span>${y.is_active?"نشط":"معطّل"}</span></div><div><button data-toggle-active="academic_years" data-id="${y.id}" data-active="${!y.is_active}">${y.is_active?"تعطيل":"تفعيل"}</button></div></div>`).join("")||"لا توجد سنوات.";
-  if($("#semesterList"))$("#semesterList").innerHTML=sems.map(s=>`<div class="admin-row"><div><strong>${esc(s.name)}</strong> (سمستر ${s.semester_no}) · السنة ${s.academic_years?.level_no||""} <span>${s.is_active?"نشط":"معطّل"}</span></div><div><button data-toggle-active="semesters" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active?"تعطيل":"تفعيل"}</button></div></div>`).join("")||"لا توجد سمسترات.";
-  if($("#subjectList"))$("#subjectList").innerHTML=subs.map(s=>`<div class="admin-row"><div><strong>${esc(s.name)}</strong><small>السنة ${s.semesters?.academic_years?.level_no||""} · ${esc(s.semesters?.name||"")} · ${s.is_active?"نشطة":"معطّلة"}</small></div><div><button data-toggle-active="subjects" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active?"تعطيل":"تفعيل"}</button> <button class="danger" data-del-table="subjects" data-id="${s.id}">حذف</button></div></div>`).join("")||"لا توجد مواد.";
-}
-async function loadResources(){
-  const el=$("#resourceList");if(!el)return;
-  const {data,error}=await db.from("resources").select("id,title,resource_type,status,file_path,subjects(name)").order("created_at",{ascending:false}).limit(50);
-  if(error){el.innerHTML=esc(error.message);return}
-  el.innerHTML=(data||[]).map(r=>`<div class="admin-row"><div><strong>${esc(r.title)}</strong><small>${esc(r.subjects?.name||"بدون مادة")} · ${esc(r.resource_type)} · ${r.status==="published"?"منشور":"مسودة"}</small></div><div><button data-toggle-status="resources" data-id="${r.id}" data-next="${r.status==="published"?"draft":"published"}">${r.status==="published"?"مسودة":"نشر"}</button> <button class="danger" data-del-resource="${r.id}" data-path="${esc(r.file_path||"")}">حذف</button></div></div>`).join("")||"لا توجد موارد.";
-}
-$("#yearForm")?.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.from("academic_years").insert({level_no:Number(f.get("level_no")),name:String(f.get("name")).trim(),is_active:true});if(error){message(error.message);return}e.currentTarget.reset();message("تمت إضافة السنة.");await loadStructure()});
-$("#semesterForm")?.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.from("semesters").insert({academic_year_id:f.get("academic_year_id"),semester_no:Number(f.get("semester_no")),name:String(f.get("name")).trim(),is_active:true});if(error){message(error.message);return}e.currentTarget.reset();message("تمت إضافة السمستر.");await loadStructure()});
-$("#subjectForm")?.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);const {error}=await db.from("subjects").insert({semester_id:f.get("semester_id"),name:String(f.get("name")).trim(),description:String(f.get("description")||"").trim()||null,is_active:true});if(error){message(error.message);return}e.currentTarget.reset();message("تمت إضافة المادة.");await loadStructure()});
+    const delRes = e.target.closest("[data-del-resource]");
+    if (delRes && confirm("حذف هذا المورد نهائياً؟")) {
+      const path = delRes.dataset.path;
+      const { error } = await db.from("resources").delete().eq("id", delRes.dataset.delResource);
+      if (error) { message("فشل الحذف: " + error.message); return; }
+      if (path) await db.storage.from("academic-resources").remove([path]).catch(() => {});
+      message("تم حذف المورد.");
+      await loadResources();
+      return;
+    }
 
-start();
+    const delTbl = e.target.closest("[data-del-table]");
+    if (delTbl && confirm("تأكيد الحذف؟")) {
+      const tbl = delTbl.dataset.delTable;
+      const { error } = await db.from(tbl).delete().eq("id", delTbl.dataset.id);
+      message(error ? error.message : "تم الحذف.");
+      if (tbl === "subjects") await loadStructure();
+      if (tbl === "faqs") await loadFaqs();
+      if (tbl === "announcements") await loadAnnouncements();
+      return;
+    }
+
+    const rev = e.target.closest("[data-review]");
+    if (rev) {
+      const { error } = await db.from("submissions").update({
+        status: rev.dataset.state,
+        reviewed_by: user.id,
+        reviewed_at: new Date().toISOString()
+      }).eq("id", rev.dataset.review);
+      message(error ? error.message : "تم تحديث حالة المساهمة.");
+      await loadSubmissions();
+    }
+  });
+
+  start();
 })();
