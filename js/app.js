@@ -1,49 +1,4 @@
 
-async function initAcademicUploadSelectors(){
-  const yrSel = document.querySelector("#subYear");
-  const semSel = document.querySelector("#subSemesterSelect");
-  const subSel = document.querySelector("#subSubject");
-  if (!yrSel || !semSel || !subSel) return;
-
-  const [yrRes, semRes, subRes] = await Promise.all([
-    db.from("academic_years").select("id,level_no,name").eq("is_active", true).order("level_no"),
-    db.from("semesters").select("id,academic_year_id,semester_no,name").eq("is_active", true).order("semester_no"),
-    db.from("subjects").select("id,semester_id,name").eq("is_active", true).order("name")
-  ]);
-
-  const allYears = yrRes.data || [];
-  const allSems  = semRes.data || [];
-  const allSubs  = subRes.data || [];
-
-  yrSel.innerHTML = '<option value="">اختر السنة الدراسية</option>' +
-    allYears.map(y => `<option value="${esc(y.id)}">${esc(y.name)} (المستوى ${y.level_no})</option>`).join("");
-
-  function fillSemesters(){
-    const yId = yrSel.value;
-    const filteredSems = yId ? allSems.filter(s => String(s.academic_year_id) === String(yId)) : allSems;
-    semSel.innerHTML = '<option value="">اختر السمستر</option>' +
-      filteredSems.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (سمستر ${s.semester_no})</option>`).join("");
-    fillSubjects();
-  }
-
-  function fillSubjects(){
-    const sId = semSel.value;
-    const yId = yrSel.value;
-    let filteredSubs = allSubs;
-    if (sId) {
-      filteredSubs = allSubs.filter(m => String(m.semester_id) === String(sId));
-    } else if (yId) {
-      const validSemIds = new Set(allSems.filter(s => String(s.academic_year_id) === String(yId)).map(s => String(s.id)));
-      filteredSubs = allSubs.filter(m => validSemIds.has(String(m.semester_id)));
-    }
-    subSel.innerHTML = '<option value="">غير محدد / عام</option>' +
-      filteredSubs.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
-  }
-
-  fillSemesters();
-  yrSel.onchange = fillSemesters;
-  semSel.onchange = fillSubjects;
-}
 
 (() => {
 "use strict";
@@ -202,3 +157,87 @@ if (document.readyState === "loading") {
   applyDataCounts();
 }
 setTimeout(applyDataCounts, 300);
+
+
+async function initAcademicUploadSelectors(){
+  const yrSel = document.querySelector("#subYear");
+  const semGroup = document.querySelector("#subSemesterGroup");
+  const semSel = document.querySelector("#subSemesterSelect");
+  const subGroup = document.querySelector("#subSubjectGroup");
+  const subSel = document.querySelector("#subSubject");
+  if (!yrSel || !semSel || !subSel) return;
+
+  let allYears = [], allSems = [], allSubs = [];
+  try {
+    const [yrRes, semRes, subRes] = await Promise.all([
+      db.from("academic_years").select("*").order("level_no", { ascending: true }),
+      db.from("semesters").select("*").order("semester_no", { ascending: true }),
+      db.from("subjects").select("*").order("name", { ascending: true })
+    ]);
+    allYears = (yrRes.data || []).filter(y => y.is_active !== false);
+    allSems  = (semRes.data || []).filter(s => s.is_active !== false);
+    allSubs  = (subRes.data || []).filter(m => m.is_active !== false);
+  } catch (_) {
+    return;
+  }
+
+  yrSel.innerHTML = '<option value="">اختر السنة الدراسية أولاً</option>' +
+    allYears.map(y => {
+      const label = y.name || ("السنة الدراسية " + (y.level_no || ""));
+      return `<option value="${esc(y.id)}">${esc(label)}</option>`;
+    }).join("");
+
+  if (semGroup) semGroup.style.display = "none";
+  if (subGroup) subGroup.style.display = "none";
+  semSel.innerHTML = '<option value="">اختر السمستر</option>';
+  subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
+
+  function onYearChange(){
+    const yId = yrSel.value;
+    semSel.value = "";
+    subSel.value = "";
+    if (subGroup) subGroup.style.display = "none";
+    subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
+
+    if (!yId) {
+      if (semGroup) semGroup.style.display = "none";
+      semSel.innerHTML = '<option value="">اختر السمستر</option>';
+      return;
+    }
+
+    const matchedSems = allSems.filter(s => String(s.academic_year_id) === String(yId));
+    semSel.innerHTML = '<option value="">اختر السمستر</option>' +
+      matchedSems.map(s => {
+        const label = s.name || ("السمستر " + (s.semester_no || ""));
+        return `<option value="${esc(s.id)}">${esc(label)}</option>`;
+      }).join("");
+    if (semGroup) semGroup.style.display = "";
+  }
+
+  function onSemesterChange(){
+    const sId = semSel.value;
+    subSel.value = "";
+    if (!sId) {
+      if (subGroup) subGroup.style.display = "none";
+      subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
+      return;
+    }
+
+    const matchedSubs = allSubs.filter(m => String(m.semester_id) === String(sId));
+    subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>' +
+      matchedSubs.map(m => `<option value="${esc(m.id)}">${esc(m.name || "مقرر دراسي")}</option>`).join("");
+    if (subGroup) subGroup.style.display = "";
+  }
+
+  yrSel.onchange = onYearChange;
+  semSel.onchange = onSemesterChange;
+}
+
+document.addEventListener("click", (ev) => {
+  const trigger = ev.target.closest('[data-open-modal], [href="#suggest"], [id*="suggest"], [id*="contribute"], [id*="submit"]');
+  if (trigger) {
+    setTimeout(initAcademicUploadSelectors, 120);
+  }
+});
+
+setTimeout(initAcademicUploadSelectors, 300);
