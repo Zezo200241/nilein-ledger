@@ -26,8 +26,8 @@
     splash.style.pointerEvents = "none";
     setTimeout(() => splash.parentNode && splash.remove(), 350);
   }
-  setTimeout(closeSplash, 4300);
-  setTimeout(() => splash && splash.parentNode && splash.remove(), 5200);
+  
+  
 
   function updateSavedBadge() {
     const b = $("#savedCountBadge"); if (b) b.textContent = String(savedIds.size);
@@ -326,4 +326,33 @@
     const v = Number(el.getAttribute("data-count"));
     if (!Number.isNaN(v) && v > 0) el.textContent = String(v);
   });
+})();
+
+
+(() => {
+  const sp = document.getElementById("splash");
+  if (!sp) return;
+  let target = document.getElementById("splashTypedText");
+  if (!target) {
+    target = sp.querySelector("p, .splash-tagline, .splash-sub, h2") || document.createElement("p");
+    if (!target.parentNode) sp.appendChild(target);
+  }
+  const fullText = (target.textContent || "").trim() || "منصة محاسبة النيلين – الدفعة 33";
+  target.textContent = "";
+  let i = 0;
+  const step = setInterval(() => {
+    target.textContent += fullText.charAt(i);
+    i += 1;
+    if (i >= fullText.length) clearInterval(step);
+  }, 60);
+
+  setTimeout(() => {
+    sp.classList.add("is-leaving", "is-swiping-up");
+    setTimeout(() => {
+      if (sp && sp.parentNode) sp.remove();
+    }, 750);
+  }, 4200);
+  setTimeout(() => {
+    if (sp && sp.parentNode) sp.remove();
+  }, 5300);
 })();
