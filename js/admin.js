@@ -3,6 +3,78 @@
 const db=window.supabase.createClient(window.NILEIN_SUPABASE_URL,window.NILEIN_SUPABASE_KEY),$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let user=null;const message=s=>$("#adminMessage").textContent=s;
+
+function resolveAdminIdentity(currentUser, rolesList) {
+  const email = String(currentUser?.email || "").trim().toLowerCase();
+  const roleNames = (rolesList || []).map(x => x.role);
+  const defaultTitle = roleNames.includes("leader")
+    ? "ليدر الدفعة"
+    : roleNames.includes("admin")
+      ? "مشرف عام المنصة"
+      : "مشرف المنصة";
+
+  if (email === "zullkifl8@gmail.com") {
+    return {
+      name: "ذوالكفل حسن",
+      title: "مصمم الموقع",
+      badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)",
+      emblem: "ذ",
+      quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
+    };
+  }
+
+  if (email === "ahmdabraralamin@gmail.com") {
+    return {
+      name: "أبرار الأمين",
+      title: "ليدر الدفعة",
+      badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)",
+      emblem: "أ",
+      quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
+    };
+  }
+
+  const metaName = String(currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || "").trim();
+  const fallbackName = email.split("@")[0] || "عضو الإدارة";
+  const displayName = metaName || fallbackName;
+  const initials = displayName.trim().slice(0, 1).toUpperCase() || "33";
+
+  return {
+    name: displayName,
+    title: defaultTitle,
+    badge: defaultTitle + " • محاسبة النيلين (الدفعة 33)",
+    emblem: initials,
+    quote: "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
+  };
+}
+
+function renderAdminIdentity(currentUser, rolesList) {
+  const idInfo = resolveAdminIdentity(currentUser, rolesList);
+  if ($("#adminDisplayName")) $("#adminDisplayName").textContent = idInfo.name + " — " + idInfo.title;
+  if ($("#adminRoleBadge")) $("#adminRoleBadge").textContent = idInfo.title;
+  if ($("#adminAvatar")) $("#adminAvatar").textContent = idInfo.emblem;
+  if ($("#whoami")) $("#whoami").textContent = currentUser.email + " · الأدوار: " + rolesList.map(x => x.role).join("، ");
+}
+
+function showWelcomeModal(currentUser, rolesList) {
+  const modal = $("#welcomeModal");
+  if (!modal) return;
+  const key = "neelain-welcomed-" + (currentUser?.id || currentUser?.email || "user");
+  if (sessionStorage.getItem(key)) return;
+  sessionStorage.setItem(key, "1");
+
+  const p = resolveAdminIdentity(currentUser, rolesList);
+  $("#welcomeTitle").textContent = "أهلاً وسهلاً، " + p.name;
+  $("#welcomeRole").textContent = p.badge;
+  $("#welcomeQuote").textContent = p.quote;
+  $("#welcomeEmblem").textContent = p.emblem;
+  modal.classList.remove("hidden");
+
+  const closeBtn = $("#enterDashboardBtn");
+  const closeFn = () => modal.classList.add("hidden");
+  closeBtn?.addEventListener("click", closeFn, { once: true });
+  modal.addEventListener("click", ev => { if (ev.target === modal) closeFn(); }, { once: true });
+}
+
 function showLogin(){$("#loginPanel").classList.remove("hidden");$("#dashboard").classList.add("hidden");$("#logout").hidden=true}
 async function start(){const {data:{session}}=await db.auth.getSession();if(!session){showLogin();return}user=session.user;const {data:roles,error}=await db.from("user_roles").select("role").eq("user_id",user.id);if(error||!roles?.some(x=>["admin","leader","moderator"].includes(x.role))){await db.auth.signOut();$("#loginMessage").textContent="الحساب لا يملك صلاحية الإدارة.";showLogin();return}$("#loginPanel").classList.add("hidden");$("#dashboard").classList.remove("hidden");$("#logout").hidden=false;$("#whoami").textContent=user.email+" · "+roles.map(x=>x.role).join("، ");await Promise.all([loadSubjects(),loadFaqs(),loadAnnouncements(),loadSubmissions()])}
 $("#loginForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget);$("#loginMessage").textContent="جارٍ التحقق...";const {error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});if(error){$("#loginMessage").textContent="تعذر الدخول: "+error.message;return}await start()});
