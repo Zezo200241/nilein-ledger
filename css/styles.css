@@ -474,3 +474,30 @@ button { cursor: pointer; }
   opacity: 0 !important;
   pointer-events: none !important;
 }
+
+.splash .splash-inner {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  text-align: center !important;
+  width: 100% !important;
+}
+.splash .splash-logo-wrap,
+.splash .brand-calc-logo,
+.splash svg {
+  margin-inline: auto !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  transform: none !important;
+  display: block !important;
+}
+.splash.swipe-up-exit,
+.splash.is-leaving,
+.splash.is-swiping-up {
+  animation: none !important;
+  transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease !important;
+  transform: translateY(-100%) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
