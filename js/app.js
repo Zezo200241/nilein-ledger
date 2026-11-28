@@ -45,7 +45,17 @@ function closePreview(){if($("#previewDialog").open)$("#previewDialog").close();
 async function loadExtras(){try{const [annRes,faqRes]=await Promise.all([db.from("announcements").select("id,title,content,priority,created_at").eq("status","published").order("created_at",{ascending:false}).limit(6),db.from("faqs").select("id,question,answer").eq("status","published").order("created_at",{ascending:true})]);const annSec=$("#announcementsSection"),annGrid=$("#announcementsGrid");if(annSec&&annGrid){const items=annRes.error?[]:(annRes.data||[]);annSec.hidden=!items.length;if(items.length){const labels={urgent:"عاجل",important:"مهم",normal:"عام"};annGrid.innerHTML=items.map(a=>{const p=a.priority||"normal";return`<article class="announcement-card is-${esc(p)}"><div class="announcement-top"><h3>${esc(a.title)}</h3><span class="priority-badge ${esc(p)}">${esc(labels[p]||p)}</span></div><p>${esc(a.content||"")}</p></article>`}).join("")}}const faqSec=$("#faqsSection"),faqList=$("#faqList"),faqChip=$("#faqsCountChip");if(faqSec&&faqList){const faqs=faqRes.error?[]:(faqRes.data||[]);faqSec.hidden=!faqs.length;if(faqChip)faqChip.textContent=faqs.length+" أسئلة";if(faqs.length){faqList.innerHTML=faqs.map(q=>`<details class="faq-item"><summary>${esc(q.question)}</summary><div class="faq-answer">${esc(q.answer||"")}</div></details>`).join("")}}}catch(e){console.warn("Extras load:",e)}}
 async function updateVisitsCounter(){const el=$("#siteVisitsCount");if(!el)return;const sessionKey="neelain-session-counted";const localFallback=()=>{let v=Number(localStorage.getItem("neelain-site-visits")||0);if(!sessionStorage.getItem(sessionKey)){v+=1;localStorage.setItem("neelain-site-visits",String(v));sessionStorage.setItem(sessionKey,"1")}return v};try{if(!sessionStorage.getItem(sessionKey)){const {data,error}=await db.rpc("increment_site_visits");if(!error&&data!=null){sessionStorage.setItem(sessionKey,"1");localStorage.setItem("neelain-site-visits",String(data));el.textContent=String(data);return}}const cached=localStorage.getItem("neelain-site-visits");el.textContent=cached||String(localFallback())}catch(_){el.textContent=String(localFallback())}}
 async function loadData(){try{resourceGrid.innerHTML=Array.from({length:4},()=>'<div class="skeleton"></div>').join("");const [yr,se,sub,res,cnt]=await Promise.all([db.from("academic_years").select("id,level_no,name").eq("is_active",true).order("level_no"),db.from("semesters").select("id,academic_year_id,semester_no,name,academic_years!inner(level_no)").eq("is_active",true).order("semester_no"),db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,subjects!inner(id,semester_id,semesters!inner(semester_no,name,academic_years!inner(level_no)))").eq("status","published").order("created_at",{ascending:false}),db.rpc("get_resource_download_counts")]);for(const x of [yr,se,sub,res,cnt])if(x.error)throw x.error;loadExtras();semesters=se.data.map(s=>({id:s.id,semester_no:s.semester_no,name:s.name,level_no:s.academic_years.level_no}));subjects=sub.data;downloadCounts=Object.fromEntries((cnt.data||[]).map(x=>[x.resource_id,Number(x.download_count)]));resources=res.data.map(r=>{const sem=r.subjects.semesters,year=sem.academic_years.level_no,semester=sem.semester_no;const type=r.resource_type;return{...r,year,semester,year_label:"السنة "+year,semester_label:sem.name||"السمستر "+semester,display_type:({pdf:"محاضرات",document:"شيتات",image:"ملخصات",link:"ملخصات",other:"ملفات"})[type]||"ملفات",format:({pdf:"PDF",document:"DOC",image:"IMG",link:"LINK",other:"FILE"})[type]||"FILE",size_label:formatSize(r.file_size)}});renderYears();
-      syncCascadeSelectors();restoreURL();updateSavedBadge();const id=new URLSearchParams(location.search).get("course");if(id){const r=resources.find(x=>x.id===id);if(r)setTimeout(()=>openPreview(r),splashWillShow?2300:100)}$("#siteVisitsCount").textContent=localStorage.getItem("neelain-site-visits")||"0"}catch(e){console.error("Supabase:",e);resourceGrid.innerHTML="";resourceGrid.hidden=true;$("#emptyState").hidden=false;$("#emptyTitle").textContent="تعذر تحميل المكتبة";$("#emptyDesc").textContent="راجع اتصال قاعدة البيانات وسياسات القراءة، ثم أعد المحاولة."}}
+      syncCascadeSelectors();restoreURL();updateSavedBadge();const id=new URLSearchParams(location.search).get("course");if(id){const r=resources.find(x=>x.id===id);if(r)setTimeout(()=>openPreview(r),splashWillShow?2300:100)}(() => {
+  const vEl = $("#siteVisitsCount");
+  if (!vEl) return;
+  let cur = Number(localStorage.getItem("neelain-site-visits") || vEl.textContent || 0);
+  if (!sessionStorage.getItem("neelain-ui-visit-counted")) {
+    cur = Math.max(1, cur + 1);
+    localStorage.setItem("neelain-site-visits", String(cur));
+    sessionStorage.setItem("neelain-ui-visit-counted", "1");
+  }
+  vEl.textContent = String(cur);
+})();}catch(e){console.error("Supabase:",e);resourceGrid.innerHTML="";resourceGrid.hidden=true;$("#emptyState").hidden=false;$("#emptyTitle").textContent="تعذر تحميل المكتبة";$("#emptyDesc").textContent="راجع اتصال قاعدة البيانات وسياسات القراءة، ثم أعد المحاولة."}}
 yearsGrid.addEventListener("click",e=>{const b=e.target.closest("[data-year]");if(!b)return;activeYear=Number(b.dataset.year);activeSemester=null;searchInput.value="";if(activeFilter==="محفوظاتي")activeFilter="الكل";updateFilterButtons();refresh(true);$("#library").scrollIntoView({behavior:"smooth"})});
 $("#semesterControls").addEventListener("click",e=>{const b=e.target.closest("[data-semester]");if(!b)return;activeSemester=b.dataset.semester==="all"?null:Number(b.dataset.semester);refresh(true)});
 resourceGrid.addEventListener("click",e=>{const b=e.target.closest("[data-bookmark]");if(b){const id=b.dataset.bookmark;savedIds.has(id)?savedIds.delete(id):savedIds.add(id);localStorage.setItem("neelain-saved-courses",JSON.stringify([...savedIds]));updateSavedBadge();refresh();return}const o=e.target.closest("[data-id]");if(o){const r=resources.find(x=>x.id===o.dataset.id);if(r)openPreview(r)}});
@@ -464,4 +474,80 @@ initMemorialBanner();
     forceShowAllReveals();
     renderFallbackYearsIfEmpty();
   }, 500);
+})();
+
+
+(() => {
+  const input = document.getElementById("searchInput");
+  const clearBtn = document.getElementById("searchClear");
+  const grid = document.getElementById("resourceGrid");
+  const empty = document.getElementById("emptyState");
+  if (!input || !grid) return;
+
+  function normAr(s){
+    return String(s || "")
+      .toLowerCase()
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/[\u064B-\u065F]/g, "")
+      .trim();
+  }
+
+  function runLiveFilter(){
+    const q = normAr(input.value);
+    if (clearBtn) clearBtn.hidden = !input.value;
+
+    const groups = [...grid.querySelectorAll(".subject-group")];
+    let visibleCards = 0;
+
+    groups.forEach((grp) => {
+      const grpTitle = normAr(grp.querySelector(".subject-heading h3")?.textContent || "");
+      const cards = [...grp.querySelectorAll(".resource-card")];
+      let grpMatches = 0;
+
+      cards.forEach((card) => {
+        const hay = normAr((card.textContent || "") + " " + grpTitle);
+        const ok = !q || hay.includes(q);
+        card.style.display = ok ? "" : "none";
+        if (ok) {
+          grpMatches += 1;
+          visibleCards += 1;
+        }
+      });
+
+      grp.style.display = grpMatches > 0 ? "" : "none";
+    });
+
+    const countPill = document.querySelector("#activePath .result-count-pill");
+    if (countPill) {
+      countPill.textContent = `${visibleCards} نتيجة`;
+    }
+
+    if (empty && groups.length > 0) {
+      empty.hidden = visibleCards > 0;
+      grid.hidden = visibleCards === 0;
+    }
+  }
+
+  input.addEventListener("input", () => {
+    input.disabled = false;
+    input.readOnly = false;
+    runLiveFilter();
+  });
+
+  clearBtn?.addEventListener("click", () => {
+    input.value = "";
+    clearBtn.hidden = true;
+    runLiveFilter();
+    input.focus();
+  });
+
+  document.querySelectorAll(".filter-chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      setTimeout(runLiveFilter, 40);
+    });
+  });
+
+  setTimeout(runLiveFilter, 600);
 })();
