@@ -28,10 +28,14 @@ function populateSubmissionSubjects(){
 }
 
 function renderYears(){yearsGrid.innerHTML=yearNames.map((n,i)=>`<button class="year-card reveal" data-year="${i+1}" aria-label="عرض ${n}" style="--stagger:${i*90}ms"><span class="year-index">YEAR 0${i+1}</span><h3>${n}</h3><p>السمستر ${i*2+1} و${i*2+2}</p><div class="year-bottom"><span>سمستران دراسيان</span><span class="year-arrow">←</span></div></button>`).join("");observeReveals()}
-function currentList(){const q=normalize(searchInput.value);return resources.filter(r=>{const sub=subjects.find(s=>s.id===r.subject_id);const sem=semesters.find(s=>s.id===sub?.semester_id);const y=sem?.level_no||r.year;const sn=sem?.semester_no||r.semester;const matchYear=!activeYear||y===activeYear;const matchSem=!activeSemester||sn===activeSemester;const matchFilter=activeFilter==="الكل"||activeFilter==="محفوظاتي"&&savedIds.has(r.id)||r.display_type===activeFilter;const hay=normalize([r.title,sub?.name,r.description,r.display_type,y,sn].join(" "));return matchYear&&matchSem&&matchFilter&&(!q||hay.includes(q))})}
+function currentList(){const q=normalize(searchInput.value);return resources.filter(r=>{const sub=subjects.find(s=>s.id===r.subject_id);const sem=semesters.find(s=>s.id===sub?.semester_id);const y=sem?.level_no||r.year;const sn=sem?.semester_no||r.semester;const matchYear=!activeYear||y===activeYear;const matchSem=!activeSemester||sn===activeSemester;const normType = String(r.display_type || "").trim();
+const matchFilter = activeFilter === "الكل"
+  || (activeFilter === "محفوظاتي" && savedIds.has(r.id))
+  || normType === activeFilter
+  || (activeFilter === "شيتات" && (r.resource_type === "document" || normType.includes("شيت")));const hay=normalize([r.title,sub?.name,r.description,r.display_type,y,sn].join(" "));return matchYear&&matchSem&&matchFilter&&(!q||hay.includes(q))})}
 function renderSemesters(){const w=$("#semesterControls");if(!activeYear){w.hidden=true;w.innerHTML="";return}const list=semesters.filter(s=>s.level_no===activeYear).sort((a,b)=>a.semester_no-b.semester_no);w.hidden=false;w.innerHTML=`<button class="semester-chip ${!activeSemester?"active":""}" data-semester="all">الكل</button>`+list.map(s=>`<button class="semester-chip ${activeSemester===s.semester_no?"active":""}" data-semester="${s.semester_no}">${esc(s.name||"السمستر "+s.semester_no)}</button>`).join("")}
 function renderResources(){const list=currentList(),groups=new Map();list.forEach(r=>{const sub=subjects.find(s=>s.id===r.subject_id),key=r.subject_id||"general";if(!groups.has(key))groups.set(key,{name:sub?.name||"موارد عامة",items:[],total:0});groups.get(key).items.push(r);groups.get(key).total+=Number(downloadCounts[r.id]||0)});resourceGrid.innerHTML=[...groups].map(([key,g])=>`<section class="subject-group"><header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تحميل</span></header><div class="subject-resources">${g.items.map(r=>`<article class="resource-card stagger-in" data-type="${esc(r.display_type)}"><div class="file-icon">${esc(r.format)}</div><div class="resource-info"><h3>${esc(r.title)}</h3><p>${esc(r.year_label)} · ${esc(r.semester_label)}</p><div class="resource-meta"><span class="badge type">${esc(r.display_type)}</span><span class="badge">${esc(r.format)} · ${esc(r.size_label)}</span><span class="badge">↓ ${Number(downloadCounts[r.id]||0)} تحميل</span></div></div><div class="card-actions"><button class="bookmark-btn ${savedIds.has(r.id)?"is-saved":""}" data-bookmark="${esc(r.id)}" aria-label="حفظ المادة">${savedIds.has(r.id)?"★":"☆"}</button><button class="file-open" data-id="${esc(r.id)}" aria-label="معاينة ${esc(r.title)}">↗</button></div></article>`).join("")}</div></section>`).join("");const empty=$("#emptyState");empty.hidden=list.length>0;resourceGrid.hidden=list.length===0;if(!list.length){$("#emptyTitle").textContent=activeFilter==="محفوظاتي"?"قائمة محفوظاتك فارغة حالياً":"لا توجد موارد مطابقة";$("#emptyDesc").textContent="ستظهر الموارد المنشورة هنا عند إضافتها إلى المكتبة."}}
-function refresh(skeleton=false,updateUrl=true){clearTimeout(searchTimer);if(updateUrl)syncURL();const draw=()=>{renderSemesters();renderResources();const bits=["المكتبة العامة",activeFilter==="محفوظاتي"?"محفوظاتي ★":"",activeYear?yearNames[activeYear-1]:"جميع السنوات",activeSemester?"السمستر "+activeSemester:""].filter(Boolean);$("#activePath").innerHTML=bits.map((x,i)=>(i?"<span>›</span>":"")+"<span>"+esc(x)+"</span>").join("")};if(skeleton&&!reduced){resourceGrid.hidden=false;$("#emptyState").hidden=true;resourceGrid.innerHTML=Array.from({length:4},()=>'<div class="skeleton"></div>').join("");searchTimer=setTimeout(draw,160)}else draw()}
+function refresh(skeleton=false,updateUrl=true){clearTimeout(searchTimer);const draw=()=>{if(updateUrl)syncURL();renderSemesters();renderResources();const bits=["المكتبة العامة",activeFilter==="محفوظاتي"?"محفوظاتي ★":"",activeYear?yearNames[activeYear-1]:"جميع السنوات",activeSemester?"السمستر "+activeSemester:""].filter(Boolean);$("#activePath").innerHTML=bits.map((x,i)=>(i?"<span>›</span>":"")+"<span>"+esc(x)+"</span>").join("")};if(skeleton){searchTimer=setTimeout(draw,60)}else{draw()}}
 function restoreURL(){const p=new URLSearchParams(location.search),y=Number(p.get("year")),s=Number(p.get("sem"));if(y>=1&&y<=4)activeYear=y;if(s>=1&&s<=8){activeSemester=s;if(!activeYear)activeYear=Math.ceil(s/2)}const f=p.get("filter");if(["الكل","محفوظاتي","محاضرات","شيتات","امتحانات","ملخصات"].includes(f))activeFilter=f;if(p.get("q"))searchInput.value=p.get("q");updateFilterButtons();refresh(false,false)}
 function formatSize(n){if(!n)return"—";if(n<1024)return n+" B";if(n<1048576)return(n/1024).toFixed(1)+" KB";return(n/1048576).toFixed(1)+" MB"}
 function openPreview(r){currentPreviewItem=r;syncURL(r.id);$("#previewTitle").textContent=r.title;$("#previewSubtitle").textContent=r.display_type+" · "+r.format;$("#previewFileMark").textContent=r.format;$("#previewDetails").innerHTML=`<div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة الدراسية</span></div><div class="preview-detail"><b>${esc(r.semester_label)}</b><span>الفصل الدراسي</span></div><div class="preview-detail"><b>${esc(r.size_label)}</b><span>حجم الملف</span></div><div class="preview-detail"><b>${Number(downloadCounts[r.id]||0)}</b><span>طلبات التنزيل المسجلة</span></div>`;$("#previewAction").disabled=!r.file_path&&!r.external_url;$("#previewAction").textContent=r.file_path?"تنزيل الملف ↓":r.external_url?"فتح الرابط ↗":"الملف غير متاح";$("#previewAction").onclick=downloadCurrent;$("#previewDialog").showModal()}
@@ -65,15 +69,77 @@ updateVisitsCounter();
 {
   const dlg = $("#feedbackDialog");
   const frm = $("#feedbackForm");
+  const typeSel = $("#subType");
+  const resFields = $("#subResourceFields");
+  const fileInput = $("#subFile");
+  const filePill = $("#selectedFilePill");
+  const fileInfo = $("#selectedFileInfo");
+  const clearFileBtn = $("#clearSelectedFile");
+  const progBox = $("#uploadProgressBox");
+  const progBar = $("#uploadProgressBar");
+  const progPct = $("#uploadProgressPercent");
+  const progLbl = $("#uploadProgressLabel");
+  const okBox = $("#uploadSuccessBox");
   const allowed = ["suggestion", "resource", "correction", "schedule", "faq", "other"];
+
+  function syncResourceFieldsVisibility(){
+    if (!typeSel || !resFields) return;
+    const isResource = typeSel.value === "resource";
+    if (isResource) {
+      resFields.setAttribute("data-open", "1");
+      resFields.hidden = false;
+    } else {
+      resFields.removeAttribute("data-open");
+      resFields.hidden = true;
+    }
+  }
+
+  function setProgress(pct, label){
+    if (!progBox) return;
+    progBox.hidden = false;
+    if (progBar) progBar.style.width = Math.min(100, Math.max(0, pct)) + "%";
+    if (progPct) progPct.textContent = Math.round(pct) + "%";
+    if (progLbl && label) progLbl.textContent = label;
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener("change", () => {
+      const f = fileInput.files?.[0];
+      if (!f) {
+        if (filePill) filePill.hidden = true;
+        return;
+      }
+      if (fileInfo) fileInfo.textContent = `${f.name} (${formatSize(f.size)})`;
+      if (filePill) filePill.hidden = false;
+    });
+  }
+
+  clearFileBtn?.addEventListener("click", () => {
+    if (fileInput) fileInput.value = "";
+    if (filePill) filePill.hidden = true;
+  });
+
+  typeSel?.addEventListener("change", syncResourceFieldsVisibility);
+
   if (dlg) {
     document.addEventListener("click", (e) => {
-      if (e.target.closest("[data-open-feedback]")) dlg.showModal();
+      const trigger = e.target.closest("[data-open-feedback]");
+      if (!trigger) return;
+      if (okBox) okBox.hidden = true;
+      if (progBox) progBox.hidden = true;
+      const presetType = trigger.getAttribute("data-open-feedback");
+      if (presetType && typeSel && allowed.includes(presetType)) {
+        typeSel.value = presetType;
+      }
+      syncResourceFieldsVisibility();
+      dlg.showModal();
     });
     $("#feedbackClose")?.addEventListener("click", () => dlg.close());
     dlg.addEventListener("click", (e) => {
       if (e.target === dlg) dlg.close();
     });
+    syncResourceFieldsVisibility();
+
     frm?.addEventListener("submit", async (e) => {
       e.preventDefault();
       const btn = $("#feedbackSubmitBtn");
@@ -85,52 +151,82 @@ updateVisitsCounter();
       const submitter_name = String(fd.get("submitter_name") || "").trim() || null;
 
       if (!title || !content) {
-        dlg.close();
         toast("يرجى تعبئة العنوان والتفاصيل");
         return;
       }
       if (btn) btn.disabled = true;
+      if (okBox) okBox.hidden = true;
+      let progressTimer = null;
+
       try {
-        const file = fd.get("file");
-        const rawSubjectId = String(fd.get("subject_id") || "").trim();
+        const isResource = submission_type === "resource";
+        const file = isResource ? fd.get("file") : null;
+        const rawSubjectId = isResource ? String(fd.get("subject_id") || "").trim() : "";
         const subject_id = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawSubjectId) ? rawSubjectId : null;
         let file_path = null, file_name = null, file_size = null;
+
         if (file && file.size > 0) {
           if (file.size > 25 * 1024 * 1024) {
             throw new Error("حجم الملف يتجاوز 25 ميجابايت");
           }
+          let simPct = 12;
+          setProgress(simPct, "جارٍ رفع الملف للمراجعة...");
+          progressTimer = setInterval(() => {
+            simPct = Math.min(86, simPct + 9);
+            setProgress(simPct, "جارٍ رفع الملف للمراجعة...");
+          }, 220);
+
           const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
           file_path = "submissions/" + crypto.randomUUID() + "." + ext;
           const up = await db.storage.from("academic-resources").upload(file_path, file);
+          clearInterval(progressTimer);
           if (up.error) throw up.error;
           file_name = file.name;
           file_size = file.size;
+          setProgress(92, "جارٍ حفظ بيانات المساهمة...");
+        } else {
+          setProgress(65, "جارٍ إرسال طلبك للمشرفين...");
         }
-        const finalType = file_path && submission_type === "suggestion" ? "resource" : submission_type;
-        const yrText = document.querySelector("#subYear")?.selectedOptions?.[0]?.textContent?.trim() || "";
-        const semText = document.querySelector("#subSemesterSelect")?.selectedOptions?.[0]?.textContent?.trim() || "";
-        const scopePrefix = (yrText || semText) ? `[${[yrText, semText].filter(Boolean).join(" / ")}]\n` : "";
+
+        const yrText = isResource ? (document.querySelector("#subYear")?.selectedOptions?.[0]?.textContent?.trim() || "") : "";
+        const semText = isResource ? (document.querySelector("#subSemesterSelect")?.selectedOptions?.[0]?.textContent?.trim() || "") : "";
+        const scopePrefix = (yrText || semText) ? `[${[yrText, semText].filter(Boolean).join(" / ")}]
+` : "";
+
         const { error } = await db.from("submissions").insert([{
-            title,
-            submission_type: finalType,
-            submitter_name,
-            content: scopePrefix ? (scopePrefix + (content || "")) : content,
-            subject_id,
-            file_path,
-            file_name,
-            file_size,
-            status: "pending"
-          }]);
+          title,
+          submission_type,
+          submitter_name,
+          content: scopePrefix ? (scopePrefix + (content || "")) : content,
+          subject_id,
+          file_path,
+          file_name,
+          file_size,
+          status: "pending"
+        }]);
         if (error && file_path) {
           await db.storage.from("academic-resources").remove([file_path]).catch(() => {});
         }
         if (error) throw error;
+
+        setProgress(100, "اكتمل الرفع");
+        setTimeout(() => {
+          if (progBox) progBox.hidden = true;
+          if (okBox) okBox.hidden = false;
+        }, 240);
+
         frm.reset();
-        dlg.close();
-        toast("تم إرسال مساهمتك للمشرفين بنجاح");
+        if (filePill) filePill.hidden = true;
+        syncResourceFieldsVisibility();
+        toast("تم الرفع للمراجعة بنجاح");
+        setTimeout(() => {
+          if (dlg.open) dlg.close();
+          if (okBox) okBox.hidden = true;
+        }, 1700);
       } catch (err) {
+        clearInterval(progressTimer);
+        if (progBox) progBox.hidden = true;
         console.error("Submission error:", err);
-        dlg.close();
         toast("فشل الإرسال: " + (err?.message || "خطأ غير معروف"));
       } finally {
         if (btn) btn.disabled = false;

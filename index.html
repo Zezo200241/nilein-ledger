@@ -15,14 +15,25 @@
   <link rel="stylesheet" href="css/styles.css">
 
 <style id="cascade-groups-rule">
+  #subResourceFields:not([data-open="1"]),
   #subSemesterGroup:not([data-open="1"]),
   #subSubjectGroup:not([data-open="1"]) {
     display: none;
+  }
+  #subResourceFields[data-open="1"] {
+    display: grid;
+    gap: 14px;
+    animation: slideRevealField 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   #subSemesterGroup[data-open="1"],
   #subSubjectGroup[data-open="1"] {
     display: grid;
     gap: 6px;
+    animation: slideRevealField 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes slideRevealField {
+    from { opacity: 0; transform: translateY(-8px) scale(0.985); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
 </style>
 </head>
@@ -167,19 +178,26 @@
       </div>
     </section>
 
+    <section class="section container contrib-hub-section" id="contributions">
+      <div class="contrib-hub-card reveal">
+        <div class="contrib-hub-copy">
+          <span class="eyebrow"><i></i> بوابة المشاركة الطلابية</span>
+          <h2>اقترح مادة أو شارك ملفاً دراسياً</h2>
+          <p>ساعد زملاءك في الدفعة برفع شيت أو ملخص أو الإبلاغ عن مقرر ناقص ليراجعه المشرفون ويُضاف للمكتبة.</p>
+        </div>
+        <div class="contrib-hub-actions">
+          <button class="button button-primary" type="button" data-open-feedback="resource">رفع مستند أو مرجع دراسي ←</button>
+          <button class="button button-quiet" type="button" data-open-feedback="suggestion">اقتراح مادة أو ملاحظة</button>
+        </div>
+      </div>
+    </section>
+
         <section class="section container" id="announcementsSection" hidden>
       <div class="section-heading reveal">
         <div><span class="eyebrow">تنبيهات الدفعة</span><h2>الإعلانات والتنبيهات</h2><p>آخر المستجدات والمواعيد المهمة للطلاب.</p></div>
         <span class="heading-chip" id="announcementsChip">إعلانات نشطة</span>
       </div>
       <div class="announcements-grid" id="announcementsGrid"></div>
-    </section>
-
-    <section class="section container about-section" id="about">
-      <div class="about-card reveal">
-        <div class="about-symbol">∑</div>
-        <div><span class="eyebrow">عن المنصة</span><h2>مساحة واحدة.. لرحلة دراسية أوضح.</h2><p>منصة تنظيمية لطلاب محاسبة النيلين – الدفعة 33، لتجميع المقررات والمواد والملفات الدراسية في مكان واحد، وإتاحة الوصول إليها بصورة منظمة.</p></div>
-      </div>
     </section>
 
     <section class="section container" id="faqsSection" hidden>
@@ -189,10 +207,17 @@
       </div>
       <div class="faq-list" id="faqList"></div>
     </section>
+
+    <section class="section container about-section" id="about">
+      <div class="about-card reveal">
+        <div class="about-symbol">∑</div>
+        <div><span class="eyebrow">عن المنصة</span><h2>مساحة واحدة.. لرحلة دراسية أوضح.</h2><p>منصة تنظيمية لطلاب محاسبة النيلين – الدفعة 33، لتجميع المقررات والمواد والملفات الدراسية في مكان واحد، وإتاحة الوصول إليها بصورة منظمة.</p></div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner">
+    <div class="container footer-inner footer-inner-balanced">
       <a class="brand footer-brand" href="#home"><span class="brand-mark"><svg class="brand-calc-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <rect x="8" y="6" width="48" height="52" rx="14" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.08"/>
   <rect x="16" y="13" width="32" height="17" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
@@ -204,12 +229,15 @@
   <rect x="27.75" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
   <rect x="39.5" y="44.5" width="8.5" height="6.5" rx="2" fill="#38bdf8"/>
 </svg></span><span class="brand-copy"><strong>محاسبة النيلين</strong><small>الدفعة الثالثة والثلاثون</small></span></a>
-      <div class="footer-links-group">
-        <p>صُنع بحب لطلاب محاسبة النيلين – الدفعة 33</p>
+      <div class="footer-center-stack">
+        <div class="visit-badge visit-badge-prominent" title="عدد الزيارات المسجل">
+          <span>عدد الزيارات</span>
+          <strong id="siteVisitsCount">0</strong>
+        </div>
+        <p class="footer-tagline">صُنع بحب لطلاب محاسبة النيلين – الدفعة 33</p>
         <button type="button" class="feedback-trigger" data-open-feedback>✎ اقترح مادة أو أبلغ عن ملف ناقص</button>
       </div>
       <div class="footer-meta">
-        <span class="visit-badge" title="عدد الزيارات المسجل على هذا الجهاز">👁 <strong id="siteVisitsCount">0</strong> زيارة</span>
         <a class="back-home" href="#top">العودة للأعلى ↑</a><a class="back-home" href="admin.html">الإدارة</a>
       </div>
     </div>
@@ -259,33 +287,40 @@
             <option value="other">استفسار أو ملاحظة أخرى</option>
           </select>
         </div>
-        <div class="form-group">
-          <label for="subYear">1. السنة الدراسية</label>
-          <select id="subYear" name="academic_year_level">
-            <option value="">اختر السنة الدراسية</option>
-            <option value="1">السنة الأولى</option>
-            <option value="2">السنة الثانية</option>
-            <option value="3">السنة الثالثة</option>
-            <option value="4">السنة الرابعة</option>
-          </select>
+
+        <div id="subResourceFields">
+          <div class="form-group">
+            <label for="subYear">1. السنة الدراسية</label>
+            <select id="subYear" name="academic_year_level">
+              <option value="">اختر السنة الدراسية</option>
+              <option value="1">السنة الأولى</option>
+              <option value="2">السنة الثانية</option>
+              <option value="3">السنة الثالثة</option>
+              <option value="4">السنة الرابعة</option>
+            </select>
+          </div>
+          <div class="form-group" id="subSemesterGroup">
+            <label for="subSemesterSelect">2. السمستر</label>
+            <select id="subSemesterSelect" name="semester_id">
+              <option value="">اختر السمستر</option>
+            </select>
+          </div>
+          <div class="form-group" id="subSubjectGroup">
+            <label for="subSubject">3. المقرر الدراسي (اختياري)</label>
+            <select id="subSubject" name="subject_id">
+              <option value="">غير محدد / عام للسمستر</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subFile">إرفاق المستند أو الملف (PDF، مستند، صورة، إلخ)</label>
+            <input id="subFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.rar,.txt">
+            <div class="selected-file-pill" id="selectedFilePill" hidden>
+              <span id="selectedFileInfo"></span>
+              <button type="button" id="clearSelectedFile" aria-label="إزالة الملف">×</button>
+            </div>
+          </div>
         </div>
-        <div class="form-group" id="subSemesterGroup">
-          <label for="subSemesterSelect">2. السمستر</label>
-          <select id="subSemesterSelect" name="semester_id">
-            <option value="">اختر السمستر</option>
-          </select>
-        </div>
-        <div class="form-group" id="subSubjectGroup">
-          <label for="subSubject">3. المقرر الدراسي (اختياري)</label>
-          <select id="subSubject" name="subject_id">
-            <option value="">غير محدد / عام للسمستر</option>
-          </select>
-        </div>
-        <div class="form-group">
-<div class="form-group">
-          <label for="subFile">إرفاق ملف (PDF، مستند، صورة، إلخ)</label>
-          <input id="subFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.rar,.txt">
-        </div>
+
         <div class="form-group">
           <label for="subTitle">العنوان المختصر</label>
           <input id="subTitle" name="title" type="text" maxlength="160" required placeholder="مثال: شيت محاسبة التكاليف - الفصل الأول">
@@ -298,6 +333,29 @@
           <label for="subContent">التفاصيل أو الرابط</label>
           <textarea id="subContent" name="content" rows="3" required placeholder="اكتب اسم المادة، السمستر، أو وصف الملف المطلوب..."></textarea>
         </div>
+
+        <div class="upload-progress-box" id="uploadProgressBox" hidden>
+          <div class="upload-progress-head">
+            <span id="uploadProgressLabel">جارٍ رفع الملف للمراجعة...</span>
+            <strong id="uploadProgressPercent">0%</strong>
+          </div>
+          <div class="upload-progress-track">
+            <div class="upload-progress-bar" id="uploadProgressBar"></div>
+          </div>
+        </div>
+
+        <div class="upload-success-box" id="uploadSuccessBox" hidden>
+          <span class="success-check-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <div>
+            <strong>تم الرفع للمراجعة بنجاح</strong>
+            <small>سيصل طلبك إلى المشرفين لمراجعته واعتماده في المكتبة.</small>
+          </div>
+        </div>
+
         <button class="button button-primary" type="submit" id="feedbackSubmitBtn">إرسال إلى المشرفين</button>
       </form>
     </div>
