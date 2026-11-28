@@ -13,26 +13,6 @@
   <title>محاسبة النيلين – الدفعة 33</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/styles.css">
-
-<style id="compact-modal-style">
-  .modal-card, .modal-content, .modal form, #submissionModal .modal-box {
-    max-height: 88vh;
-    overflow-y: auto;
-  }
-  .modal .form-group {
-    margin-bottom: 10px;
-  }
-  .modal .form-group label {
-    margin-bottom: 4px;
-    font-size: 0.9rem;
-  }
-  .modal .form-group input,
-  .modal .form-group select,
-  .modal .form-group textarea {
-    padding: 8px 10px;
-  }
-</style>
-
 </head>
 <body>
   <div class="scroll-progress" id="scrollProgress"></div>
@@ -220,12 +200,16 @@
         </div>
         <div class="form-group">
           <label for="subYear">1. السنة الدراسية</label>
-          <select id="subYear" name="academic_year_id">
-            <option value="">اختر السنة الدراسية أولاً</option>
+          <select id="subYear" name="academic_year_level">
+            <option value="">اختر السنة الدراسية</option>
+            <option value="1">السنة الأولى</option>
+            <option value="2">السنة الثانية</option>
+            <option value="3">السنة الثالثة</option>
+            <option value="4">السنة الرابعة</option>
           </select>
         </div>
         <div class="form-group" id="subSemesterGroup" style="display:none;">
-          <label for="subSemesterSelect">2. السمستر (التابع للسنة المختارة)</label>
+          <label for="subSemesterSelect">2. السمستر</label>
           <select id="subSemesterSelect" name="semester_id">
             <option value="">اختر السمستر</option>
           </select>
