@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="منصة محاسبة النيلين – الدفعة 33، مساحة منظمة للمواد والمحاضرات والملفات الدراسية.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="محاسبة النيلين – الدفعة 33">
+  <meta property="og:description" content="معرفة مرتبة.. ووصول أسهل">
+  <meta property="og:image" content="assets/og-cover.svg">
+  <meta property="og:locale" content="ar_SD">
+  <title>محاسبة النيلين – الدفعة 33</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="scroll-progress" id="scrollProgress"></div>
+
+  <div class="splash" id="splash" aria-label="شاشة ترحيب">
+    <div class="splash-glow"></div>
+    <div class="splash-content">
+      <div class="splash-mark">33</div>
+      <h1>محاسبة النيلين</h1>
+      <p>الدفعة الثالثة والثلاثون <span>•</span> كلية التجارة</p>
+      <div class="splash-track"><span></span></div>
+      <small>مساحتكم الأكاديمية</small>
+    </div>
+  </div>
+
+  <header class="site-header" id="top">
+    <nav class="navbar container" aria-label="التنقل الرئيسي">
+      <a class="brand" href="#home" aria-label="محاسبة النيلين - الرئيسية">
+        <span class="brand-mark">33</span>
+        <span class="brand-copy"><strong>محاسبة النيلين</strong><small>الدفعة الثالثة والثلاثون</small></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="#home">الرئيسية</a>
+        <a href="#years">السنوات الدراسية</a>
+        <a href="#library">المكتبة</a>
+        <a href="#about">عن المنصة</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-button" id="themeToggle" aria-label="تبديل الوضع الليلي" title="تبديل المظهر">◐</button>
+        <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section container" id="home">
+      <div class="hero-grid"></div>
+      <div class="hero-copy reveal">
+        <span class="eyebrow"><i></i> مساحة أكاديمية تجمعنا</span>
+        <h1>معرفة مرتبة،<br><em>ووصول أسهل.</em></h1>
+        <p>كل ما تحتاجه في رحلتك الأكاديمية بقسم المحاسبة، منظّم في مكان واحد لتصل إلى موادك وملفاتك دون عناء.</p>
+        <div class="hero-actions">
+          <a class="button button-primary" href="#years">استكشف السنوات <span>←</span></a>
+          <a class="button button-quiet" href="#library">تصفح المكتبة</a>
+        </div>
+      </div>
+      <div class="hero-panel reveal">
+        <div class="panel-top"><span class="panel-dot"></span><span>مسارك الأكاديمي</span><span class="panel-label">33 / NEELAIN</span></div>
+        <div class="panel-number">33</div>
+        <div class="panel-caption">دفعة تصنع الفرق</div>
+        <div class="panel-rule"></div>
+        <div class="panel-stats">
+          <div><strong data-count="4">0</strong><span>سنوات دراسية</span></div>
+          <div><strong data-count="8">0</strong><span>سمسترات</span></div>
+          <div><strong data-count="33">0</strong><span>هوية الدفعة</span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container" id="years">
+      <div class="section-heading reveal">
+        <div><span class="eyebrow">رحلتك الأكاديمية</span><h2>السنوات الدراسية</h2><p>اختر السنة ثم السمستر للوصول إلى المواد.</p></div>
+        <span class="heading-chip">4 سنوات <b>•</b> 8 سمسترات</span>
+      </div>
+      <div class="years-grid" id="yearsGrid"></div>
+    </section>
+
+    <section class="section library-section" id="library">
+      <div class="container">
+        <div class="section-heading reveal">
+          <div><span class="eyebrow">مركز الموارد</span><h2>المكتبة الدراسية</h2><p>ابحث في المقررات والملفات الدراسية بعد إضافتها إلى المكتبة.</p></div>
+          <span class="heading-chip">المكتبة الأكاديمية</span>
+        </div>
+        <div class="library-toolbar">
+          <label class="search-box">
+            <span>⌕</span>
+            <input id="searchInput" type="search" placeholder="ابحث عن مادة أو ملف... (اضغط / للبحث)" autocomplete="off">
+            <button type="button" class="search-clear" id="searchClear" aria-label="مسح البحث" hidden>×</button>
+            <kbd id="searchShortcutHint">Ctrl + K</kbd>
+          </label>
+          <div class="filter-row" id="filterRow" aria-label="تصفية الملفات">
+            <button class="filter-chip active" data-filter="الكل">الكل</button>
+            <button class="filter-chip" data-filter="محفوظاتي">★ محفوظاتي <span class="saved-count" id="savedCountBadge">0</span></button>
+            <button class="filter-chip" data-filter="محاضرات">محاضرات</button>
+            <button class="filter-chip" data-filter="شيتات">شيتات</button>
+            <button class="filter-chip" data-filter="امتحانات">امتحانات</button>
+            <button class="filter-chip" data-filter="ملخصات">ملخصات</button>
+          </div>
+        </div>
+        <div class="semester-controls" id="semesterControls" aria-label="اختيار السمستر" hidden></div>
+        <div class="active-path" id="activePath"><span>المكتبة العامة</span><span>›</span><span>جميع السنوات</span></div>
+        <div class="resource-grid" id="resourceGrid"></div>
+        <div class="empty-state" id="emptyState" hidden>
+          <div class="empty-icon">⌕</div>
+          <h3 id="emptyTitle">لا توجد مواد مضافة حالياً</h3>
+          <p id="emptyDesc">ستظهر المقررات والملفات هنا عند إضافتها إلى المكتبة.</p>
+          <div class="empty-actions">
+            <button class="button button-primary" id="resetSearch">إعادة ضبط البحث</button>
+            <button class="button button-quiet" type="button" data-open-feedback>اقترح مادة أو أبلغ عن ملف ناقص</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section container about-section" id="about">
+      <div class="about-card reveal">
+        <div class="about-symbol">∑</div>
+        <div><span class="eyebrow">عن المنصة</span><h2>مساحة واحدة.. لرحلة دراسية أوضح.</h2><p>منصة تنظيمية لطلاب محاسبة النيلين – الدفعة 33، لتجميع المقررات والمواد والملفات الدراسية في مكان واحد، وإتاحة الوصول إليها بصورة منظمة.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <a class="brand footer-brand" href="#home"><span class="brand-mark">33</span><span class="brand-copy"><strong>محاسبة النيلين</strong><small>الدفعة الثالثة والثلاثون</small></span></a>
+      <div class="footer-links-group">
+        <p>صُنع بحب لطلاب محاسبة النيلين – الدفعة 33</p>
+        <button type="button" class="feedback-trigger" data-open-feedback>✎ اقترح مادة أو أبلغ عن ملف ناقص</button>
+      </div>
+      <div class="footer-meta">
+        <span class="visit-badge" title="عدد الزيارات المسجل على هذا الجهاز">👁 <strong id="siteVisitsCount">0</strong> زيارة</span>
+        <a class="back-home" href="#top">العودة للأعلى ↑</a>
+      </div>
+    </div>
+    <div class="container footer-bottom"><span>© <span id="yearNow"></span> محاسبة النيلين</span><span>معاً نحو التميز</span></div>
+  </footer>
+
+  <button class="back-to-top" id="backToTop" aria-label="العودة إلى الأعلى">↑</button>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- نافذة معاينة المادة -->
+  <dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewTitle">
+    <div class="preview-shell">
+      <button class="preview-close" id="previewClose" type="button" aria-label="إغلاق المعاينة">×</button>
+      <span class="preview-kicker">معاينة المورد الدراسي</span>
+      <div class="preview-file-mark" id="previewFileMark">PDF</div>
+      <h2 id="previewTitle">اسم المادة</h2>
+      <p class="preview-subtitle" id="previewSubtitle">تفاصيل الملف</p>
+      <div class="preview-details" id="previewDetails"></div>
+      <div class="preview-note">تفاصيل المورد الدراسي.</div>
+      <div class="preview-actions-row">
+        <button class="button button-primary preview-action" id="previewAction" type="button" disabled>الملف غير متاح حالياً</button>
+        <button class="button button-quiet preview-share" id="previewShare" type="button" aria-label="مشاركة المادة">
+          <span>مشاركة</span> ↗
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/app.js"></script>
+</body>
+</html>
