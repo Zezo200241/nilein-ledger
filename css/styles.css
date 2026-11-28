@@ -260,3 +260,33 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion:reduce) { .hero-panel::after,.resource-card.stagger-in,.ripple-wave{animation:none!important}.hero-panel{transform:none!important}.filter-row::before{transition:none} }
 
 .button,.filter-chip,.semester-chip,.icon-button,.menu-toggle,.file-open,.bookmark-btn,.back-to-top,.preview-close { position:relative;overflow:hidden; }
+
+/* تجميع الموارد حسب المادة */
+.subject-group { grid-column: 1 / -1; min-width: 0; margin-block: 8px 18px; }
+.subject-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; margin: 8px 0 14px; padding-bottom:10px; border-bottom:1px solid var(--line); }
+.subject-heading h3 { margin:0; font-size:17px; }
+.subject-resources { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.subject-resources .resource-card { min-width:0; }
+@media(max-width:760px) { .subject-resources { grid-template-columns:1fr; } }
+
+
+/* الدفعة الأولى: الإعلانات، الأسئلة الشائعة، ونافذة المساهمات */
+.announcements-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px; }
+.announcement-card { padding:18px 20px; border:1px solid var(--line); border-radius:18px; background:var(--surface); box-shadow:var(--shadow); display:grid; gap:8px; }
+.announcement-card.is-urgent { border-color:#ef444466; }
+.announcement-card.is-important { border-color:#f59e0b66; }
+.announcement-top { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.announcement-card h3 { margin:0; font-size:15px; }
+.announcement-card p { margin:0; color:var(--muted); font-size:13px; line-height:1.75; white-space:pre-line; }
+.priority-badge { display:inline-flex; padding:3px 10px; border-radius:100px; font-size:10px; font-weight:700; background:var(--surface-2); color:var(--muted); }
+.priority-badge.urgent { background:#ef44441a; color:#ef4444; }
+.priority-badge.important { background:#f59e0b1f; color:#d97706; }
+
+.faq-list { display:grid; gap:10px; }
+.faq-item { border:1px solid var(--line); border-radius:16px; background:var(--surface); overflow:hidden; }
+.faq-item summary { list-style:none; cursor:pointer; padding:16px 20px; font-weight:700; font-size:14px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.faq-item summary::-webkit-details-marker { display:none; }
+.faq-item summary::after { content:"+"; color:var(--emerald); font-size:20px; font-weight:700; line-height:1; }
+.faq-item[open] summary::after { content:"−"; }
+.faq-answer { padding:0 20px 16px; color:var(--muted); font-size:13px; line-height:1.85; border-top:1px solid var(--line); padding-top:12px; white-space:pre-line; }
+.feedback-shell .preview-action, .feedback-form .button { opacity:1; cursor:pointer; }
