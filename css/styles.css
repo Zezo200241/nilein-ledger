@@ -510,3 +510,14 @@ button { cursor: pointer; }
   transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.8s ease !important;
   pointer-events: none !important;
 }
+
+/* === توحيد حركة خروج شاشة الترحيب بسلاسة === */
+#splash {
+  will-change: transform, opacity;
+}
+#splash.splash-exit-smooth {
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.65s ease !important;
+  transform: translate3d(0, -100%, 0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

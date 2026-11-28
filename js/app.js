@@ -356,3 +356,38 @@
     if (sp && sp.parentNode) sp.remove();
   }, 5300);
 })();
+// === SMOOTH_SPLASH_UNIFIED ===
+(() => {
+  let done = false;
+  window.triggerSmoothSplashExit = function() {
+    if (done) return;
+    done = true;
+    const sp = document.getElementById("splash");
+    if (!sp) return;
+    requestAnimationFrame(() => {
+      sp.classList.remove("is-leaving", "is-swiping-up", "swipe-up-exit", "splash-go-up", "is-done");
+      sp.classList.add("splash-exit-smooth");
+    });
+    setTimeout(() => {
+      if (sp && sp.parentNode) sp.remove();
+    }, 820);
+  };
+
+  const sp = document.getElementById("splash");
+  if (!sp) return;
+  const typedEl = document.getElementById("splashTypedText");
+  const text = (typedEl?.textContent || "").trim() || "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
+  let delayBeforeExit = 2600;
+  if (typedEl) {
+    typedEl.textContent = "";
+    let i = 0;
+    const stepMs = 55;
+    delayBeforeExit = Math.min(4600, Math.max(2400, text.length * stepMs + 900));
+    const iv = setInterval(() => {
+      typedEl.textContent += text.charAt(i);
+      i += 1;
+      if (i >= text.length) clearInterval(iv);
+    }, stepMs);
+  }
+  setTimeout(window.triggerSmoothSplashExit, delayBeforeExit);
+})();
