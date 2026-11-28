@@ -224,7 +224,7 @@
     const op = e.target.closest("[data-id]");
     if (op) { const r = resources.find(x => x.id === op.dataset.id); if (r) openPreview(r); }
   });
-  searchInput?.addEventListener("input", () => {
+  if(searchInput){searchInput.disabled=false;searchInput.readOnly=false;}searchInput?.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")searchInput.blur();});searchInput?.addEventListener("input", () => {
     if (searchClear) searchClear.hidden = !searchInput.value;
     refresh();
   });
