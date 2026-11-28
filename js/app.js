@@ -92,7 +92,8 @@ updateVisitsCounter();
       if (btn) btn.disabled = true;
       try {
         const file = fd.get("file");
-        const subject_id = String(fd.get("subject_id") || "").trim() || null;
+        const rawSubjectId = String(fd.get("subject_id") || "").trim();
+        const subject_id = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(rawSubjectId) ? rawSubjectId : null;
         let file_path = null, file_name = null, file_size = null;
         if (file && file.size > 0) {
           if (file.size > 25 * 1024 * 1024) {

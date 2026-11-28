@@ -5,6 +5,7 @@
   const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   let user = null;
+  let activeSubjectsCache = [];
   const message = s => { $("#adminMessage").textContent = s; };
   const subTypeLabels = {
     suggestion: "مقترح",
@@ -164,6 +165,7 @@
     const years = yrRes.data || [];
     const sems = semRes.data || [];
     const subs = subRes.data || [];
+    activeSubjectsCache = subs.filter(s => s.is_active);
 
     $("#yearSelect").innerHTML = years.map(y => `<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
     $("#semesterSelect").innerHTML = sems.map(s => `<option value="${s.id}">السنة ${s.academic_years?.level_no || ""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
@@ -348,7 +350,7 @@
         </div>
         <div class="row-actions">
           ${x.file_path ? `<button data-preview-file="${esc(x.file_path)}" data-fname="${esc(x.file_name || "file")}">معاينة الملف</button>` : ""}
-          ${x.subjects?.id ? `<button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects.id)}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : ""}
+          <button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects?.id || x.subject_id || "")}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>
           <button class="ok" data-review="${x.id}" data-state="approved">قبول</button>
           <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button>
         </div>
@@ -396,6 +398,87 @@
       if (tbl === "subjects") await loadStructure();
       if (tbl === "faqs") await loadFaqs();
       if (tbl === "announcements") await loadAnnouncements();
+      return;
+    }
+
+    const prevFile = e.target.closest("[data-preview-file]");
+    if (prevFile) {
+      const fpath = prevFile.dataset.previewFile;
+      if (!fpath) { message("لا يوجد ملف مرفق للمعاينة."); return; }
+      message("جارٍ تجهيز رابط المعاينة...");
+      const { data, error } = await db.storage.from("academic-resources").createSignedUrl(fpath, 120);
+      if (error || !data?.signedUrl) {
+        message("تعذر فتح الملف: " + (error?.message || "تحقق من صلاحيات التخزين"));
+        return;
+      }
+      window.open(data.signedUrl, "_blank", "noopener");
+      message("تم فتح معاينة الملف.");
+      return;
+    }
+
+    const pubSub = e.target.closest("[data-publish-sub]");
+    if (pubSub) {
+      let chosenSubjectId = pubSub.dataset.subId || "";
+      if (!chosenSubjectId) {
+        if (!activeSubjectsCache.length) {
+          message("لا توجد مواد نشطة متاحة للنشر. أضف مادة أولاً من تبويب السنوات والمواد.");
+          return;
+        }
+        const listText = activeSubjectsCache
+          .map((s, idx) => `${idx + 1}) ${s.name} (السنة ${s.semesters?.academic_years?.level_no || ""} - ${s.semesters?.name || ""})`)
+          .join("\n");
+        const pick = prompt("اختر رقم المادة التي سيُنشر تحتها هذا الملف:\n" + listText);
+        const idxNum = Number(pick) - 1;
+        if (!pick || Number.isNaN(idxNum) || !activeSubjectsCache[idxNum]) {
+          message("تم إلغاء الاعتماد والنشر.");
+          return;
+        }
+        chosenSubjectId = activeSubjectsCache[idxNum].id;
+      }
+
+      const fpath = pubSub.dataset.fpath || null;
+      const fname = pubSub.dataset.fname || null;
+      const fsize = Number(pubSub.dataset.fsize || 0) || null;
+      const ext = (fname || fpath || "").split(".").pop().toLowerCase();
+      const inferredType = ext === "pdf"
+        ? "pdf"
+        : ["doc", "docx", "ppt", "pptx", "xls", "xlsx", "txt"].includes(ext)
+          ? "document"
+          : ["png", "jpg", "jpeg", "webp"].includes(ext)
+            ? "image"
+            : "other";
+
+      pubSub.disabled = true;
+      message("جارٍ اعتماد ونشر المساهمة في المكتبة...");
+      try {
+        const { error: insErr } = await db.from("resources").insert({
+          subject_id: chosenSubjectId,
+          title: pubSub.dataset.title || "مورد دراسي",
+          description: pubSub.dataset.desc || null,
+          resource_type: inferredType,
+          status: "published",
+          file_path: fpath,
+          file_name: fname,
+          file_size: fsize,
+          created_by: user.id
+        });
+        if (insErr) throw insErr;
+
+        const { error: updErr } = await db.from("submissions").update({
+          status: "approved",
+          subject_id: chosenSubjectId,
+          reviewed_by: user.id,
+          reviewed_at: new Date().toISOString()
+        }).eq("id", pubSub.dataset.publishSub);
+        if (updErr) throw updErr;
+
+        message("تم اعتماد المساهمة ونشرها في المكتبة بنجاح.");
+        await Promise.all([loadSubmissions(), loadResources()]);
+      } catch (err) {
+        message("فشل الاعتماد والنشر: " + (err?.message || "خطأ غير متوقع"));
+      } finally {
+        pubSub.disabled = false;
+      }
       return;
     }
 
