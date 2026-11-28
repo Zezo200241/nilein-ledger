@@ -45,7 +45,7 @@
   }
 
   function currentList() {
-    const q = norm(searchInput?.value || "");
+    const q = "";
     return resources.filter(r => {
       const sub = subjects.find(s => s.id === r.subject_id);
       const sem = semesters.find(s => s.id === sub?.semester_id);
