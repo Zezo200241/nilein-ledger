@@ -216,6 +216,20 @@ function hideEl(el){
   el.style.setProperty("display", "none", "important");
 }
 
+
+
+
+function setGroupVisibility(el, visible){
+  if (!el) return;
+  if (visible) {
+    el.setAttribute("data-open", "1");
+    el.hidden = false;
+  } else {
+    el.removeAttribute("data-open");
+    el.hidden = true;
+  }
+}
+
 function bindFeedbackCascade(){
   const dlg = document.querySelector("#feedbackDialog");
   const yrSel = document.querySelector("#subYear");
@@ -242,8 +256,8 @@ function bindFeedbackCascade(){
   function syncSemestersForYear(){
     const lvl = Number(yrSel.value || 0);
     if (!lvl) {
-      hideEl(semGroup);
-      hideEl(subGroup);
+      setGroupVisibility(semGroup, false);
+      setGroupVisibility(subGroup, false);
       semSel.innerHTML = '<option value="">اختر السمستر</option>';
       subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
       return;
@@ -276,14 +290,14 @@ function bindFeedbackCascade(){
       semSel.value = "";
     }
 
-    showEl(semGroup);
+    setGroupVisibility(semGroup, true);
     syncSubjectsForSemester();
   }
 
   function syncSubjectsForSemester(){
     const semId = semSel.value;
     if (!semId) {
-      hideEl(subGroup);
+      setGroupVisibility(subGroup, false);
       subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
       return;
     }
@@ -301,7 +315,7 @@ function bindFeedbackCascade(){
       subSel.value = "";
     }
 
-    showEl(subGroup);
+    setGroupVisibility(subGroup, true);
   }
 
   yrSel.onchange = syncSemestersForYear;
