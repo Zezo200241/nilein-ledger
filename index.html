@@ -23,17 +23,17 @@
   #subResourceFields[data-open="1"] {
     display: grid;
     gap: 14px;
-    animation: slideRevealField 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: slideRevealField 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   #subSemesterGroup[data-open="1"],
   #subSubjectGroup[data-open="1"] {
     display: grid;
     gap: 6px;
-    animation: slideRevealField 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: slideRevealField 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   @keyframes slideRevealField {
-    from { opacity: 0; transform: translateY(-8px) scale(0.985); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
   }
 </style>
 </head>
@@ -215,7 +215,7 @@
     </section>
   </main>
 
-  <footer class="site-footer">
+  <footer class="site-footer" id="footer">
     <div class="container footer-inner footer-inner-balanced">
       <a class="brand footer-brand" href="#home"><span class="brand-mark"><svg class="brand-calc-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
   <rect x="8" y="6" width="48" height="52" rx="14" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.08"/>
@@ -240,7 +240,10 @@
       </div>
     </div>
     <div class="container footer-memorial"><p>اذكروا سامي ماهل بدعوة في ظهر الغيب، رحمه الله وجعل مثواه الجنة.</p></div>
-    <div class="container footer-bottom"><span>© <span id="yearNow"></span> محاسبة النيلين</span><span>معاً نحو التميز</span></div>
+    <div class="container footer-bottom">
+      <span>© 2026 محاسبة النيلين</span>
+      <span>معاً نحو التميز</span>
+    </div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -360,19 +363,5 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/app.js"></script>
-<script>
-(() => {
-  function dismissSplashFallback() {
-    const sp = document.getElementById("splash");
-    if (!sp) return;
-    sp.classList.add("is-leaving");
-    setTimeout(() => {
-      if (sp && sp.parentNode) sp.remove();
-    }, 650);
-  }
-  window.addEventListener("load", () => setTimeout(dismissSplashFallback, 2400));
-  setTimeout(dismissSplashFallback, 4200);
-})();
-</script>
 </body>
 </html>

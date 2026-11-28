@@ -392,162 +392,23 @@ setTimeout(() => {
 }, 300);
 
 
-function initMemorialBanner(){
-  const banner = document.querySelector("#memorialBanner");
-  const closeBtn = document.querySelector("#memorialClose");
-  if (!banner) return;
 
-  let hideTimer = null;
-  const hideBanner = () => {
+(() => {
+  const banner = document.getElementById("memorialBanner");
+  const closeBtn = document.getElementById("memorialClose");
+  if (!banner) return;
+  let timer = null;
+  const hide = () => {
     banner.classList.remove("is-visible");
     banner.setAttribute("aria-hidden", "true");
-    clearTimeout(hideTimer);
+    clearTimeout(timer);
   };
-
-  const showBanner = () => {
+  const show = () => {
     banner.classList.add("is-visible");
     banner.setAttribute("aria-hidden", "false");
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(hideBanner, 6500);
+    clearTimeout(timer);
+    timer = setTimeout(hide, 6500);
   };
-
-  closeBtn?.addEventListener("click", hideBanner);
-
-  // يظهر بعد انتهاء شاشة الترحيب (أو بعد 450ms إذا كانت شاشة الترحيب قد انتهت مسبقاً في الجلسة)
-  const splashEl = document.querySelector("#splash");
-  const delay = splashEl ? 2750 : 450;
-  setTimeout(showBanner, delay);
-}
-
-initMemorialBanner();
-
-
-(() => {
-  const sp = document.getElementById("splash");
-  if (!sp) return;
-  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const seen = localStorage.getItem("neelain-splash-seen");
-  if (reduced || seen) {
-    sp.remove();
-    return;
-  }
-  localStorage.setItem("neelain-splash-seen", "1");
-  setTimeout(() => sp.classList.add("is-leaving"), 2100);
-  setTimeout(() => { if (sp.parentNode) sp.remove(); }, 2950);
-})();
-
-
-(() => {
-  function forceShowAllReveals() {
-    document.querySelectorAll(".reveal").forEach((el) => {
-      el.classList.add("in-view");
-      el.style.opacity = "1";
-      el.style.transform = "none";
-    });
-  }
-
-  function renderFallbackYearsIfEmpty() {
-    const grid = document.getElementById("yearsGrid");
-    if (!grid || grid.children.length > 0) return;
-    const names = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
-    grid.innerHTML = names.map((n, i) => `
-      <button class="year-card reveal in-view" data-year="${i + 1}" aria-label="عرض ${n}" style="opacity:1;transform:none;">
-        <span class="year-index">YEAR 0${i + 1}</span>
-        <h3>${n}</h3>
-        <p>السمستر ${i * 2 + 1} و${i * 2 + 2}</p>
-        <div class="year-bottom"><span>سمستران دراسيان</span><span class="year-arrow">←</span></div>
-      </button>
-    `).join("");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      forceShowAllReveals();
-      renderFallbackYearsIfEmpty();
-    });
-  } else {
-    forceShowAllReveals();
-    renderFallbackYearsIfEmpty();
-  }
-
-  setTimeout(() => {
-    forceShowAllReveals();
-    renderFallbackYearsIfEmpty();
-  }, 500);
-})();
-
-
-(() => {
-  const input = document.getElementById("searchInput");
-  const clearBtn = document.getElementById("searchClear");
-  const grid = document.getElementById("resourceGrid");
-  const empty = document.getElementById("emptyState");
-  if (!input || !grid) return;
-
-  function normAr(s){
-    return String(s || "")
-      .toLowerCase()
-      .replace(/[أإآ]/g, "ا")
-      .replace(/ة/g, "ه")
-      .replace(/ى/g, "ي")
-      .replace(/[\u064B-\u065F]/g, "")
-      .trim();
-  }
-
-  function runLiveFilter(){
-    const q = normAr(input.value);
-    if (clearBtn) clearBtn.hidden = !input.value;
-
-    const groups = [...grid.querySelectorAll(".subject-group")];
-    let visibleCards = 0;
-
-    groups.forEach((grp) => {
-      const grpTitle = normAr(grp.querySelector(".subject-heading h3")?.textContent || "");
-      const cards = [...grp.querySelectorAll(".resource-card")];
-      let grpMatches = 0;
-
-      cards.forEach((card) => {
-        const hay = normAr((card.textContent || "") + " " + grpTitle);
-        const ok = !q || hay.includes(q);
-        card.style.display = ok ? "" : "none";
-        if (ok) {
-          grpMatches += 1;
-          visibleCards += 1;
-        }
-      });
-
-      grp.style.display = grpMatches > 0 ? "" : "none";
-    });
-
-    const countPill = document.querySelector("#activePath .result-count-pill");
-    if (countPill) {
-      countPill.textContent = `${visibleCards} نتيجة`;
-    }
-
-    if (empty && groups.length > 0) {
-      empty.hidden = visibleCards > 0;
-      grid.hidden = visibleCards === 0;
-    }
-  }
-
-  input.addEventListener("input", () => {
-    input.disabled = false;
-    input.readOnly = false;
-    runLiveFilter();
-  });
-
-  clearBtn?.addEventListener("click", () => {
-    input.value = "";
-    clearBtn.hidden = true;
-    runLiveFilter();
-    input.focus();
-  });
-
-  document.querySelectorAll(".filter-chip").forEach((chip) => {
-    chip.addEventListener("click", () => {
-      setTimeout(runLiveFilter, 40);
-    });
-  });
-
-  setTimeout(runLiveFilter, 600);
+  closeBtn?.addEventListener("click", hide);
+  setTimeout(show, 2600);
 })();
