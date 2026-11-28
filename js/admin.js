@@ -13,7 +13,68 @@ $("#forgotForm").addEventListener("submit",async e=>{e.preventDefault();const em
 
 $$("[data-tab]").forEach(b=>b.addEventListener("click",()=>{$$("#dashboard section[id$='Tab']").forEach(x=>x.classList.add("hidden"));$("#"+b.dataset.tab+"Tab").classList.remove("hidden")}));
 async function loadSubjects(){const {data,error}=await db.from("subjects").select("id,name,semesters(name,semester_no,academic_years(level_no))").eq("is_active",true).order("name");if(error){message(error.message);return}$("#subjectSelect").innerHTML=(data||[]).map(s=>`<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no||""} / ${esc(s.semesters?.name||"")}</option>`).join("")}
-$("#resourceForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),file=f.get("file");let path=null;if(file?.size){const ext=(file.name.match(/\.([A-Za-z0-9]{1,10})$/)||[])[1]?.toLowerCase()||"bin";path="resources/"+crypto.randomUUID()+"."+ext;const up=await db.storage.from("academic-resources").upload(path,file);if(up.error){message("فشل رفع الملف: "+up.error.message);return}}const {error}=await db.from("resources").insert({subject_id:f.get("subject_id"),title:f.get("title"),description:f.get("description")||null,resource_type:f.get("resource_type"),status:f.get("status"),file_path:path,external_url:f.get("external_url")||null,file_name:file?.name||null,file_size:file?.size||null,created_by:user.id});if(error){if(path)await db.storage.from("academic-resources").remove([path]);message("تعذر الحفظ: "+error.message);return}e.currentTarget.reset();message("تم حفظ المورد.")});
+$("#resourceForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const form = e.currentTarget;
+  const submitBtn = form.querySelector('button[type="submit"]');
+  const f = new FormData(form);
+  const file = f.get("file");
+  let path = null;
+
+  if (submitBtn) submitBtn.disabled = true;
+
+  try {
+    if (file?.size) {
+      message("جارٍ رفع الملف إلى التخزين...");
+      const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
+      path = "resources/" + crypto.randomUUID() + "." + ext;
+
+      const up = await db.storage
+        .from("academic-resources")
+        .upload(path, file);
+
+      if (up.error) {
+        message("فشل رفع الملف: " + up.error.message);
+        return;
+      }
+
+      message("تم رفع الملف. جارٍ حفظ البيانات...");
+    } else {
+      message("جارٍ حفظ البيانات...");
+    }
+
+    const { error } = await db.from("resources").insert({
+      subject_id: f.get("subject_id"),
+      title: f.get("title"),
+      description: f.get("description") || null,
+      resource_type: f.get("resource_type"),
+      status: f.get("status"),
+      file_path: path,
+      external_url: f.get("external_url") || null,
+      file_name: file?.name || null,
+      file_size: file?.size || null,
+      created_by: user.id
+    });
+
+    if (error) {
+      if (path) {
+        await db.storage.from("academic-resources").remove([path]);
+      }
+      message("فشل الحفظ: " + error.message);
+      return;
+    }
+
+    form.reset();
+    message("تم حفظ المورد بنجاح.");
+  } catch (err) {
+    if (path) {
+      await db.storage.from("academic-resources").remove([path]).catch(() => {});
+    }
+    message("فشل الحفظ: " + (err?.message || "حدث خطأ غير متوقع"));
+  } finally {
+    if (submitBtn) submitBtn.disabled = false;
+  }
+});
 $("#faqForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{error}=await db.from("faqs").insert({question:f.get("question"),answer:f.get("answer"),status:f.get("status"),created_by:user.id});if(error){message(error.message);return}e.currentTarget.reset();message("تم حفظ السؤال.");loadFaqs()});
 $("#announcementForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),{error}=await db.from("announcements").insert({title:f.get("title"),content:f.get("content"),priority:f.get("priority"),status:f.get("status"),created_by:user.id});if(error){message(error.message);return}e.currentTarget.reset();message("تم حفظ الإعلان.");loadAnnouncements()});
 async function loadFaqs(){const {data,error}=await db.from("faqs").select("id,question,status").order("created_at",{ascending:false});$("#faqList").innerHTML=error?esc(error.message):(data||[]).map(x=>`<div class="admin-row"><div>${esc(x.question)}<small>${esc(x.status)}</small></div><button class="danger" data-del-faq="${x.id}">حذف</button></div>`).join("")||"لا توجد أسئلة."}
