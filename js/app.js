@@ -410,3 +410,18 @@ function initMemorialBanner(){
 }
 
 initMemorialBanner();
+
+
+(() => {
+  const sp = document.getElementById("splash");
+  if (!sp) return;
+  const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const seen = localStorage.getItem("neelain-splash-seen");
+  if (reduced || seen) {
+    sp.remove();
+    return;
+  }
+  localStorage.setItem("neelain-splash-seen", "1");
+  setTimeout(() => sp.classList.add("is-leaving"), 2100);
+  setTimeout(() => { if (sp.parentNode) sp.remove(); }, 2950);
+})();
