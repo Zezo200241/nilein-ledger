@@ -810,3 +810,131 @@ button { cursor: pointer; }
   user-select: text;
   -webkit-user-select: text;
 }
+
+
+/* === رؤية الشريك (10 إضافات + تحسينات "عن المنصة" والفوتر) === */
+.about-card {
+  display: grid;
+  gap: 10px;
+  padding: clamp(28px, 4vw, 44px);
+  border-radius: 28px;
+}
+
+.about-card h2 {
+  font-size: clamp(30px, 4.8vw, 46px);
+  line-height: 1.25;
+  margin: 6px 0 10px;
+}
+
+.about-card p {
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.95;
+  max-width: 72ch;
+}
+
+/* فصل الفوتر بصرياً ولونياً عن محتوى الصفحة */
+.site-footer {
+  margin-top: 28px;
+  border-top: 2px solid color-mix(in srgb, var(--emerald) 38%, var(--line));
+  background: linear-gradient(180deg, #0b192e 0%, #06101f 100%);
+  color: #f8fafc;
+  padding: 40px 0 22px;
+  box-shadow: 0 -14px 40px rgba(3, 12, 26, 0.22);
+}
+
+:root[data-theme="light"] .site-footer {
+  background: linear-gradient(180deg, #0f2340 0%, #091629 100%);
+  color: #f8fafc;
+}
+
+.site-footer .brand-copy strong {
+  color: #ffffff;
+}
+
+.site-footer .brand-copy small,
+.site-footer .footer-tagline,
+.site-footer .footer-bottom {
+  color: #b5c7dc;
+}
+
+.site-footer .visit-badge-prominent {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(52, 211, 153, 0.36);
+  color: #ecfdf5;
+  padding: 9px 20px;
+  font-size: 13.5px;
+}
+
+.site-footer .visit-badge-prominent strong {
+  color: #6ee7b7;
+  font-size: 16px;
+}
+
+/* تذكير الدعاء لسامي ماهل بخلفية مستقلة وبارزة في الفوتر */
+.footer-memorial {
+  margin-top: 10px;
+  margin-bottom: 14px;
+  padding: 13px 18px;
+  border-radius: 16px;
+  background: linear-gradient(115deg, rgba(16, 185, 129, 0.18), rgba(37, 99, 235, 0.18));
+  border: 1px solid rgba(110, 231, 183, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.footer-memorial p {
+  margin: 0;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  opacity: 1;
+}
+
+.site-footer .footer-bottom {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+.site-footer .back-home {
+  color: #6ee7b7;
+  padding: 7px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(110, 231, 183, 0.28);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+/* تحسين شريط التنقل ووضوح التفاعل */
+.navbar {
+  border-color: color-mix(in srgb, var(--line) 85%, var(--emerald) 15%);
+}
+
+.active-path {
+  flex-wrap: wrap;
+}
+
+.result-count-pill {
+  margin-inline-start: auto;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--emerald);
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+}
+
+.faq-item {
+  transition: border-color 0.25s ease, transform 0.25s ease;
+}
+
+.faq-item[open] {
+  border-color: color-mix(in srgb, var(--emerald) 45%, var(--line));
+}
+
+.faq-item summary::after {
+  transition: transform 0.25s ease, color 0.25s ease;
+}
+
+button.is-busy {
+  opacity: 0.72;
+  pointer-events: none;
+}
