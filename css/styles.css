@@ -322,3 +322,5 @@ button { cursor: pointer; }
 @media (max-width: 780px) { .footer-inner-balanced { grid-template-columns: 1fr; justify-items: center; text-align: center; } .footer-inner-balanced .footer-meta { justify-self: center; } }
 
 .panel-logo-stage svg,.panel-logo-stage .brand-calc-logo{width:56px!important;height:56px!important;max-width:56px!important;max-height:56px!important;flex:0 0 56px!important}.panel-logo-stage{gap:10px!important;align-items:center!important;justify-content:center!important}#searchInput{direction:rtl;text-align:right;unicode-bidi:plaintext}
+
+.panel-logo-stage{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;margin-top:24px!important}.panel-logo-stage svg,.panel-logo-stage .brand-calc-logo{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;display:block!important;color:#67e8f9!important}.panel-logo-stage span{font:800 clamp(68px,12vw,112px)/1 Manrope,sans-serif!important}#searchInput{direction:rtl!important;unicode-bidi:isolate!important;pointer-events:auto!important;touch-action:manipulation!important}
