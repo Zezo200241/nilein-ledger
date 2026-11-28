@@ -316,7 +316,7 @@
   if (sp) {
     setTimeout(() => {
       sp.classList.add("is-leaving", "is-done");
-      sp.style.opacity = "0";
+      
       sp.style.pointerEvents = "none";
       setTimeout(() => sp.parentNode && sp.remove(), 450);
     }, 4300);
@@ -350,7 +350,7 @@
     sp.classList.add("is-leaving", "is-swiping-up");
     setTimeout(() => {
       if (sp && sp.parentNode) sp.remove();
-    }, 750);
+    }, 950);
   }, 4200);
   setTimeout(() => {
     if (sp && sp.parentNode) sp.remove();
