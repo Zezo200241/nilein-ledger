@@ -338,7 +338,7 @@ button { cursor: pointer; }
 .splash-typed-text::after {
   content: "|";
   margin-inline-start: 3px;
-  color: #fbbf24;
+  color: ;
   animation: blinkCursor 0.8s infinite;
 }
 @keyframes blinkCursor {
@@ -355,14 +355,14 @@ button { cursor: pointer; }
   gap: 10px !important;
 }
 .memorial-banner .memorial-dot {
-  background: #fbbf24 !important;
+  background:  !important;
 }
 .memorial-banner .memorial-avatar {
   width: 38px !important;
   height: 38px !important;
   border-radius: 999px !important;
   object-fit: cover !important;
-  border: 1.5px solid #fbbf24 !important;
+  border: 1.5px solid  !important;
   flex-shrink: 0 !important;
 }
 .memorial-banner .memorial-close {
@@ -395,7 +395,7 @@ button { cursor: pointer; }
 .splash-typed-text::after {
   content: "|";
   margin-inline-start: 3px;
-  color: #eab308;
+  color: ;
   animation: cursorBlink 0.75s infinite;
 }
 @keyframes cursorBlink {
@@ -404,28 +404,61 @@ button { cursor: pointer; }
 }
 .memorial-banner .memorial-pill {
   background: linear-gradient(125deg, #0b192e 0%, #091322 65%, #161309 100%) !important;
-  border: 1px solid rgba(234, 179, 8, 0.55) !important;
+  border: 1px solid  0.55) !important;
   color: #f8fafc !important;
   box-shadow: 0 12px 28px rgba(6, 16, 31, 0.35) !important;
-  animation: subtleGoldPulse 2.4s ease-in-out infinite !important;
+  animation:  2.4s ease-in-out infinite !important;
   padding: 6px 10px 6px 14px !important;
   gap: 10px !important;
 }
 .memorial-banner .memorial-pill p {
-  color: #fef3c7 !important;
+  color:  !important;
 }
 .memorial-banner .memorial-dot {
-  background: #eab308 !important;
+  background:  !important;
 }
 .memorial-banner .memorial-avatar {
   width: 36px !important;
   height: 36px !important;
   border-radius: 999px !important;
   object-fit: cover !important;
-  border: 1.5px solid rgba(234, 179, 8, 0.75) !important;
+  border: 1.5px solid  0.75) !important;
   flex-shrink: 0 !important;
 }
-@keyframes subtleGoldPulse {
-  0%, 100% { transform: scale(1); box-shadow: 0 10px 24px rgba(6, 16, 31, 0.32), 0 0 0 0 rgba(234, 179, 8, 0.35); }
-  50% { transform: scale(1.015); box-shadow: 0 14px 30px rgba(6, 16, 31, 0.42), 0 0 0 8px rgba(234, 179, 8, 0); }
+@keyframes  {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 24px rgba(6, 16, 31, 0.32), 0 0 0 0  0.35); }
+  50% { transform: scale(1.015); box-shadow: 0 14px 30px rgba(6, 16, 31, 0.42), 0 0 0 8px  0); }
+}
+
+@keyframes splashSwipeUp {
+  0% { transform: translateY(0); opacity: 1; }
+  100% { transform: translateY(-105%); opacity: 0; visibility: hidden; }
+}
+.splash.is-leaving,
+.splash.is-swiping-up {
+  animation: splashSwipeUp 0.75s cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
+  pointer-events: none !important;
+}
+.splash-typed-text::after {
+  color: #34d399 !important;
+}
+.memorial-banner .memorial-pill {
+  background: linear-gradient(125deg, #0b192e 0%, #091d2b 100%) !important;
+  border: 1px solid rgba(52, 211, 153, 0.42) !important;
+  color: #ecfdf5 !important;
+  box-shadow: 0 10px 26px rgba(6, 16, 31, 0.32) !important;
+  animation: calmEmeraldPulse 2.6s ease-in-out infinite !important;
+}
+.memorial-banner .memorial-pill p {
+  color: #ecfdf5 !important;
+}
+.memorial-banner .memorial-dot {
+  background: #34d399 !important;
+}
+.memorial-banner .memorial-avatar {
+  border: 1.5px solid rgba(52, 211, 153, 0.65) !important;
+}
+@keyframes calmEmeraldPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 10px 24px rgba(6, 16, 31, 0.3), 0 0 0 0 rgba(52, 211, 153, 0.28); }
+  50% { transform: scale(1.012); box-shadow: 0 14px 28px rgba(6, 16, 31, 0.38), 0 0 0 8px rgba(52, 211, 153, 0); }
 }
