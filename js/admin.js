@@ -337,15 +337,18 @@
   }
 
   async function loadSubmissions() {
-    const { data, error } = await db.from("submissions").select("*").eq("status", "pending").order("created_at", { ascending: false });
+    const { data, error } = await db.from("submissions").select("*,subjects(id,name)").eq("status", "pending").order("created_at", { ascending: false });
     $("#submissionList").innerHTML = error ? esc(error.message) : (data || []).map(x => `
       <div class="admin-row">
         <div>
           <strong>${esc(x.title)}</strong>
-          <small>${esc(subTypeLabels[x.submission_type] || x.submission_type)} · ${esc(x.submitter_name || "مساهم")} · ${new Date(x.created_at).toLocaleString("ar")}</small>
+          <small>${esc(subTypeLabels[x.submission_type] || x.submission_type)} · ${esc(x.subjects?.name || "بدون مقرر محدد")} · ${esc(x.submitter_name || "مساهم")} · ${new Date(x.created_at).toLocaleString("ar")}</small>
+          ${x.file_name ? `<small>ملف مرفق: <strong>${esc(x.file_name)}</strong></small>` : ""}
           <p>${esc(x.content || "")}</p>
         </div>
         <div class="row-actions">
+          ${x.file_path ? `<button data-preview-file="${esc(x.file_path)}" data-fname="${esc(x.file_name || "file")}">معاينة الملف</button>` : ""}
+          ${x.subjects?.id ? `<button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects.id)}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : ""}
           <button class="ok" data-review="${x.id}" data-state="approved">قبول</button>
           <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button>
         </div>

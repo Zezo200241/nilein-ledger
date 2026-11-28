@@ -15,6 +15,16 @@ function updateSavedBadge(){const b=$("#savedCountBadge");if(b)b.textContent=sav
 function updateFilterPill(){const row=$("#filterRow"),a=$(".filter-chip.active",row);if(a){row.style.setProperty("--pill-width",a.offsetWidth+"px");row.style.setProperty("--pill-x",a.offsetLeft+"px")}}
 function updateFilterButtons(){$$(".filter-chip").forEach(b=>b.classList.toggle("active",b.dataset.filter===activeFilter));requestAnimationFrame(updateFilterPill)}
 function observeReveals(){const nodes=$$(".reveal:not(.observed)");if(!("IntersectionObserver"in window)){nodes.forEach(n=>n.classList.add("in-view"));return}const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in-view");io.unobserve(e.target)}}),{threshold:.12});nodes.forEach(n=>{n.classList.add("observed");io.observe(n)})}
+
+function populateSubmissionSubjects(){
+  const sel=$("#subSubject");
+  if(!sel)return;
+  const opts=['<option value="">غير محدد / عام</option>'].concat(
+    (subjects||[]).map(s=>`<option value="${esc(s.id)}">${esc(s.name)}</option>`)
+  );
+  sel.innerHTML=opts.join("");
+}
+
 function renderYears(){yearsGrid.innerHTML=yearNames.map((n,i)=>`<button class="year-card reveal" data-year="${i+1}" aria-label="عرض ${n}" style="--stagger:${i*90}ms"><span class="year-index">YEAR 0${i+1}</span><h3>${n}</h3><p>السمستر ${i*2+1} و${i*2+2}</p><div class="year-bottom"><span>سمستران دراسيان</span><span class="year-arrow">←</span></div></button>`).join("");observeReveals()}
 function currentList(){const q=normalize(searchInput.value);return resources.filter(r=>{const sub=subjects.find(s=>s.id===r.subject_id);const sem=semesters.find(s=>s.id===sub?.semester_id);const y=sem?.level_no||r.year;const sn=sem?.semester_no||r.semester;const matchYear=!activeYear||y===activeYear;const matchSem=!activeSemester||sn===activeSemester;const matchFilter=activeFilter==="الكل"||activeFilter==="محفوظاتي"&&savedIds.has(r.id)||r.display_type===activeFilter;const hay=normalize([r.title,sub?.name,r.description,r.display_type,y,sn].join(" "));return matchYear&&matchSem&&matchFilter&&(!q||hay.includes(q))})}
 function renderSemesters(){const w=$("#semesterControls");if(!activeYear){w.hidden=true;w.innerHTML="";return}const list=semesters.filter(s=>s.level_no===activeYear).sort((a,b)=>a.semester_no-b.semester_no);w.hidden=false;w.innerHTML=`<button class="semester-chip ${!activeSemester?"active":""}" data-semester="all">الكل</button>`+list.map(s=>`<button class="semester-chip ${activeSemester===s.semester_no?"active":""}" data-semester="${s.semester_no}">${esc(s.name||"السمستر "+s.semester_no)}</button>`).join("")}
@@ -78,9 +88,37 @@ updateVisitsCounter();
       }
       if (btn) btn.disabled = true;
       try {
+        const file = fd.get("file");
+        const subject_id = String(fd.get("subject_id") || "").trim() || null;
+        let file_path = null, file_name = null, file_size = null;
+        if (file && file.size > 0) {
+          if (file.size > 25 * 1024 * 1024) {
+            throw new Error("حجم الملف يتجاوز 25 ميجابايت");
+          }
+          const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
+          file_path = "submissions/" + crypto.randomUUID() + "." + ext;
+          const up = await db.storage.from("academic-resources").upload(file_path, file);
+          if (up.error) throw up.error;
+          file_name = file.name;
+          file_size = file.size;
+        }
+        const finalType = file_path && submission_type === "suggestion" ? "resource" : submission_type;
         const { error } = await db
           .from("submissions")
-          .insert([{ title, submission_type, submitter_name, content, status: "pending" }]);
+          .insert([{
+            title,
+            submission_type: finalType,
+            submitter_name,
+            content,
+            subject_id,
+            file_path,
+            file_name,
+            file_size,
+            status: "pending"
+          }]);
+        if (error && file_path) {
+          await db.storage.from("academic-resources").remove([file_path]).catch(() => {});
+        }
         if (error) throw error;
         frm.reset();
         dlg.close();
@@ -97,4 +135,5 @@ updateVisitsCounter();
 }
 
 loadData();
+      setTimeout(populateSubmissionSubjects, 300);
 })();
