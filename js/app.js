@@ -21,7 +21,7 @@
 
   function closeSplash() {
     if (!splash) return;
-    splash.classList.add("swipe-up-exit", "is-leaving", "is-done");
+    splash.classList.add("splash-go-up", "swipe-up-exit", "is-leaving");
     splash.style.opacity = "0";
     splash.style.pointerEvents = "none";
     setTimeout(() => splash.parentNode && splash.remove(), 350);
@@ -347,7 +347,7 @@
   }, 60);
 
   setTimeout(() => {
-    sp.classList.add("swipe-up-exit", "is-leaving", "is-swiping-up");
+    sp.classList.add("splash-go-up", "swipe-up-exit", "is-leaving");
     setTimeout(() => {
       if (sp && sp.parentNode) sp.remove();
     }, 950);
