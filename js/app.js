@@ -46,67 +46,51 @@ document.addEventListener("pointermove",e=>{const c=e.target.closest(".year-card
 addEventListener("resize",()=>requestAnimationFrame(updateFilterPill),{passive:true});
 updateVisitsCounter();
 
-const fbDialog=$("#feedbackDialog"),fbForm=$("#feedbackForm");
-if(fbDialog){
-  document.addEventListener("click",e=>{const trig=e.target.closest("[data-open-feedback]");if(!trig)return;fbDialog.showModal()});
-  $("#feedbackClose")?.addEventListener("click",()=>fbDialog.close());
-  fbDialog.addEventListener("click",e=>{if(e.target===fbDialog)fbDialog.close()});
-  fbForm?.addEventListener("submit",async e=>{
-    e.preventDefault();
-    const btn=$("#feedbackSubmitBtn");
-    const f=new FormData(fbForm);
-    const title=String(f.get("title")||"").trim();
-    const content=String(f.get("content")||"").trim();
-    const submission_type=String(f.get("submission_type")||"مقترح مادة/ملف").trim();
-    const submitter_name=String(f.get("submitter_name")||"").trim()||null;
-    if(!title||!content){toast("يرجى تعبئة العنوان والتفاصيل");return}
-    if(btn)btn.disabled=true;
-    try{
-      const {error}=await db.from("submissions").insert({title,submission_type,submitter_name,content,status:"pending"});
-      if(error)throw error;
-      fbForm.reset();
-      fbDialog.close();
-      toast("تم إرسال مساهمتك للمشرفين بنجاح");
-    }catch(err){
-      console.error("Submission error:",err);
-      toast("تعذر الإرسال حالياً، حاول مرة أخرى");
-    }finally{
-      if(btn)btn.disabled=false;
-    }
-  });
-}
+
 
 
 {
-  const dlg=$("#feedbackDialog"),frm=$("#feedbackForm");
-  if(dlg){
-    document.addEventListener("click",e=>{if(e.target.closest("[data-open-feedback]"))dlg.showModal()});
-    $("#feedbackClose")?.addEventListener("click",()=>dlg.close());
-    dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
-    frm?.addEventListener("submit",async e=>{
+  const dlg = $("#feedbackDialog");
+  const frm = $("#feedbackForm");
+  const allowed = ["suggestion", "resource", "correction", "schedule", "faq", "other"];
+  if (dlg) {
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-feedback]")) dlg.showModal();
+    });
+    $("#feedbackClose")?.addEventListener("click", () => dlg.close());
+    dlg.addEventListener("click", (e) => {
+      if (e.target === dlg) dlg.close();
+    });
+    frm?.addEventListener("submit", async (e) => {
       e.preventDefault();
-      const btn=$("#feedbackSubmitBtn");
-      const f=new FormData(frm);
-      const title=String(f.get("title")||"").trim();
-      const content=String(f.get("content")||"").trim();
-      const allowedTypes=["suggestion","resource","correction","schedule","faq","other"];
-      const rawType=String(f.get("submission_type")||"suggestion").trim();
-      const submission_type=allowedTypes.includes(rawType)?rawType:"suggestion";
-      const submitter_name=String(f.get("submitter_name")||"").trim()||null;
-      if(!title||!content){dlg.close();toast("يرجى تعبئة العنوان والتفاصيل");return}
-      if(btn)btn.disabled=true;
-      try{
-        const {error}=await db.from("submissions").insert({title,submission_type,submitter_name,content,status:"pending"});
-        if(error)throw error;
+      const btn = $("#feedbackSubmitBtn");
+      const fd = new FormData(frm);
+      const title = String(fd.get("title") || "").trim();
+      const content = String(fd.get("content") || "").trim();
+      const rawType = String(fd.get("submission_type") || "suggestion").trim();
+      const submission_type = allowed.includes(rawType) ? rawType : "suggestion";
+      const submitter_name = String(fd.get("submitter_name") || "").trim() || null;
+
+      if (!title || !content) {
+        dlg.close();
+        toast("يرجى تعبئة العنوان والتفاصيل");
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        const { error } = await db
+          .from("submissions")
+          .insert([{ title, submission_type, submitter_name, content, status: "pending" }]);
+        if (error) throw error;
         frm.reset();
         dlg.close();
         toast("تم إرسال مساهمتك للمشرفين بنجاح");
-      }catch(err){
-        console.error("Submission error:",err);
+      } catch (err) {
+        console.error("Submission error:", err);
         dlg.close();
-        toast("تعذر الإرسال: "+(err?.message||"حاول مرة أخرى"));
-      }finally{
-        if(btn)btn.disabled=false;
+        toast("فشل الإرسال: " + (err?.message || "خطأ غير معروف"));
+      } finally {
+        if (btn) btn.disabled = false;
       }
     });
   }
