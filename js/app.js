@@ -26,8 +26,8 @@
     splash.style.pointerEvents = "none";
     setTimeout(() => splash.parentNode && splash.remove(), 350);
   }
-  setTimeout(closeSplash, 1400);
-  setTimeout(() => splash && splash.parentNode && splash.remove(), 2200);
+  setTimeout(closeSplash, 4300);
+  setTimeout(() => splash && splash.parentNode && splash.remove(), 5200);
 
   function updateSavedBadge() {
     const b = $("#savedCountBadge"); if (b) b.textContent = String(savedIds.size);
@@ -297,4 +297,33 @@
 
   updateVisits();
   loadData();
+})();
+
+
+(() => {
+  const sp = document.getElementById("splash");
+  const typedEl = document.getElementById("splashTypedText");
+  const msg = "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
+  if (sp && typedEl) {
+    typedEl.textContent = "";
+    let idx = 0;
+    const timer = setInterval(() => {
+      typedEl.textContent += msg.charAt(idx);
+      idx += 1;
+      if (idx >= msg.length) clearInterval(timer);
+    }, 65);
+  }
+  if (sp) {
+    setTimeout(() => {
+      sp.classList.add("is-leaving", "is-done");
+      sp.style.opacity = "0";
+      sp.style.pointerEvents = "none";
+      setTimeout(() => sp.parentNode && sp.remove(), 450);
+    }, 4300);
+    setTimeout(() => sp.parentNode && sp.remove(), 5200);
+  }
+  document.querySelectorAll("[data-count]").forEach(el => {
+    const v = Number(el.getAttribute("data-count"));
+    if (!Number.isNaN(v) && v > 0) el.textContent = String(v);
+  });
 })();
