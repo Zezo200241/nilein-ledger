@@ -799,3 +799,14 @@ button { cursor: pointer; }
   70% { transform: scale(1.15) rotate(4deg); }
   100% { transform: scale(1) rotate(0); }
 }
+
+
+/* ضمان حرية الكتابة والتركيز في حقل البحث في كل الحالات */
+.search-box,
+.search-box input {
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  user-select: text;
+  -webkit-user-select: text;
+}
