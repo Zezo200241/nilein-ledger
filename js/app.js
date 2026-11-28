@@ -84,7 +84,7 @@ async function downloadCurrent(){const r=currentPreviewItem;if(!r)return;if(r.ex
 function closePreview(){if($("#previewDialog").open)$("#previewDialog").close();currentPreviewItem=null;syncURL()}
 async function loadExtras(){try{const [annRes,faqRes]=await Promise.all([db.from("announcements").select("id,title,content,priority,created_at").eq("status","published").order("created_at",{ascending:false}).limit(6),db.from("faqs").select("id,question,answer").eq("status","published").order("created_at",{ascending:true})]);const annSec=$("#announcementsSection"),annGrid=$("#announcementsGrid");if(annSec&&annGrid){const items=annRes.error?[]:(annRes.data||[]);annSec.hidden=!items.length;if(items.length){const labels={urgent:"عاجل",important:"مهم",normal:"عام"};annGrid.innerHTML=items.map(a=>{const p=a.priority||"normal";return`<article class="announcement-card is-${esc(p)}"><div class="announcement-top"><h3>${esc(a.title)}</h3><span class="priority-badge ${esc(p)}">${esc(labels[p]||p)}</span></div><p>${esc(a.content||"")}</p></article>`}).join("")}}const faqSec=$("#faqsSection"),faqList=$("#faqList"),faqChip=$("#faqsCountChip");if(faqSec&&faqList){const faqs=faqRes.error?[]:(faqRes.data||[]);faqSec.hidden=!faqs.length;if(faqChip)faqChip.textContent=faqs.length+" أسئلة";if(faqs.length){faqList.innerHTML=faqs.map(q=>`<details class="faq-item"><summary>${esc(q.question)}</summary><div class="faq-answer">${esc(q.answer||"")}</div></details>`).join("")}}}catch(e){console.warn("Extras load:",e)}}
 async function updateVisitsCounter(){const el=$("#siteVisitsCount");if(!el)return;const sessionKey="neelain-session-counted";const localFallback=()=>{let v=Number(localStorage.getItem("neelain-site-visits")||0);if(!sessionStorage.getItem(sessionKey)){v+=1;localStorage.setItem("neelain-site-visits",String(v));sessionStorage.setItem(sessionKey,"1")}return v};try{if(!sessionStorage.getItem(sessionKey)){const {data,error}=await db.rpc("increment_site_visits");if(!error&&data!=null){sessionStorage.setItem(sessionKey,"1");localStorage.setItem("neelain-site-visits",String(data));el.textContent=String(data);return}}const cached=localStorage.getItem("neelain-site-visits");el.textContent=cached||String(localFallback())}catch(_){el.textContent=String(localFallback())}}
-async function loadData(){try{resourceGrid.innerHTML=Array.from({length:4},()=>'<div class="skeleton"></div>').join("");const [yr,se,sub,res,cnt]=await Promise.all([db.from("academic_years").select("id,level_no,name").eq("is_active",true).order("level_no"),db.from("semesters").select("id,academic_year_id,semester_no,name,academic_years!inner(level_no)").eq("is_active",true).order("semester_no"),db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,subjects!inner(id,semester_id,semesters!inner(semester_no,name,academic_years!inner(level_no)))").eq("status","published").order("created_at",{ascending:false}),db.rpc("get_resource_download_counts")]);for(const x of [yr,se,sub,res,cnt])if(x.error)throw x.error;loadExtras();semesters=se.data.map(s=>({id:s.id,semester_no:s.semester_no,name:s.name,level_no:s.academic_years.level_no}));subjects=sub.data;downloadCounts=Object.fromEntries((cnt.data||[]).map(x=>[x.resource_id,Number(x.download_count)]));resources=res.data.map(r=>{const sem=r.subjects.semesters,year=sem.academic_years.level_no,semester=sem.semester_no;const type=r.resource_type;return{...r,year,semester,year_label:"السنة "+year,semester_label:sem.name||"السمستر "+semester,display_type:({pdf:"محاضرات",document:"شيتات",image:"ملخصات",link:"ملخصات",other:"ملفات"})[type]||"ملفات",format:({pdf:"PDF",document:"DOC",image:"IMG",link:"LINK",other:"FILE"})[type]||"FILE",size_label:formatSize(r.file_size)}});window.__nileinAcademicState={years:(yr.data||[]),semesters:(semesters||[]),subjects:(subjects||[])};renderYears();if(typeof bindFeedbackCascade==='function')bindFeedbackCascade();
+async function loadData(){try{resourceGrid.innerHTML=Array.from({length:4},()=>'<div class="skeleton"></div>').join("");const [yr,se,sub,res,cnt]=await Promise.all([db.from("academic_years").select("id,level_no,name").eq("is_active",true).order("level_no"),db.from("semesters").select("id,academic_year_id,semester_no,name,academic_years!inner(level_no)").eq("is_active",true).order("semester_no"),db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,subjects!inner(id,semester_id,semesters!inner(semester_no,name,academic_years!inner(level_no)))").eq("status","published").order("created_at",{ascending:false}),db.rpc("get_resource_download_counts")]);for(const x of [yr,se,sub,res,cnt])if(x.error)throw x.error;loadExtras();semesters=se.data.map(s=>({id:s.id,semester_no:s.semester_no,name:s.name,level_no:s.academic_years.level_no}));subjects=sub.data;downloadCounts=Object.fromEntries((cnt.data||[]).map(x=>[x.resource_id,Number(x.download_count)]));resources=res.data.map(r=>{const sem=r.subjects.semesters,year=sem.academic_years.level_no,semester=sem.semester_no;const type=r.resource_type;return{...r,year,semester,year_label:"السنة "+year,semester_label:sem.name||"السمستر "+semester,display_type:({pdf:"محاضرات",document:"شيتات",image:"ملخصات",link:"ملخصات",other:"ملفات"})[type]||"ملفات",format:({pdf:"PDF",document:"DOC",image:"IMG",link:"LINK",other:"FILE"})[type]||"FILE",size_label:formatSize(r.file_size)}});renderYears();
       initAcademicUploadSelectors();restoreURL();updateSavedBadge();const id=new URLSearchParams(location.search).get("course");if(id){const r=resources.find(x=>x.id===id);if(r)setTimeout(()=>openPreview(r),splashWillShow?2300:100)}$("#siteVisitsCount").textContent=localStorage.getItem("neelain-site-visits")||"0"}catch(e){console.error("Supabase:",e);resourceGrid.innerHTML="";resourceGrid.hidden=true;$("#emptyState").hidden=false;$("#emptyTitle").textContent="تعذر تحميل المكتبة";$("#emptyDesc").textContent="راجع اتصال قاعدة البيانات وسياسات القراءة، ثم أعد المحاولة."}}
 yearsGrid.addEventListener("click",e=>{const b=e.target.closest("[data-year]");if(!b)return;activeYear=Number(b.dataset.year);activeSemester=null;searchInput.value="";if(activeFilter==="محفوظاتي")activeFilter="الكل";updateFilterButtons();refresh(true);$("#library").scrollIntoView({behavior:"smooth"})});
 $("#semesterControls").addEventListener("click",e=>{const b=e.target.closest("[data-semester]");if(!b)return;activeSemester=b.dataset.semester==="all"?null:Number(b.dataset.semester);refresh(true)});
@@ -204,6 +204,18 @@ if (document.readyState === "loading") {
 setTimeout(applyDataCounts, 300);
 
 
+function showEl(el){
+  if (!el) return;
+  el.hidden = false;
+  el.style.setProperty("display", "block", "important");
+}
+
+function hideEl(el){
+  if (!el) return;
+  el.hidden = true;
+  el.style.setProperty("display", "none", "important");
+}
+
 function bindFeedbackCascade(){
   const dlg = document.querySelector("#feedbackDialog");
   const yrSel = document.querySelector("#subYear");
@@ -223,33 +235,31 @@ function bindFeedbackCascade(){
   const curYr = yrSel.value;
   yrSel.innerHTML = '<option value="">اختر السنة الدراسية</option>' +
     yearsData.map(y => `<option value="${y.level_no}">${y.name}</option>`).join("");
-  if (["1","2","3","4"].includes(curYr)) yrSel.value = curYr;
+  if (["1","2","3","4"].includes(curYr)) {
+    yrSel.value = curYr;
+  }
 
   function syncSemestersForYear(){
     const lvl = Number(yrSel.value || 0);
     if (!lvl) {
-      if (semGroup) semGroup.style.display = "none";
-      if (subGroup) subGroup.style.display = "none";
+      hideEl(semGroup);
+      hideEl(subGroup);
       semSel.innerHTML = '<option value="">اختر السمستر</option>';
       subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
       return;
     }
 
-    const state = window.__nileinAcademicState || {};
-    const dbSems = Array.isArray(state.semesters) && state.semesters.length
-      ? state.semesters
-      : (typeof semesters !== "undefined" ? semesters : []);
-
+    const dbSems = (typeof semesters !== "undefined" && Array.isArray(semesters)) ? semesters : [];
     let matchingSems = dbSems
       .filter(s => Number(s.level_no) === lvl)
       .sort((a, b) => Number(a.semester_no) - Number(b.semester_no));
 
     if (!matchingSems.length) {
-      const firstSem = (lvl - 1) * 2 + 1;
-      const secondSem = (lvl - 1) * 2 + 2;
+      const s1 = (lvl - 1) * 2 + 1;
+      const s2 = (lvl - 1) * 2 + 2;
       matchingSems = [
-        { id: String(firstSem), semester_no: firstSem, name: "السمستر الأول" },
-        { id: String(secondSem), semester_no: secondSem, name: "السمستر الثاني" }
+        { id: "sem-" + s1, semester_no: s1, name: "السمستر " + s1 },
+        { id: "sem-" + s2, semester_no: s2, name: "السمستر " + s2 }
       ];
     }
 
@@ -266,23 +276,19 @@ function bindFeedbackCascade(){
       semSel.value = "";
     }
 
-    if (semGroup) semGroup.style.display = "";
+    showEl(semGroup);
     syncSubjectsForSemester();
   }
 
   function syncSubjectsForSemester(){
     const semId = semSel.value;
     if (!semId) {
-      if (subGroup) subGroup.style.display = "none";
+      hideEl(subGroup);
       subSel.innerHTML = '<option value="">غير محدد / عام للسمستر</option>';
       return;
     }
 
-    const state = window.__nileinAcademicState || {};
-    const dbSubs = Array.isArray(state.subjects) && state.subjects.length
-      ? state.subjects
-      : (typeof subjects !== "undefined" ? subjects : []);
-
+    const dbSubs = (typeof subjects !== "undefined" && Array.isArray(subjects)) ? subjects : [];
     const matchingSubs = dbSubs.filter(m => String(m.semester_id) === String(semId));
 
     const prevSub = subSel.value;
@@ -295,11 +301,13 @@ function bindFeedbackCascade(){
       subSel.value = "";
     }
 
-    if (subGroup) subGroup.style.display = "";
+    showEl(subGroup);
   }
 
   yrSel.onchange = syncSemestersForYear;
+  yrSel.oninput = syncSemestersForYear;
   semSel.onchange = syncSubjectsForSemester;
+  semSel.oninput = syncSubjectsForSemester;
 
   if (dlg && !dlg.dataset.cascadeBound) {
     dlg.dataset.cascadeBound = "1";
