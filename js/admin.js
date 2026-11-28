@@ -58,9 +58,7 @@ function renderAdminIdentity(currentUser, rolesList) {
 function showWelcomeModal(currentUser, rolesList) {
   const modal = $("#welcomeModal");
   if (!modal) return;
-  const key = "neelain-welcomed-" + (currentUser?.id || currentUser?.email || "user");
-  if (sessionStorage.getItem(key)) return;
-  sessionStorage.setItem(key, "1");
+  
 
   const p = resolveAdminIdentity(currentUser, rolesList);
   $("#welcomeTitle").textContent = "أهلاً وسهلاً، " + p.name;
