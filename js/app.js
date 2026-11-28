@@ -137,3 +137,19 @@ updateVisitsCounter();
 loadData();
       setTimeout(populateSubmissionSubjects, 300);
 })();
+
+
+function applyDataCounts(){
+  document.querySelectorAll("[data-count]").forEach(el => {
+    const target = Number(el.getAttribute("data-count"));
+    if (!Number.isNaN(target)) {
+      el.textContent = String(target);
+    }
+  });
+}
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", applyDataCounts);
+} else {
+  applyDataCounts();
+}
+setTimeout(applyDataCounts, 300);
