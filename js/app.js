@@ -89,7 +89,9 @@ if(fbDialog){
       const f=new FormData(frm);
       const title=String(f.get("title")||"").trim();
       const content=String(f.get("content")||"").trim();
-      const submission_type=String(f.get("submission_type")||"suggestion").trim();
+      const allowedTypes=["suggestion","resource","correction","schedule","faq","other"];
+      const rawType=String(f.get("submission_type")||"suggestion").trim();
+      const submission_type=allowedTypes.includes(rawType)?rawType:"suggestion";
       const submitter_name=String(f.get("submitter_name")||"").trim()||null;
       if(!title||!content){dlg.close();toast("يرجى تعبئة العنوان والتفاصيل");return}
       if(btn)btn.disabled=true;
