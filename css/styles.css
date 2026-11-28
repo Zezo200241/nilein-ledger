@@ -320,3 +320,5 @@ button { cursor: pointer; }
 .footer-memorial { margin: 12px 0 14px; padding: 13px 18px; border-radius: 16px; background: linear-gradient(115deg, rgba(16,185,129,.18), rgba(37,99,235,.18)); border: 1px solid rgba(110,231,183,.34); text-align: center; }
 .footer-memorial p { margin: 0; color: #fff; font-size: 13px; font-weight: 700; }
 @media (max-width: 780px) { .footer-inner-balanced { grid-template-columns: 1fr; justify-items: center; text-align: center; } .footer-inner-balanced .footer-meta { justify-self: center; } }
+
+.panel-logo-stage svg,.panel-logo-stage .brand-calc-logo{width:56px!important;height:56px!important;max-width:56px!important;max-height:56px!important;flex:0 0 56px!important}.panel-logo-stage{gap:10px!important;align-items:center!important;justify-content:center!important}#searchInput{direction:rtl;text-align:right;unicode-bidi:plaintext}

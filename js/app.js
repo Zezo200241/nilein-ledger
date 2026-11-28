@@ -224,7 +224,7 @@
     const op = e.target.closest("[data-id]");
     if (op) { const r = resources.find(x => x.id === op.dataset.id); if (r) openPreview(r); }
   });
-  if(searchInput){searchInput.disabled=false;searchInput.readOnly=false;}searchInput?.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")searchInput.blur();});searchInput?.addEventListener("input", () => {
+  if(searchInput){searchInput.disabled=false;searchInput.readOnly=false;}searchInput?.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")searchInput.blur();});let composing=false;searchInput?.addEventListener("compositionstart",()=>{composing=true});searchInput?.addEventListener("compositionend",()=>{composing=false;if(searchClear)searchClear.hidden=!searchInput.value;refresh()});searchInput?.addEventListener("input", () => { if(composing) return;
     if (searchClear) searchClear.hidden = !searchInput.value;
     refresh();
   });
