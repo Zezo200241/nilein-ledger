@@ -76,5 +76,39 @@ if(fbDialog){
   });
 }
 
+
+{
+  const dlg=$("#feedbackDialog"),frm=$("#feedbackForm");
+  if(dlg){
+    document.addEventListener("click",e=>{if(e.target.closest("[data-open-feedback]"))dlg.showModal()});
+    $("#feedbackClose")?.addEventListener("click",()=>dlg.close());
+    dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
+    frm?.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const btn=$("#feedbackSubmitBtn");
+      const f=new FormData(frm);
+      const title=String(f.get("title")||"").trim();
+      const content=String(f.get("content")||"").trim();
+      const submission_type=String(f.get("submission_type")||"suggestion").trim();
+      const submitter_name=String(f.get("submitter_name")||"").trim()||null;
+      if(!title||!content){dlg.close();toast("يرجى تعبئة العنوان والتفاصيل");return}
+      if(btn)btn.disabled=true;
+      try{
+        const {error}=await db.from("submissions").insert({title,submission_type,submitter_name,content,status:"pending"});
+        if(error)throw error;
+        frm.reset();
+        dlg.close();
+        toast("تم إرسال مساهمتك للمشرفين بنجاح");
+      }catch(err){
+        console.error("Submission error:",err);
+        dlg.close();
+        toast("تعذر الإرسال: "+(err?.message||"حاول مرة أخرى"));
+      }finally{
+        if(btn)btn.disabled=false;
+      }
+    });
+  }
+}
+
 loadData();
 })();
