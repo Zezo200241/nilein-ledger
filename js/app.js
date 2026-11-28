@@ -281,3 +281,33 @@ setTimeout(() => {
   syncCascadeSelectors();
   applyDataCounts();
 }, 300);
+
+
+function initMemorialBanner(){
+  const banner = document.querySelector("#memorialBanner");
+  const closeBtn = document.querySelector("#memorialClose");
+  if (!banner) return;
+
+  let hideTimer = null;
+  const hideBanner = () => {
+    banner.classList.remove("is-visible");
+    banner.setAttribute("aria-hidden", "true");
+    clearTimeout(hideTimer);
+  };
+
+  const showBanner = () => {
+    banner.classList.add("is-visible");
+    banner.setAttribute("aria-hidden", "false");
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideBanner, 6500);
+  };
+
+  closeBtn?.addEventListener("click", hideBanner);
+
+  // يظهر بعد انتهاء شاشة الترحيب (أو بعد 450ms إذا كانت شاشة الترحيب قد انتهت مسبقاً في الجلسة)
+  const splashEl = document.querySelector("#splash");
+  const delay = splashEl ? 2750 : 450;
+  setTimeout(showBanner, delay);
+}
+
+initMemorialBanner();

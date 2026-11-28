@@ -2,8 +2,8 @@
 
 :root {
   color-scheme: light;
-  --bg: #f5f8fc; --surface: #ffffff; --surface-2: #edf3f8; --text: #142238;
-  --muted: #64748b; --line: rgba(22, 44, 72, .10); --navy: #10233d;
+  --bg: #eef3f9; --surface: #ffffff; --surface-2: #e4ecf5; --text: #0f1d33;
+  --muted: #52637a; --line: rgba(16, 36, 62, .13); --navy: #0c1d35;
   --blue: #3b82f6; --cyan: #38bdf8; --emerald: #10b981; --gold: #d7ad5a;
   --shadow: 0 16px 45px rgba(26, 56, 91, .08);
   --shadow-hover: 0 20px 48px rgba(16, 65, 105, .13);
@@ -11,8 +11,8 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #081321; --surface: #0f1e30; --surface-2: #14263b; --text: #f8fafc;
-  --muted: #a2b1c4; --line: rgba(255,255,255,.085); --navy: #e8f1fb;
+  --bg: #060f1c; --surface: #0d1b2d; --surface-2: #13253c; --text: #f8fafc;
+  --muted: #a6b7cc; --line: rgba(255,255,255,.11); --navy: #e8f1fb;
   --shadow: 0 16px 48px rgba(0,0,0,.22);
   --shadow-hover: 0 22px 52px rgba(0,0,0,.32);
 }
@@ -291,22 +291,270 @@ button { cursor: pointer; }
 .faq-answer { padding:0 20px 16px; color:var(--muted); font-size:13px; line-height:1.85; border-top:1px solid var(--line); padding-top:12px; white-space:pre-line; }
 .feedback-shell .preview-action, .feedback-form .button { opacity:1; cursor:pointer; }
 
-/* التحديث الشامل: الإعلانات، الأسئلة الشائعة، ونافذة المساهمات */
-.announcements-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
-.announcement-card{padding:18px 20px;border:1px solid var(--line);border-radius:18px;background:var(--surface);box-shadow:var(--shadow);display:grid;gap:8px}
-.announcement-card.is-urgent{border-color:#ef444466}
-.announcement-card.is-important{border-color:#f59e0b66}
-.announcement-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.announcement-card h3{margin:0;font-size:15px}
-.announcement-card p{margin:0;color:var(--muted);font-size:13px;line-height:1.75;white-space:pre-line}
-.priority-badge{display:inline-flex;padding:3px 10px;border-radius:100px;font-size:10px;font-weight:700;background:var(--surface-2);color:var(--muted)}
-.priority-badge.urgent{background:#ef44441a;color:#ef4444}
-.priority-badge.important{background:#f59e0b1f;color:#d97706}
-.faq-list{display:grid;gap:10px}
-.faq-item{border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
-.faq-item summary{list-style:none;cursor:pointer;padding:16px 20px;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:space-between;gap:12px}
-.faq-item summary::-webkit-details-marker{display:none}
-.faq-item summary::after{content:"+";color:var(--emerald);font-size:20px;font-weight:700;line-height:1}
-.faq-item[open] summary::after{content:"−"}
-.faq-answer{padding:12px 20px 16px;color:var(--muted);font-size:13px;line-height:1.85;border-top:1px solid var(--line);white-space:pre-line}
-.feedback-form .button{opacity:1;cursor:pointer;width:100%}
+
+
+/* === الهوية المدمجة (33 + الآلة الحاسبة)، تذكير الدعاء، والموشن التفاعلي === */
+.brand-mark .brand-calc-logo {
+  width: 28px;
+  height: 28px;
+  display: block;
+}
+
+.splash-logo-wrap {
+  display: inline-grid;
+  place-items: center;
+  color: #67e8f9;
+}
+
+.splash-logo-wrap .brand-calc-logo {
+  width: clamp(92px, 18vw, 136px);
+  height: clamp(92px, 18vw, 136px);
+  filter: drop-shadow(0 12px 30px rgba(14, 165, 160, 0.42));
+}
+
+.panel-logo-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.panel-logo-stage .brand-calc-logo {
+  width: clamp(64px, 10vw, 88px);
+  height: clamp(64px, 10vw, 88px);
+  color: #67e8f9;
+  flex-shrink: 0;
+}
+
+.panel-logo-stage span {
+  font: 800 clamp(76px, 13vw, 124px)/1 Manrope, sans-serif;
+  letter-spacing: -0.07em;
+  background: linear-gradient(130deg, #60a5fa, #67e8f9, #34d399);
+  color: transparent;
+  background-clip: text;
+}
+
+/* إشعار التذكير العلوي المنزلق لسامي ماهل */
+.memorial-banner {
+  position: fixed;
+  top: 14px;
+  inset-inline: 14px;
+  z-index: 1500;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-135%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+}
+
+.memorial-banner.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.memorial-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, 100%);
+  padding: 11px 16px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--emerald) 34%, var(--line));
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 16px 40px rgba(8, 23, 44, 0.18);
+  color: var(--text);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.memorial-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--emerald);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.16);
+  flex-shrink: 0;
+}
+
+.memorial-pill p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.memorial-close {
+  border: 0;
+  background: var(--surface-2);
+  color: var(--muted);
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 15px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.memorial-close:hover {
+  background: rgba(239, 68, 68, 0.14);
+  color: #ef4444;
+  transform: rotate(90deg);
+}
+
+/* سطر التذكير في الفوتر */
+.footer-memorial {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+  text-align: center;
+}
+
+.footer-memorial p {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+/* موشن مخصص وتفاعلي لكل نوع زر */
+.button,
+.filter-chip,
+.semester-chip,
+.icon-button,
+.menu-toggle,
+.file-open,
+.bookmark-btn,
+.back-to-top,
+.preview-close,
+.feedback-trigger {
+  transition:
+    transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    background-color 0.24s ease,
+    border-color 0.24s ease,
+    color 0.24s ease;
+}
+
+.button-primary {
+  position: relative;
+  overflow: hidden;
+}
+
+.button-primary::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 25%, rgba(255, 255, 255, 0.24) 50%, transparent 75%);
+  transform: translateX(120%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.button-primary:hover::after {
+  transform: translateX(-120%);
+}
+
+.button-primary:active,
+.button-quiet:active,
+.filter-chip:active,
+.semester-chip:active {
+  transform: scale(0.96);
+}
+
+.button-primary:disabled,
+.preview-action:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.icon-button:hover {
+  transform: translateY(-2px) rotate(14deg);
+  border-color: var(--emerald);
+  color: var(--emerald);
+}
+
+.icon-button:active,
+.menu-toggle:active {
+  transform: scale(0.93);
+}
+
+.year-card:hover .year-arrow {
+  transform: translateX(-4px);
+  background: var(--emerald);
+  color: #fff;
+}
+
+.year-arrow {
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease, color 0.22s ease;
+}
+
+.file-open:hover {
+  transform: translateY(-2px) scale(1.06);
+  background: rgba(16, 185, 129, 0.12);
+}
+
+.file-open:active,
+.bookmark-btn:active {
+  transform: scale(0.9);
+}
+
+.bookmark-btn:hover {
+  transform: translateY(-2px) scale(1.08);
+}
+
+.bookmark-btn.is-saved {
+  animation: starPop 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes starPop {
+  0% { transform: scale(0.8); }
+  55% { transform: scale(1.22); }
+  100% { transform: scale(1); }
+}
+
+.preview-close:hover {
+  transform: rotate(90deg);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #ef4444;
+}
+
+.back-to-top:hover {
+  transform: translateY(-4px);
+  border-color: var(--emerald);
+  box-shadow: 0 14px 28px rgba(16, 185, 129, 0.22);
+}
+
+.feedback-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.feedback-trigger:hover {
+  transform: translateY(-1px);
+}
+
+.feedback-form .button {
+  opacity: 1;
+  cursor: pointer;
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .memorial-banner {
+    transition: none;
+    transform: none;
+  }
+  .button-primary::after {
+    display: none;
+  }
+}
