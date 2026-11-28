@@ -425,3 +425,43 @@ initMemorialBanner();
   setTimeout(() => sp.classList.add("is-leaving"), 2100);
   setTimeout(() => { if (sp.parentNode) sp.remove(); }, 2950);
 })();
+
+
+(() => {
+  function forceShowAllReveals() {
+    document.querySelectorAll(".reveal").forEach((el) => {
+      el.classList.add("in-view");
+      el.style.opacity = "1";
+      el.style.transform = "none";
+    });
+  }
+
+  function renderFallbackYearsIfEmpty() {
+    const grid = document.getElementById("yearsGrid");
+    if (!grid || grid.children.length > 0) return;
+    const names = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
+    grid.innerHTML = names.map((n, i) => `
+      <button class="year-card reveal in-view" data-year="${i + 1}" aria-label="عرض ${n}" style="opacity:1;transform:none;">
+        <span class="year-index">YEAR 0${i + 1}</span>
+        <h3>${n}</h3>
+        <p>السمستر ${i * 2 + 1} و${i * 2 + 2}</p>
+        <div class="year-bottom"><span>سمستران دراسيان</span><span class="year-arrow">←</span></div>
+      </button>
+    `).join("");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      forceShowAllReveals();
+      renderFallbackYearsIfEmpty();
+    });
+  } else {
+    forceShowAllReveals();
+    renderFallbackYearsIfEmpty();
+  }
+
+  setTimeout(() => {
+    forceShowAllReveals();
+    renderFallbackYearsIfEmpty();
+  }, 500);
+})();

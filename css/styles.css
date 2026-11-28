@@ -938,3 +938,11 @@ button.is-busy {
   opacity: 0.72;
   pointer-events: none;
 }
+
+
+/* ضمان ظهور جميع الأقسام والبطاقات بوضوح دون تعليق opacity: 0 */
+.reveal,
+.reveal.in-view {
+  opacity: 1 !important;
+  transform: none !important;
+}
