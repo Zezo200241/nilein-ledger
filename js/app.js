@@ -3534,3 +3534,37 @@
     setTimeout(runPolish, 250);
   }
 })();
+
+// === STEP5_ACCOUNTING_TONE_AND_ONE_HAND ===
+(() => {
+  function polishFriendlyToneAndLedgerTouch(root = document.body) {
+    if (!root) return;
+
+    root.querySelectorAll("button, a").forEach((el) => {
+      const txt = (el.textContent || "").trim();
+      if (txt === "تنزيل الملف ↓" || txt === "تنزيل الملف") {
+        el.textContent = "تنزيل الملف";
+      } else if (txt === "فتح الرابط ↗" || txt === "فتح الرابط") {
+        el.textContent = "فتح الرابط";
+      }
+    });
+
+    root.querySelectorAll("p, span, div").forEach((el) => {
+      if (el.children.length > 0) return;
+      const txt = (el.textContent || "").trim();
+      if (/^عدد الزيارات$/i.test(txt)) {
+        el.textContent = "رصيد الزيارات";
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      polishFriendlyToneAndLedgerTouch();
+      setTimeout(polishFriendlyToneAndLedgerTouch, 300);
+    }, { once: true });
+  } else {
+    polishFriendlyToneAndLedgerTouch();
+    setTimeout(polishFriendlyToneAndLedgerTouch, 300);
+  }
+})();
