@@ -3576,3 +3576,22 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     setTimeout(polishFriendlyToneAndLedgerTouch, 300);
   }
 })();
+
+
+// === DIAG_BANNER_V1 ===
+(() => {
+  const showDiag = () => {
+    const grid = document.getElementById("resourceGrid");
+    if (!grid || document.getElementById("diagBanner")) return;
+    const b = document.createElement("div");
+    b.id = "diagBanner";
+    b.style.cssText = "margin:8px 0;padding:8px 12px;font-size:12px;background:#fef3c7;color:#111827;border:1px solid #f59e0b;border-radius:8px;direction:ltr;text-align:left;";
+    const rLen = (window.nileinData && Array.isArray(window.nileinData.resources)) ? window.nileinData.resources.length : -1;
+    const sLen = (window.nileinData && Array.isArray(window.nileinData.subjects)) ? window.nileinData.subjects.length : -1;
+    const err = window.__LAST_RESOURCES_ERR__ || "none";
+    b.textContent = `DIAG -> resources:${rLen} | subjects:${sLen} | err:${err}`;
+    grid.parentNode.insertBefore(b, grid);
+  };
+  setTimeout(showDiag, 1200);
+  setTimeout(showDiag, 3000);
+})();
