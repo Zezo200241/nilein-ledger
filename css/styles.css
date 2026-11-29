@@ -325,7 +325,7 @@ button { cursor: pointer; }
 
 .panel-logo-stage{display:flex!important;align-items:center!important;justify-content:center!important;gap:14px!important;margin-top:24px!important}.panel-logo-stage svg,.panel-logo-stage .brand-calc-logo{width:72px!important;height:72px!important;min-width:72px!important;min-height:72px!important;display:block!important;color:#67e8f9!important}.panel-logo-stage span{font:800 clamp(68px,12vw,112px)/1 Manrope,sans-serif!important}#searchInput{direction:rtl!important;unicode-bidi:isolate!important;pointer-events:auto!important;touch-action:manipulation!important}
 
-.splash-logo-wrap,.splash .brand-calc-logo,.splash svg{width:92px!important;height:92px!important;min-width:92px!important;min-height:92px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#67e8f9!important}.search-box,.search-wrap,#searchInput,#searchClear{display:none!important}
+.splash-logo-wrap,.splash .brand-calc-logo,.splash svg{width:92px!important;height:92px!important;min-width:92px!important;min-height:92px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;color:#67e8f9!important}
 
 .splash-typed-text {
   margin-top: 14px;
@@ -595,4 +595,65 @@ textarea,
   font-size: 14px;
   font-weight: 700;
   cursor: pointer;
+}
+
+/* === STAGE4_1_SMART_SEARCH === */
+#searchInput { display: block !important; }
+.search-box { display: flex !important; position: relative; z-index: 2; }
+.smart-search-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.recent-searches-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.recent-search-chip {
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: .15s;
+}
+.recent-search-chip:hover {
+  border-color: var(--emerald);
+}
+.mobile-search-fab {
+  display: none;
+}
+@media (max-width: 768px) {
+  .mobile-search-fab {
+    position: fixed;
+    left: 16px;
+    bottom: 18px;
+    z-index: 60;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 14px;
+    border-radius: 999px;
+    border: 0;
+    background: var(--emerald, #10b981);
+    color: #fff;
+    font-weight: 700;
+    font-size: 13px;
+    box-shadow: 0 10px 24px rgba(16, 185, 129, 0.28);
+    cursor: pointer;
+  }
+}
+mark.smart-hit {
+  background: rgba(16, 185, 129, 0.22);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 4px;
+  font-weight: 700;
 }

@@ -1534,3 +1534,296 @@
     setTimeout(renderPublishedFaqsOnly, 250);
   }
 })();
+
+// === STAGE4_1_SMART_SEARCH_ENGINE ===
+(() => {
+  const RECENT_KEY = "nilein_ledger_recent_searches_v1";
+
+  function normalizeArabicSmart(str) {
+    return String(str || "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") // remove diacritics
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/ـ/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function editDistanceLimited(a, b, maxDist = 2) {
+    if (a === b) return 0;
+    const la = a.length, lb = b.length;
+    if (Math.abs(la - lb) > maxDist) return maxDist + 1;
+    let prev = Array.from({ length: lb + 1 }, (_, i) => i);
+    for (let i = 1; i <= la; i++) {
+      const curr = [i];
+      for (let j = 1; j <= lb; j++) {
+        const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+        curr.push(Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost));
+      }
+      prev = curr;
+    }
+    return prev[lb];
+  }
+
+  function tokenMatchesSmart(tokenNorm, textNorm) {
+    if (!tokenNorm) return true;
+    if (textNorm.includes(tokenNorm)) return true;
+    const words = textNorm.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
+    const tol = tokenNorm.length >= 5 ? 2 : tokenNorm.length >= 3 ? 1 : 0;
+    if (tol === 0) return false;
+    return words.some((w) => w.startsWith(tokenNorm.slice(0, Math.max(2, tokenNorm.length - 1))) || editDistanceLimited(tokenNorm, w, tol) <= tol);
+  }
+
+  function queryMatchesTextSmart(rawQuery, rawText) {
+    const qNorm = normalizeArabicSmart(rawQuery);
+    if (!qNorm) return true;
+    const tNorm = normalizeArabicSmart(rawText);
+    if (!tNorm) return false;
+    if (tNorm.includes(qNorm)) return true;
+    const tokens = qNorm.split(" ").filter(Boolean);
+    return tokens.every((tok) => tokenMatchesSmart(tok, tNorm));
+  }
+
+  function highlightTextNode(el, query) {
+    if (!el || el.querySelector("input,button,select,textarea")) return;
+    const rawQ = String(query || "").trim();
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+        const p = node.parentElement;
+        if (!p || p.closest("mark.smart-hit,script,style,kbd,button,input")) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+
+    const tokens = normalizeArabicSmart(rawQ).split(" ").filter((t) => t.length >= 2);
+    if (!tokens.length) return;
+
+    const textNodes = [];
+    let n;
+    while ((n = walker.nextNode())) textNodes.push(n);
+
+    textNodes.forEach((node) => {
+      const orig = node.nodeValue;
+      const normOrig = normalizeArabicSmart(orig);
+      const matched = tokens.some((tok) => normOrig.includes(tok));
+      if (!matched) return;
+
+      const patternParts = tokens.map((t) =>
+        t.split("").map((ch) => {
+          if (ch === "ا") return "[اأإآ]";
+          if (ch === "ي") return "[ييى]";
+          if (ch === "ه") return "[هة]";
+          return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        }).join("[\\u064B-\\u065F\\u0670]*")
+      );
+      const rx = new RegExp(`(${patternParts.join("|")})`, "gi");
+      if (!rx.test(orig)) return;
+      rx.lastIndex = 0;
+
+      const frag = document.createDocumentFragment();
+      let lastIdx = 0;
+      let m;
+      while ((m = rx.exec(orig)) !== null) {
+        if (m.index > lastIdx) {
+          frag.appendChild(document.createTextNode(orig.slice(lastIdx, m.index)));
+        }
+        const mark = document.createElement("mark");
+        mark.className = "smart-hit";
+        mark.textContent = m[0];
+        frag.appendChild(mark);
+        lastIdx = rx.lastIndex;
+      }
+      if (lastIdx < orig.length) {
+        frag.appendChild(document.createTextNode(orig.slice(lastIdx)));
+      }
+      node.parentNode.replaceChild(frag, node);
+    });
+  }
+
+  function clearHighlights(container) {
+    if (!container) return;
+    container.querySelectorAll("mark.smart-hit").forEach((mark) => {
+      const txt = document.createTextNode(mark.textContent || "");
+      mark.replaceWith(txt);
+    });
+    container.normalize();
+  }
+
+  function getRecentSearches() {
+    try {
+      const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
+      return Array.isArray(arr) ? arr.slice(0, 6) : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function saveRecentSearch(term) {
+    const clean = String(term || "").trim();
+    if (clean.length < 2) return;
+    try {
+      const existing = getRecentSearches().filter((x) => x !== clean);
+      const next = [clean, ...existing].slice(0, 6);
+      localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+      renderRecentSearchesUI();
+    } catch (_) {}
+  }
+
+  function applySmartFilterNow() {
+    const input = document.getElementById("searchInput");
+    const grid = document.getElementById("resourceGrid");
+    if (!input || !grid) return;
+    const q = input.value || "";
+    clearHighlights(grid);
+
+    const cards = Array.from(grid.children).filter((el) => el.nodeType === 1);
+    let visibleCount = 0;
+
+    cards.forEach((card) => {
+      if (!q.trim()) {
+        card.style.display = "";
+        visibleCount += 1;
+        return;
+      }
+      const match = queryMatchesTextSmart(q, card.textContent || "");
+      card.style.display = match ? "" : "none";
+      if (match) {
+        visibleCount += 1;
+        highlightTextNode(card, q);
+      }
+    });
+
+    const emptyEl = document.getElementById("emptyState");
+    if (emptyEl) {
+      emptyEl.hidden = visibleCount > 0;
+    }
+  }
+
+  function renderRecentSearchesUI() {
+    const input = document.getElementById("searchInput");
+    if (!input) return;
+    const box = input.closest(".search-box") || input.parentElement;
+    if (!box || !box.parentNode) return;
+
+    let bar = document.getElementById("smartSearchToolbar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "smartSearchToolbar";
+      bar.className = "smart-search-toolbar";
+      box.insertAdjacentElement("afterend", bar);
+    }
+
+    const items = getRecentSearches();
+    if (!items.length) {
+      bar.innerHTML = `<span class="muted" style="font-size:12px;">بحث ذكي يدعم الهمزات والتشكيل والأخطاء البسيطة · اختصار Ctrl+K</span>`;
+      return;
+    }
+
+    bar.innerHTML = `
+      <div class="recent-searches-row" aria-label="آخر عمليات البحث">
+        <span class="muted" style="font-size:12px;">آخر البحث:</span>
+        ${items.map((t) => `<button type="button" class="recent-search-chip" data-recent-q="${t.replace(/"/g, "&quot;")}">${t.replace(/</g, "&lt;")}</button>`).join("")}
+      </div>
+    `;
+
+    bar.querySelectorAll(".recent-search-chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        input.value = btn.dataset.recentQ || "";
+        const clearBtn = document.getElementById("searchClear");
+        if (clearBtn) clearBtn.hidden = !input.value.trim();
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        applySmartFilterNow();
+        input.focus();
+      });
+    });
+  }
+
+  function setupShortcutsAndMobileTrigger() {
+    const input = document.getElementById("searchInput");
+    if (!input) return;
+
+    if (!document.getElementById("mobileSearchFab")) {
+      const fab = document.createElement("button");
+      fab.type = "button";
+      fab.id = "mobileSearchFab";
+      fab.className = "mobile-search-fab";
+      fab.setAttribute("aria-label", "بحث سريع في المكتبة");
+      fab.innerHTML = `<span>🔍</span><span>بحث</span>`;
+      fab.addEventListener("click", () => {
+        input.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(() => input.focus(), 200);
+      });
+      document.body.appendChild(fab);
+    }
+
+    if (document.documentElement.dataset.stage41ShortcutBound !== "true") {
+      document.documentElement.dataset.stage41ShortcutBound = "true";
+      document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && String(e.key || "").toLowerCase() === "k") {
+          e.preventDefault();
+          input.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => input.focus(), 80);
+        }
+      });
+    }
+
+    if (input.dataset.stage41SmartBound !== "true") {
+      input.dataset.stage41SmartBound = "true";
+      const clearBtn = document.getElementById("searchClear");
+      let saveTimer = null;
+
+      const onSmartInput = () => {
+        if (clearBtn) clearBtn.hidden = !String(input.value || "").trim();
+        applySmartFilterNow();
+        clearTimeout(saveTimer);
+        const val = input.value.trim();
+        if (val.length >= 2) {
+          saveTimer = setTimeout(() => saveRecentSearch(val), 700);
+        }
+      };
+
+      input.addEventListener("input", onSmartInput);
+      input.addEventListener("change", () => {
+        applySmartFilterNow();
+        if (input.value.trim().length >= 2) saveRecentSearch(input.value.trim());
+      });
+
+      if (clearBtn) {
+        clearBtn.addEventListener("click", () => {
+          input.value = "";
+          clearBtn.hidden = true;
+          applySmartFilterNow();
+          input.focus();
+        });
+      }
+
+      const grid = document.getElementById("resourceGrid");
+      if (grid && grid.dataset.stage41Obs !== "true") {
+        grid.dataset.stage41Obs = "true";
+        const obs = new MutationObserver(() => {
+          if ((input.value || "").trim()) {
+            applySmartFilterNow();
+          }
+        });
+        obs.observe(grid, { childList: true });
+      }
+    }
+  }
+
+  function initStage41SmartSearch() {
+    setupShortcutsAndMobileTrigger();
+    renderRecentSearchesUI();
+    applySmartFilterNow();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initStage41SmartSearch, 200), { once: true });
+  } else {
+    setTimeout(initStage41SmartSearch, 200);
+  }
+})();
