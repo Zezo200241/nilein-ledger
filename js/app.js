@@ -3796,3 +3796,98 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     obs.observe(document.body, { childList: true, subtree: true });
   }
 })();
+
+// === COMPACT_FOOTER_HEIGHT_FIX ===
+(() => {
+  const applyCompactHeight = () => {
+    const styleId = "nilein-footer-height-fix";
+    let st = document.getElementById(styleId);
+    if (!st) {
+      st = document.createElement("style");
+      st.id = styleId;
+      document.head.appendChild(st);
+    }
+    st.textContent = `
+      footer.site-footer,
+      #footer,
+      .site-footer {
+        min-height: 0 !important;
+        height: auto !important;
+        padding: 10px 0 8px !important;
+        margin-top: 12px !important;
+      }
+      footer.site-footer .container,
+      #footer .container,
+      .site-footer .container {
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      footer.site-footer .footer-inner,
+      #footer .footer-inner,
+      .site-footer .footer-inner {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        min-height: 0 !important;
+        height: auto !important;
+      }
+      footer.site-footer .footer-center-stack,
+      #footer .footer-center-stack {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px 10px !important;
+        margin: 0 !important;
+      }
+      footer.site-footer .visit-badge,
+      #footer .visit-badge {
+        padding: 3px 9px !important;
+        margin: 0 !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+      footer.site-footer .footer-tagline,
+      #footer .footer-tagline,
+      footer.site-footer p,
+      #footer p {
+        margin: 0 !important;
+        padding: 0 !important;
+        font-size: 11px !important;
+        line-height: 1.25 !important;
+      }
+      footer.site-footer a,
+      #footer a,
+      footer.site-footer button,
+      #footer button {
+        margin: 0 !important;
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
+        font-size: 11px !important;
+        line-height: 1.2 !important;
+      }
+      footer.site-footer .footer-bottom,
+      #footer .footer-bottom {
+        margin: 4px 0 0 !important;
+        padding: 4px 0 0 !important;
+        font-size: 10.5px !important;
+        line-height: 1.2 !important;
+      }
+    `;
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      applyCompactHeight();
+      setTimeout(applyCompactHeight, 400);
+      setTimeout(applyCompactHeight, 1200);
+    });
+  } else {
+    applyCompactHeight();
+    setTimeout(applyCompactHeight, 400);
+    setTimeout(applyCompactHeight, 1200);
+  }
+  window.addEventListener("load", () => setTimeout(applyCompactHeight, 500));
+})();
