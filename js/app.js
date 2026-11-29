@@ -229,8 +229,24 @@
             semester: sn,
             year_label: "السنة " + y,
             semester_label: sem?.name || ("السمستر " + sn),
-            display_type: ({ pdf:"محاضرات", document:"شيتات", image:"ملخصات", link:"ملخصات", other:"ملفات" })[r.resource_type] || "ملفات",
-            format: ({ pdf:"PDF", document:"DOC", image:"IMG", link:"LINK", other:"FILE" })[r.resource_type] || "FILE",
+            ...(() => {
+              const nameOrPath = String(r.file_name || r.file_path || r.external_url || "").toLowerCase();
+              const extMatch = nameOrPath.match(/\.([a-z0-9]+)(?:\?|#|$)/i);
+              const ext = extMatch ? extMatch[1].toLowerCase() : "";
+              if (ext === "pdf" || r.resource_type === "pdf") {
+                return { display_type: "محاضرات", format: "PDF" };
+              }
+              if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext) || r.resource_type === "image") {
+                return { display_type: "ملخصات", format: "IMG" };
+              }
+              if (["doc", "docx"].includes(ext) || r.resource_type === "document") {
+                return { display_type: "شيتات", format: "DOC" };
+              }
+              return {
+                display_type: ({ link:"ملخصات", other:"ملفات" })[r.resource_type] || "ملفات",
+                format: ({ link:"LINK", other:"FILE" })[r.resource_type] || "FILE"
+              };
+            })(),
             size_label: fmtSize(r.file_size)
           };
         });
@@ -1949,13 +1965,15 @@
 
 
 
+
 // === STAGE4_2_INLINE_FILE_VIEWER ===
 (() => {
   let currentZoom = 100;
   let currentIndex = 0;
   let currentItems = [];
-  let currentKind = null; // "image" | "pdf" | null
+  let currentKind = null; // "image" | "pdf" | "office" | null
   let lastRenderedSignature = "";
+  let resolveSeq = 0;
 
   function isSafeHttpUrl(urlStr) {
     const raw = String(urlStr || "").trim();
@@ -1968,8 +1986,16 @@
     }
   }
 
-  function detectKindFromStrings(...vals) {
-    const joined = vals.filter(Boolean).join(" ").toLowerCase();
+  function detectKindFromItem(item) {
+    const joined = [
+      item?.format,
+      item?.resource_type,
+      item?.display_type,
+      item?.file_name,
+      item?.file_path,
+      item?.external_url
+    ].filter(Boolean).join(" ").toLowerCase();
+
     if (/(^|[\s._/-])pdf([\s._/?#-]|$)/i.test(joined) || /\.pdf(\?|#|$)/i.test(joined)) {
       return "pdf";
     }
@@ -1979,28 +2005,53 @@
     ) {
       return "image";
     }
+    if (
+      /(^|[\s._/-])(doc|docx|word)([\s._/?#-]|$)/i.test(joined) ||
+      /\.(docx?)(\?|#|$)/i.test(joined)
+    ) {
+      return "office";
+    }
     return null;
   }
 
-  function collectUrlFromActionAndDialog() {
-    const dlg = document.getElementById("previewDialog");
-    const act = document.getElementById("previewAction");
-    const mark = document.getElementById("previewFileMark")?.textContent || "";
-    const sub = document.getElementById("previewSubtitle")?.textContent || "";
-    const title = document.getElementById("previewTitle")?.textContent || "";
+  async function resolvePreviewUrl(item) {
+    if (!item) return "";
+    const cleanPath = String(item.file_path || "").replace(/^\/+/, "");
+    if (cleanPath && typeof db !== "undefined" && db?.storage) {
+      try {
+        const { data, error } = await db.storage
+          .from("academic-resources")
+          .createSignedUrl(cleanPath, 300);
+        if (!error && data?.signedUrl && isSafeHttpUrl(data.signedUrl)) {
+          return data.signedUrl;
+        }
+      } catch (_) {}
+      try {
+        const { data: pub } = db.storage.from("academic-resources").getPublicUrl(cleanPath);
+        if (pub?.publicUrl && isSafeHttpUrl(pub.publicUrl)) {
+          return pub.publicUrl;
+        }
+      } catch (_) {}
+    }
 
-    const candidates = [
-      act?.getAttribute("href"),
-      act?.dataset?.url,
-      act?.dataset?.fileUrl,
-      act?.dataset?.href,
-      dlg?.dataset?.fileUrl,
-      dlg?.dataset?.url
-    ].filter((u) => isSafeHttpUrl(u));
+    const extUrl = String(item.external_url || "").trim();
+    if (extUrl) {
+      const fixed = /^https?:\/\//i.test(extUrl) ? extUrl : "https://" + extUrl.replace(/^\/+/, "");
+      if (isSafeHttpUrl(fixed)) return fixed;
+    }
+    return "";
+  }
 
-    const uniqueUrls = Array.from(new Set(candidates.map((u) => String(u).trim())));
-    const kind = detectKindFromStrings(mark, sub, title, uniqueUrls[0] || "");
-    return { urls: uniqueUrls, kind };
+  function buildEmbedUrlForItem(itemUrl, kind) {
+    if (kind === "office") {
+      try {
+        const absUrl = new URL(itemUrl, window.location.origin).toString();
+        return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absUrl)}`;
+      } catch (_) {
+        return itemUrl;
+      }
+    }
+    return itemUrl;
   }
 
   function applyZoomAndNavUI() {
@@ -2017,7 +2068,7 @@
     if (activeMedia) {
       if (currentKind === "image") {
         activeMedia.style.transform = `scale(${currentZoom / 100})`;
-      } else if (currentKind === "pdf") {
+      } else if (currentKind === "pdf" || currentKind === "office") {
         const scale = currentZoom / 100;
         activeMedia.style.width = `${Math.max(100, currentZoom)}%`;
         activeMedia.style.transform = scale === 1 ? "" : "none";
@@ -2057,11 +2108,11 @@
       img.alt = document.getElementById("previewTitle")?.textContent || "معاينة الصورة";
       img.loading = "lazy";
       canvas.appendChild(img);
-    } else if (currentKind === "pdf") {
+    } else if (currentKind === "pdf" || currentKind === "office") {
       const frame = document.createElement("iframe");
       frame.className = "inline-viewer-pdf";
-      frame.src = item;
-      frame.title = document.getElementById("previewTitle")?.textContent || "معاينة ملف PDF";
+      frame.src = buildEmbedUrlForItem(item, currentKind);
+      frame.title = document.getElementById("previewTitle")?.textContent || "معاينة الملف";
       canvas.appendChild(frame);
     }
 
@@ -2069,6 +2120,7 @@
   }
 
   function resetInlineViewer() {
+    resolveSeq += 1;
     currentZoom = 100;
     currentIndex = 0;
     currentItems = [];
@@ -2080,22 +2132,37 @@
     if (viewer) viewer.hidden = true;
   }
 
-  function syncInlineViewerFromDialog() {
+  async function syncInlineViewerFromDialog() {
     const dlg = document.getElementById("previewDialog");
     if (!dlg || (dlg.tagName === "DIALOG" && !dlg.open)) return;
 
-    const { urls, kind } = collectUrlFromActionAndDialog();
-    if (!urls.length || !kind) {
+    const item = window.__CURRENT_PREVIEW_ITEM__ || null;
+    if (!item) {
       resetInlineViewer();
       return;
     }
 
-    const sig = `${kind}|${urls.join(",")}`;
+    const kind = detectKindFromItem(item);
+    if (!kind) {
+      resetInlineViewer();
+      return;
+    }
+
+    const seq = ++resolveSeq;
+    const resolvedUrl = await resolvePreviewUrl(item);
+    if (seq !== resolveSeq) return;
+
+    if (!resolvedUrl) {
+      resetInlineViewer();
+      return;
+    }
+
+    const sig = `${item.id || ""}|${kind}|${resolvedUrl}`;
     if (sig === lastRenderedSignature) return;
     lastRenderedSignature = sig;
 
     currentKind = kind;
-    currentItems = urls;
+    currentItems = [resolvedUrl];
     currentIndex = 0;
     currentZoom = 100;
     renderCurrentInlineItem();
@@ -2167,12 +2234,12 @@
 
       const obs = new MutationObserver(() => {
         if (dlg.open) {
-          setTimeout(syncInlineViewerFromDialog, 50);
+          setTimeout(syncInlineViewerFromDialog, 40);
         } else {
           resetInlineViewer();
         }
       });
-      obs.observe(dlg, { attributes: true, subtree: true, attributeFilter: ["open", "href", "data-url", "disabled"] });
+      obs.observe(dlg, { attributes: true, attributeFilter: ["open"] });
     }
 
     document.addEventListener("click", () => {
