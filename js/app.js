@@ -855,3 +855,71 @@
     }
   });
 })();
+
+// === STAGE1_SUBMISSION_STABILITY ===
+(() => {
+  const inflightForms = new WeakSet();
+
+  function attachSubmissionGuards(formEl) {
+    if (!formEl || formEl.dataset.stage1GuardBound === "true") return;
+    formEl.dataset.stage1GuardBound = "true";
+
+    formEl.addEventListener("submit", (e) => {
+      if (inflightForms.has(formEl)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+
+      const titleVal = (formEl.querySelector('[name="title"], #contribTitle, #subTitleInput')?.value || "").trim();
+      const detailsVal = (formEl.querySelector('[name="details"], [name="notes"], #contribDetails, #subDetails')?.value || "").trim();
+      const fileInput = formEl.querySelector('input[type="file"]');
+      const hasFile = Boolean(fileInput && fileInput.files && fileInput.files.length > 0);
+
+      if (!titleVal && !detailsVal && !hasFile) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (typeof toast === "function") {
+          toast("يرجى إدخال عنوان أو تفاصيل المساهمة أو إرفاق ملف.");
+        } else {
+          alert("يرجى إدخال عنوان أو تفاصيل المساهمة أو إرفاق ملف.");
+        }
+        return;
+      }
+
+      inflightForms.add(formEl);
+      const submitBtn = formEl.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+
+      const releaseGuard = () => {
+        inflightForms.delete(formEl);
+        if (submitBtn) submitBtn.disabled = false;
+      };
+
+      setTimeout(releaseGuard, 15000);
+      Promise.resolve().then(() => {
+        const observer = new MutationObserver(() => {
+          if (submitBtn && !submitBtn.disabled && inflightForms.has(formEl)) {
+            inflightForms.delete(formEl);
+            observer.disconnect();
+          }
+        });
+        if (submitBtn) {
+          observer.observe(submitBtn, { attributes: true, attributeFilter: ["disabled"] });
+        }
+      });
+    }, true);
+  }
+
+  function initGuards() {
+    ["feedbackForm", "contribForm"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) attachSubmissionGuards(el);
+    });
+  }
+
+  initGuards();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initGuards);
+  }
+})();
