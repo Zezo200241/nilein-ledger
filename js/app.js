@@ -2485,6 +2485,7 @@
   }
 })();
 
+
 // === STAGE4_4_ADVANCED_FILTER_SORT ===
 (() => {
   let sortMode = "newest"; // "newest" | "downloads" | "title"
@@ -2516,49 +2517,25 @@
     if (!bar) {
       bar = document.createElement("div");
       bar.id = "stage44SortBar";
-      bar.style.cssText = [
-        "display:flex",
-        "flex-wrap:wrap",
-        "align-items:center",
-        "justify-content:space-between",
-        "gap:10px",
-        "margin:10px 0 14px",
-        "padding:8px 12px",
-        "border:1px solid var(--line, #e2e8f0)",
-        "border-radius:14px",
-        "background:var(--surface, #fff)",
-        "font-size:12.5px"
-      ].join(";");
 
       const countSpan = document.createElement("span");
       countSpan.id = "stage44ResultCount";
-      countSpan.style.cssText = "color:var(--muted, #64748b);font-weight:700;";
 
       const rightWrap = document.createElement("div");
-      rightWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+      rightWrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-family:inherit;";
 
       const label = document.createElement("label");
       label.htmlFor = "stage44SortSelect";
       label.textContent = "الترتيب:";
-      label.style.cssText = "color:var(--muted, #64748b);font-weight:700;";
+      label.style.cssText = "color:var(--muted, #64748b);font-weight:600;font-size:12px;font-family:inherit;";
 
       const select = document.createElement("select");
       select.id = "stage44SortSelect";
-      select.style.cssText = [
-        "padding:6px 10px",
-        "border-radius:10px",
-        "border:1px solid var(--line, #cbd5e1)",
-        "background:var(--bg, #f8fafc)",
-        "color:var(--ink, #0f172a)",
-        "font-weight:700",
-        "font-size:12.5px",
-        "cursor:pointer"
-      ].join(";");
 
       select.innerHTML = `
-        <option value="newest">الأحدث أولاً</option>
+        <option value="newest">الأحدث</option>
         <option value="downloads">الأكثر تنزيلاً</option>
-        <option value="title">أبجدياً (أ – ي)</option>
+        <option value="title">أبجدياً</option>
       `;
       select.value = sortMode;
 
@@ -2577,6 +2554,43 @@
       } else if (grid.parentElement) {
         grid.parentElement.insertBefore(bar, grid);
       }
+    }
+
+    bar.style.cssText = [
+      "display:flex",
+      "flex-wrap:wrap",
+      "align-items:center",
+      "justify-content:space-between",
+      "gap:8px",
+      "margin:10px 0 6px",
+      "padding:6px 10px",
+      "border:1px solid var(--line, #e2e8f0)",
+      "border-radius:12px",
+      "background:transparent",
+      "font-family:inherit",
+      "font-size:12px"
+    ].join(";");
+
+    const countEl = document.getElementById("stage44ResultCount");
+    if (countEl) {
+      countEl.style.cssText = "color:var(--muted, #64748b);font-weight:600;font-size:12px;font-family:inherit;";
+    }
+
+    const selectEl = document.getElementById("stage44SortSelect");
+    if (selectEl) {
+      selectEl.style.cssText = [
+        "height:28px",
+        "padding:0 8px",
+        "border-radius:8px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--surface, #fff)",
+        "color:var(--ink, #0f172a)",
+        "font-family:inherit",
+        "font-weight:600",
+        "font-size:12px",
+        "line-height:1.2",
+        "cursor:pointer"
+      ].join(";");
     }
   }
 
@@ -2613,7 +2627,7 @@
     const visibleCards = cards.filter((c) => c.style.display !== "none" && !c.hidden);
     const countEl = document.getElementById("stage44ResultCount");
     if (countEl) {
-      countEl.textContent = `عدد النتائج المعروضة: ${visibleCards.length}`;
+      countEl.textContent = `النتائج: ${visibleCards.length}`;
     }
   }
 
