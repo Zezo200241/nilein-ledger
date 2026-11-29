@@ -3452,3 +3452,85 @@
     }
   });
 })();
+
+// === BATCH33_TYPOGRAPHY_ICONS_AND_UX ===
+(() => {
+  const ARABIC_DIGITS = /[٠-٩]/g;
+
+  function toWesternDigits(str) {
+    return String(str ?? "").replace(ARABIC_DIGITS, (d) => String(d.charCodeAt(0) - 0x0660));
+  }
+
+  function normalizeVisibleWesternDigits(root = document.body) {
+    if (!root) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parentTag = node.parentElement?.tagName;
+      if (!parentTag || ["SCRIPT", "STYLE", "TEXTAREA", "INPUT"].includes(parentTag)) continue;
+      if (ARABIC_DIGITS.test(node.nodeValue || "")) {
+        node.nodeValue = toWesternDigits(node.nodeValue);
+      }
+    }
+  }
+
+  function replaceTextSymbolsWithCleanMarks(root = document.body) {
+    if (!root) return;
+    root.querySelectorAll("button, a").forEach((el) => {
+      if (el.id === "memorialClose") {
+        el.textContent = "إغلاق";
+        return;
+      }
+      const txt = (el.textContent || "").trim();
+      if (txt === "★" || txt === "☆") {
+        el.textContent = txt === "★" ? "محفوظ" : "حفظ";
+      } else if (txt === "↗") {
+        el.textContent = "فتح";
+      } else if (txt === "×" || txt === "مسح ×") {
+        el.textContent = "مسح";
+      }
+    });
+  }
+
+  function refineFriendlyMicrocopy(root = document.body) {
+    if (!root) return;
+    const emptyHits = [...root.querySelectorAll("p, div, span")].filter((el) => {
+      const t = (el.textContent || "").trim();
+      return t.includes("لا توجد مواد") || t.includes("لم يتم العثور");
+    });
+    emptyHits.forEach((el) => {
+      if (!el.dataset.friendlyEmpty) {
+        el.dataset.friendlyEmpty = "true";
+        el.textContent = "لم تجد مادتك؟ جرّب كلمة بحث أخرى أو ساعدنا بإضافتها من بوابة المشاركة.";
+      }
+    });
+  }
+
+  const origShowToast = typeof window.showToast === "function" ? window.showToast : null;
+  if (origShowToast && !window.__batch33ToastWrapped) {
+    window.__batch33ToastWrapped = true;
+    window.showToast = function (msg, ...rest) {
+      const cleanMsg = toWesternDigits(msg);
+      if (navigator.vibrate && /تم|نجاح|حفظ|إرسال|ممتاز/i.test(cleanMsg)) {
+        try { navigator.vibrate(25); } catch (_) {}
+      }
+      return origShowToast.call(this, cleanMsg, ...rest);
+    };
+  }
+
+  function runPolish() {
+    normalizeVisibleWesternDigits(document.body);
+    replaceTextSymbolsWithCleanMarks(document.body);
+    refineFriendlyMicrocopy(document.body);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      runPolish();
+      setTimeout(runPolish, 250);
+    }, { once: true });
+  } else {
+    runPolish();
+    setTimeout(runPolish, 250);
+  }
+})();
