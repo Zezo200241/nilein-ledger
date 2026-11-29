@@ -219,6 +219,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       if (!se.error && se.data) semesters = se.data.map(s => ({ id: s.id, semester_no: s.semester_no, name: s.name, level_no: s.academic_years?.level_no || 1 }));
       if (!sub.error && sub.data) subjects = sub.data;
       if (!cnt.error && cnt.data) downloadCounts = Object.fromEntries(cnt.data.map(x => [x.resource_id, Number(x.download_count)]));
+      if (res.error) { console.error("resources fetch error:", res.error); }
       if (!res.error && res.data) {
         resources = res.data.map(r => {
           const subObj = subjects.find(s => String(s.id) === String(r.subject_id)) || r.subjects || null;
