@@ -123,6 +123,7 @@
 
   function openPreview(r) {
     currentPreviewItem = r;
+    window.__CURRENT_PREVIEW_ITEM__ = r;
     $("#previewTitle").textContent = r.title;
     $("#previewSubtitle").textContent = r.display_type + " · " + r.format;
     $("#previewFileMark").textContent = r.format;
@@ -761,176 +762,62 @@
 })();
 
 
-// === PREVIEW_DOWNLOAD_SHARE_FIX ===
+
+// === CLEAN_PREVIEW_ACTIONS_AND_FILE_FIELD ===
 (() => {
-  function resolveResourceFromModal(clickedEl) {
-    const dialog = clickedEl?.closest("dialog, .modal, .modal-backdrop, .modal-overlay, [role='dialog']") || document;
-    const titleText = (
-      dialog.querySelector("#previewTitle, h2, h3, .preview-title")?.textContent || ""
-    ).trim();
-
-    const pool = Array.isArray(window.resources) ? window.resources : (typeof resources !== "undefined" && Array.isArray(resources) ? resources : []);
-    let matched = null;
-
-    if (titleText && pool.length) {
-      matched = pool.find(item => (item?.title || "").trim() === titleText)
-        || pool.find(item => (item?.title || "").trim() && titleText.includes((item?.title || "").trim()));
-    }
-
-    if (!matched && window.__ACTIVE_RESOURCE__) {
-      matched = window.__ACTIVE_RESOURCE__;
-    }
-
-    if (matched) {
-      window.__ACTIVE_RESOURCE__ = matched;
-    }
-
-    return { matched, title: matched?.title || titleText || "مورد دراسي" };
-  }
-
-  async function resolveDownloadUrl(matched) {
-    if (!matched) return "";
-    if (matched.external_url && /^https?:\/\//i.test(matched.external_url.trim())) {
-      return matched.external_url.trim();
-    }
-    if (matched.file_url && /^https?:\/\//i.test(matched.file_url.trim())) {
-      return matched.file_url.trim();
-    }
-    if (matched.url && /^https?:\/\//i.test(matched.url.trim())) {
-      return matched.url.trim();
-    }
-
-    const sb = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
-    if (matched.file_path && sb?.storage) {
-      const cleanPath = String(matched.file_path).replace(/^\/+/, "");
-      try {
-        const { data, error } = await sb.storage
-          .from("academic-resources")
-          .createSignedUrl(cleanPath, 120, { download: matched.file_name || true });
-        if (!error && data?.signedUrl) return data.signedUrl;
-      } catch (_) {}
-
-      try {
-        const { data: pub } = sb.storage.from("academic-resources").getPublicUrl(cleanPath);
-        if (pub?.publicUrl) return pub.publicUrl;
-      } catch (_) {}
-    }
-
-    return "";
-  }
-
-  document.addEventListener("click", async (e) => {
-    const btn = e.target.closest("button, a");
-    if (!btn) return;
-    const label = (btn.textContent || "").trim();
-    const isDownload = label.includes("تنزيل الملف") || btn.id === "previewAction" || btn.matches("[data-action='download'], .download-btn");
-    const isShare = label.includes("مشاركة") || btn.matches("[data-action='share'], .share-btn, #shareResourceBtn");
-
-    if (!isDownload && !isShare) return;
-
-    const { matched, title } = resolveResourceFromModal(btn);
-
-    if (isDownload) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const url = await resolveDownloadUrl(matched);
-      if (!url) {
-        alert("رابط الملف غير متوفر حالياً لهذا المورد.");
-        return;
-      }
-
-      if (matched?.id && typeof incrementDownload === "function") {
-        try { await incrementDownload(matched.id); } catch (_) {}
-      }
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.target = "_blank";
-      a.rel = "noopener noreferrer";
-      a.download = matched?.file_name || title;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      return;
-    }
-
-    if (isShare) {
-      e.preventDefault();
-      e.stopImmediatePropagation();
-
-      const resolvedUrl = await resolveDownloadUrl(matched);
-      const shareUrl = resolvedUrl || window.location.href;
-      const shareText = `${title} — منصة محاسبة النيلين (الدفعة 33)`;
-
-      try {
-        if (navigator.share) {
-          await navigator.share({ title, text: shareText, url: shareUrl });
-          return;
-        }
-      } catch (err) {
-        if (err && err.name === "AbortError") return;
-      }
-
-      try {
-        await navigator.clipboard.writeText(shareUrl);
-        alert("تم نسخ رابط المورد إلى الحافظة.");
-      } catch (_) {
-        prompt("انسخ رابط المورد:", shareUrl);
-      }
-    }
-  }, true);
-})();
-
-// === INSTANT_FILE_FIELD_ON_OPEN ===
-(() => {
-  function forceShowFileIfResource() {
-    const subType = document.getElementById("subType");
+  function syncFileFieldNow() {
+    const typeSel = document.getElementById("subType");
     const fileGroup = document.getElementById("contribFileGroup");
     if (!fileGroup) return;
-
-    const val = (subType?.value || "resource").toLowerCase();
-    const shouldShow = !val || val === "resource" || val.includes("file") || val.includes("ملف") || val.includes("مرجع");
-
-    if (shouldShow) {
-      fileGroup.removeAttribute("hidden");
-      fileGroup.setAttribute("data-open", "true");
-      fileGroup.style.setProperty("display", "block", "important");
-      fileGroup.style.visibility = "visible";
-      fileGroup.style.opacity = "1";
-    } else {
-      fileGroup.setAttribute("data-open", "false");
-      fileGroup.style.setProperty("display", "none", "important");
-    }
+    const val = (typeSel?.value || "resource").toLowerCase();
+    const show = !val || val === "resource" || val.includes("file") || val.includes("ملف") || val.includes("مرجع");
+    fileGroup.removeAttribute("hidden");
+    fileGroup.setAttribute("data-open", show ? "true" : "false");
+    fileGroup.style.display = show ? "block" : "none";
   }
 
-  // تشغيل فوري وعند اكتمال التحميل
-  forceShowFileIfResource();
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      forceShowFileIfResource();
-      setTimeout(forceShowFileIfResource, 200);
-      setTimeout(forceShowFileIfResource, 800);
-    });
-  } else {
-    setTimeout(forceShowFileIfResource, 200);
-    setTimeout(forceShowFileIfResource, 800);
-  }
-
-  // مراقبة أي تغيير على subType أو فتح أي نافذة/مودال
-  document.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "subType") {
-      setTimeout(forceShowFileIfResource, 0);
+  document.addEventListener("click", (e) => {
+    if (e.target.closest("[data-open-feedback], #subType")) {
+      setTimeout(syncFileFieldNow, 30);
     }
-  }, true);
-
-  document.addEventListener("click", () => {
-    setTimeout(forceShowFileIfResource, 50);
-    setTimeout(forceShowFileIfResource, 250);
-  }, true);
-
-  const observer = new MutationObserver(() => {
-    forceShowFileIfResource();
   });
-  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class", "style"] });
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "subType") syncFileFieldNow();
+  });
+  syncFileFieldNow();
+
+  // دعم زر المشاركة داخل نافذة المعاينة
+  document.addEventListener("click", async (e) => {
+    const shareBtn = e.target.closest("#previewShareBtn, [data-share-preview], .preview-share-btn");
+    const candidateBtn = shareBtn || (() => {
+      const b = e.target.closest("button, a");
+      if (!b || b.id === "previewAction") return null;
+      const inDialog = b.closest("#previewDialog, dialog[open]");
+      return inDialog && (b.textContent || "").includes("مشاركة") ? b : null;
+    })();
+
+    if (!candidateBtn) return;
+    e.preventDefault();
+
+    const item = window.__CURRENT_PREVIEW_ITEM__ || null;
+    const title = (item?.title || document.getElementById("previewTitle")?.textContent || "مورد دراسي").trim();
+    const shareUrl = item?.external_url || window.location.href;
+    const text = `${title} — منصة محاسبة النيلين (الدفعة 33)`;
+
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, text, url: shareUrl });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      alert("تم نسخ رابط المورد إلى الحافظة.");
+    } catch (_) {
+      prompt("انسخ رابط المورد:", shareUrl);
+    }
+  });
 })();
