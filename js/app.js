@@ -2484,3 +2484,168 @@
     bindSavedEnhancements();
   }
 })();
+
+// === STAGE4_4_ADVANCED_FILTER_SORT ===
+(() => {
+  let sortMode = "newest"; // "newest" | "downloads" | "title"
+
+  function getDownloadCountFor(card) {
+    const id = card.getAttribute("data-id") || card.querySelector("[data-bookmark]")?.dataset?.bookmark || "";
+    if (id && typeof downloadCounts === "object" && downloadCounts && downloadCounts[id] != null) {
+      return Number(downloadCounts[id]) || 0;
+    }
+    const text = card.textContent || "";
+    const match = text.match(/(\d+)\s*تنزيل/);
+    return match ? Number(match[1]) : 0;
+  }
+
+  function getCardTitle(card) {
+    return (
+      card.querySelector("h3, h4, .resource-title, .card-title")?.textContent ||
+      card.textContent ||
+      ""
+    ).trim();
+  }
+
+  function ensureSortBarAndCount() {
+    const grid = document.getElementById("resourceGrid");
+    const filterRow = document.getElementById("filterRow");
+    if (!grid) return;
+
+    let bar = document.getElementById("stage44SortBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "stage44SortBar";
+      bar.style.cssText = [
+        "display:flex",
+        "flex-wrap:wrap",
+        "align-items:center",
+        "justify-content:space-between",
+        "gap:10px",
+        "margin:10px 0 14px",
+        "padding:8px 12px",
+        "border:1px solid var(--line, #e2e8f0)",
+        "border-radius:14px",
+        "background:var(--surface, #fff)",
+        "font-size:12.5px"
+      ].join(";");
+
+      const countSpan = document.createElement("span");
+      countSpan.id = "stage44ResultCount";
+      countSpan.style.cssText = "color:var(--muted, #64748b);font-weight:700;";
+
+      const rightWrap = document.createElement("div");
+      rightWrap.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;";
+
+      const label = document.createElement("label");
+      label.htmlFor = "stage44SortSelect";
+      label.textContent = "الترتيب:";
+      label.style.cssText = "color:var(--muted, #64748b);font-weight:700;";
+
+      const select = document.createElement("select");
+      select.id = "stage44SortSelect";
+      select.style.cssText = [
+        "padding:6px 10px",
+        "border-radius:10px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--bg, #f8fafc)",
+        "color:var(--ink, #0f172a)",
+        "font-weight:700",
+        "font-size:12.5px",
+        "cursor:pointer"
+      ].join(";");
+
+      select.innerHTML = `
+        <option value="newest">الأحدث أولاً</option>
+        <option value="downloads">الأكثر تنزيلاً</option>
+        <option value="title">أبجدياً (أ – ي)</option>
+      `;
+      select.value = sortMode;
+
+      select.addEventListener("change", () => {
+        sortMode = select.value;
+        applySortAndCount();
+      });
+
+      rightWrap.appendChild(label);
+      rightWrap.appendChild(select);
+      bar.appendChild(countSpan);
+      bar.appendChild(rightWrap);
+
+      if (filterRow && filterRow.parentElement) {
+        filterRow.parentElement.insertBefore(bar, filterRow.nextSibling);
+      } else if (grid.parentElement) {
+        grid.parentElement.insertBefore(bar, grid);
+      }
+    }
+  }
+
+  function applySortAndCount() {
+    ensureSortBarAndCount();
+    const grid = document.getElementById("resourceGrid");
+    if (!grid) return;
+
+    const cards = [...grid.children].filter(
+      (el) => el.id !== "emptySavedNotice" && !el.classList.contains("empty-state")
+    );
+
+    if (sortMode !== "newest" && cards.length > 1) {
+      const indexed = cards.map((card, idx) => ({
+        card,
+        idx,
+        downloads: getDownloadCountFor(card),
+        title: getCardTitle(card)
+      }));
+
+      indexed.sort((a, b) => {
+        if (sortMode === "downloads") {
+          return (b.downloads - a.downloads) || (a.idx - b.idx);
+        }
+        if (sortMode === "title") {
+          return a.title.localeCompare(b.title, "ar") || (a.idx - b.idx);
+        }
+        return a.idx - b.idx;
+      });
+
+      indexed.forEach(({ card }) => grid.appendChild(card));
+    }
+
+    const visibleCards = cards.filter((c) => c.style.display !== "none" && !c.hidden);
+    const countEl = document.getElementById("stage44ResultCount");
+    if (countEl) {
+      countEl.textContent = `عدد النتائج المعروضة: ${visibleCards.length}`;
+    }
+  }
+
+  function bindSortEnhancements() {
+    applySortAndCount();
+
+    const grid = document.getElementById("resourceGrid");
+    if (grid && grid.dataset.sortObsBound !== "true") {
+      grid.dataset.sortObsBound = "true";
+      const obs = new MutationObserver(() => {
+        clearTimeout(window.__stage44SortTimer);
+        window.__stage44SortTimer = setTimeout(applySortAndCount, 40);
+      });
+      obs.observe(grid, { childList: true });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest(".filter-chip, [data-year], [data-semester], #searchClear")) {
+        setTimeout(applySortAndCount, 90);
+      }
+    }, true);
+
+    document.addEventListener("input", (e) => {
+      if (e.target?.id === "searchInput") {
+        setTimeout(applySortAndCount, 90);
+      }
+    }, true);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSortEnhancements, { once: true });
+  } else {
+    bindSortEnhancements();
+  }
+})();
