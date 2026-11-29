@@ -356,38 +356,310 @@
     if (sp && sp.parentNode) sp.remove();
   }, 5300);
 })();
-// === SMOOTH_SPLASH_UNIFIED ===
+
+
+// === PHASE_0_APP_LOGIC ===
 (() => {
-  let done = false;
-  window.triggerSmoothSplashExit = function() {
-    if (done) return;
-    done = true;
-    const sp = document.getElementById("splash");
+  // 1. شاشة الترحيب الموحدة (مرة واحدة لكل جلسة + زر تخطَّ + كتابة + سحبة للأعلى)
+  const sp = document.getElementById("splash");
+  const skipBtn = document.getElementById("splashSkipBtn");
+  let splashClosed = false;
+
+  window.triggerSmoothSplashExit = function () {
+    if (splashClosed) return;
+    splashClosed = true;
+    try { sessionStorage.setItem("nilein_splash_seen", "1"); } catch (_) {}
     if (!sp) return;
-    requestAnimationFrame(() => {
-      sp.classList.remove("is-leaving", "is-swiping-up", "swipe-up-exit", "splash-go-up", "is-done");
-      sp.classList.add("splash-exit-smooth");
-    });
+    sp.classList.remove("is-leaving", "is-swiping-up", "swipe-up-exit", "splash-go-up", "is-done");
+    sp.classList.add("splash-exit-smooth");
     setTimeout(() => {
       if (sp && sp.parentNode) sp.remove();
-    }, 820);
+    }, 800);
   };
 
-  const sp = document.getElementById("splash");
-  if (!sp) return;
-  const typedEl = document.getElementById("splashTypedText");
-  const text = (typedEl?.textContent || "").trim() || "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
-  let delayBeforeExit = 2600;
-  if (typedEl) {
-    typedEl.textContent = "";
-    let i = 0;
-    const stepMs = 55;
-    delayBeforeExit = Math.min(4600, Math.max(2400, text.length * stepMs + 900));
-    const iv = setInterval(() => {
-      typedEl.textContent += text.charAt(i);
-      i += 1;
-      if (i >= text.length) clearInterval(iv);
-    }, stepMs);
+  if (sp) {
+    let alreadySeen = false;
+    try { alreadySeen = sessionStorage.getItem("nilein_splash_seen") === "1"; } catch (_) {}
+    if (alreadySeen) {
+      sp.remove();
+    } else {
+      if (skipBtn) skipBtn.addEventListener("click", window.triggerSmoothSplashExit);
+      const typedEl = document.getElementById("splashTypedText");
+      const text = (typedEl?.textContent || "").trim() || "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
+      let exitDelay = 2800;
+      if (typedEl) {
+        typedEl.textContent = "";
+        let idx = 0;
+        const speed = 50;
+        exitDelay = Math.min(4400, Math.max(2500, text.length * speed + 850));
+        const t = setInterval(() => {
+          typedEl.textContent += text.charAt(idx++);
+          if (idx >= text.length) clearInterval(t);
+        }, speed);
+      }
+      setTimeout(window.triggerSmoothSplashExit, exitDelay);
+    }
   }
-  setTimeout(window.triggerSmoothSplashExit, delayBeforeExit);
+
+  // 2. توحيد إظهار حقول المساهمة + القوائم المتتالية (السنة -> السمستر -> المقرر)
+  const typeSel = document.getElementById("contribType") || document.querySelector('#contribForm select[name="type"]');
+  const fileGroup = document.getElementById("contribFileGroup");
+  const academicGroup = document.getElementById("contribAcademicFields");
+  const yearSel = document.getElementById("contribYear");
+  const semSel = document.getElementById("contribSemester");
+  const courseSel = document.getElementById("contribCourse");
+
+  function syncContribVisibility() {
+    const val = (typeSel?.value || "").toLowerCase();
+    const isFileMode = !val || val.includes("file") || val.includes("ملف") || val.includes("مرجع") || val.includes("مادة");
+    if (fileGroup) {
+      fileGroup.removeAttribute("hidden");
+      fileGroup.setAttribute("data-open", isFileMode ? "true" : "false");
+    }
+    if (academicGroup) {
+      academicGroup.removeAttribute("hidden");
+      academicGroup.setAttribute("data-open", "true");
+    }
+  }
+
+  if (typeSel) {
+    typeSel.addEventListener("change", syncContribVisibility);
+    syncContribVisibility();
+  }
+
+  const semByYear = {
+    "1": [{ v: "1", l: "السمستر الأول" }, { v: "2", l: "السمستر الثاني" }],
+    "2": [{ v: "3", l: "السمستر الثالث" }, { v: "4", l: "السمستر الرابع" }],
+    "3": [{ v: "5", l: "السمستر الخامس" }, { v: "6", l: "السمستر السادس" }],
+    "4": [{ v: "7", l: "السمستر السابع" }, { v: "8", l: "السمستر الثامن" }]
+  };
+
+  function collectCoursesForSemester(yearVal, semVal) {
+    const out = [];
+    if (Array.isArray(window.COURSES)) {
+      window.COURSES.forEach(c => {
+        if (String(c.semester || c.sem) === String(semVal) || String(c.year) === String(yearVal)) {
+          out.push(c.name || c.title || String(c));
+        }
+      });
+    }
+    document.querySelectorAll(`[data-semester="${semVal}"] [data-course-name], [data-sem="${semVal}"] .course-title`).forEach(el => {
+      const name = (el.getAttribute("data-course-name") || el.textContent || "").trim();
+      if (name && !out.includes(name)) out.push(name);
+    });
+    return out;
+  }
+
+  if (yearSel && semSel && courseSel) {
+    yearSel.addEventListener("change", () => {
+      const y = yearSel.value;
+      semSel.innerHTML = '<option value="">اختر السمستر</option>';
+      courseSel.innerHTML = '<option value="">اختر المقرر الدراسي</option>';
+      courseSel.disabled = true;
+      if (!y || !semByYear[y]) {
+        semSel.disabled = true;
+        return;
+      }
+      semByYear[y].forEach(s => {
+        const opt = document.createElement("option");
+        opt.value = s.v;
+        opt.textContent = s.l;
+        semSel.appendChild(opt);
+      });
+      semSel.disabled = false;
+    });
+
+    semSel.addEventListener("change", () => {
+      const y = yearSel.value;
+      const s = semSel.value;
+      courseSel.innerHTML = '<option value="">اختر المقرر الدراسي</option>';
+      if (!s) {
+        courseSel.disabled = true;
+        return;
+      }
+      const courses = collectCoursesForSemester(y, s);
+      if (courses.length === 0) {
+        const opt = document.createElement("option");
+        opt.value = "عام - سمستر " + s;
+        opt.textContent = "مقرر عام (سمستر " + s + ")";
+        courseSel.appendChild(opt);
+      } else {
+        courses.forEach(name => {
+          const opt = document.createElement("option");
+          opt.value = name;
+          opt.textContent = name;
+          courseSel.appendChild(opt);
+        });
+      }
+      courseSel.disabled = false;
+    });
+  }
+
+  // 3. حفظ الطلب أولاً ثم رفع الملف وتحديث شريط التقدم
+  const contribForm = document.getElementById("contribForm");
+  if (contribForm && !contribForm.dataset.phase0Bound) {
+    contribForm.dataset.phase0Bound = "true";
+    contribForm.addEventListener("submit", async (e) => {
+      const sb = window.supabaseClient || window._supabase;
+      if (!sb) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const submitBtn = contribForm.querySelector('button[type="submit"]');
+      const progressWrap = document.getElementById("contribProgressWrap");
+      const progressFill = document.getElementById("contribProgressFill");
+      const progressText = document.getElementById("contribProgressText");
+      const fileInput = document.getElementById("contribFile");
+      const file = fileInput?.files?.[0] || null;
+
+      const setProgress = (pct, msg) => {
+        if (progressWrap) progressWrap.hidden = false;
+        if (progressFill) progressFill.style.width = pct + "%";
+        if (progressText) progressText.textContent = msg;
+      };
+
+      const title = (contribForm.querySelector('[name="title"], #contribTitle')?.value || "").trim();
+      const author = (contribForm.querySelector('[name="author"], [name="name"], #contribName')?.value || "").trim();
+      const details = (contribForm.querySelector('[name="details"], [name="notes"], #contribDetails')?.value || "").trim();
+      const type = typeSel?.value || "file";
+      const year = yearSel?.value || null;
+      const semester = semSel?.value || null;
+      const course = courseSel?.value || null;
+
+      if (!title) {
+        alert("يرجى كتابة العنوان المختصر أولاً.");
+        return;
+      }
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        setProgress(25, "جاري حفظ بيانات المساهمة...");
+        const payload = {
+          type,
+          title,
+          author_name: author || null,
+          details: [
+            year ? "السنة: " + year : "",
+            semester ? "السمستر: " + semester : "",
+            course ? "المقرر: " + course : "",
+            details
+          ].filter(Boolean).join(" | "),
+          year,
+          semester,
+          course,
+          status: "pending"
+        };
+
+        let { data: inserted, error: insertErr } = await sb
+          .from("contributions")
+          .insert([payload])
+          .select()
+          .single();
+
+        if (insertErr) {
+          const fallbackPayload = {
+            type,
+            title,
+            author_name: author || null,
+            details: payload.details,
+            status: "pending"
+          };
+          const retry = await sb.from("contributions").insert([fallbackPayload]).select().single();
+          inserted = retry.data;
+          insertErr = retry.error;
+        }
+
+        if (insertErr) throw insertErr;
+
+        if (file) {
+          setProgress(60, "جاري رفع الملف المرفق...");
+          const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+          const storagePath = "pending/" + (inserted?.id || "item") + "/" + safeName;
+          const { error: upErr } = await sb.storage
+            .from("contributions")
+            .upload(storagePath, file, { contentType: file.type || "application/octet-stream", upsert: false });
+
+          if (upErr) {
+            if (inserted?.id) {
+              await sb.from("contributions").delete().eq("id", inserted.id);
+            }
+            throw upErr;
+          }
+
+          setProgress(88, "جاري ربط الملف بالطلب...");
+          const { data: pub } = sb.storage.from("contributions").getPublicUrl(storagePath);
+          if (inserted?.id) {
+            await sb.from("contributions").update({ file_url: pub?.publicUrl || storagePath }).eq("id", inserted.id);
+          }
+        }
+
+        setProgress(100, "تم إرسال مساهمتك بنجاح!");
+        contribForm.reset();
+        syncContribVisibility();
+      } catch (err) {
+        console.error("Contribution error:", err);
+        setProgress(0, "تعذر إرسال المساهمة: " + (err?.message || "خطأ غير متوقع"));
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }, true);
+  }
+
+  // 4. بحث محلي بسيط وسلس بدون معالجة composition
+  const searchInput = document.getElementById("librarySearch") || document.querySelector(".search-input");
+  if (searchInput) {
+    let searchTimer = null;
+    searchInput.addEventListener("input", () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(() => {
+        const q = (searchInput.value || "").trim().toLowerCase();
+        document.querySelectorAll(".material-card, .resource-card, .course-card").forEach(card => {
+          const txt = (card.textContent || "").toLowerCase();
+          card.style.display = !q || txt.includes(q) ? "" : "none";
+        });
+      }, 150);
+    });
+  }
+
+  // 5. تحميل الإعلانات والأسئلة الشائعة في الصفحة العامة
+  async function loadPublicAnnouncementsAndFaqs() {
+    const sb = window.supabaseClient || window._supabase;
+    if (!sb) return;
+
+    const annList = document.getElementById("announcementsList");
+    const annSec = document.getElementById("announcementsSection");
+    if (annList) {
+      const { data: anns } = await sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(6);
+      if (Array.isArray(anns) && anns.length > 0) {
+        if (annSec) annSec.hidden = false;
+        annList.innerHTML = anns.map(a => `
+          <article class="announcement-card">
+            <h3>${a.title || "إعلان للدفعة"}</h3>
+            <p>${a.body || a.content || ""}</p>
+          </article>
+        `).join("");
+      }
+    }
+
+    const faqList = document.getElementById("faqList");
+    const faqSec = document.getElementById("faqSection");
+    if (faqList) {
+      const { data: faqs } = await sb.from("faqs").select("*").order("created_at", { ascending: true }).limit(20);
+      if (Array.isArray(faqs) && faqs.length > 0) {
+        if (faqSec) faqSec.hidden = false;
+        faqList.innerHTML = faqs.map(f => `
+          <details class="faq-item">
+            <summary>${f.question || ""}</summary>
+            <p>${f.answer || ""}</p>
+          </details>
+        `).join("");
+      }
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", loadPublicAnnouncementsAndFaqs);
+  } else {
+    loadPublicAnnouncementsAndFaqs();
+  }
 })();
