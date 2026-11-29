@@ -1453,3 +1453,84 @@
     hardenPreviewAndLinks();
   }
 })();
+
+// === STAGE3_PUBLISHED_FAQS_FIX ===
+(() => {
+  const safeEsc = (v) =>
+    typeof esc === "function"
+      ? esc(v)
+      : String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+  async function renderPublishedFaqsOnly() {
+    const sb = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
+    if (!sb || typeof sb.from !== "function") return;
+
+    const faqList = document.getElementById("faqList");
+    const faqSec = document.getElementById("faqsSection") || document.getElementById("faqSection");
+    const faqChip = document.getElementById("faqsCountChip");
+    if (!faqList) return;
+
+    try {
+      let query = sb
+        .from("faqs")
+        .select("*")
+        .eq("status", "published")
+        .order("created_at", { ascending: true })
+        .limit(20);
+
+      let { data: faqs, error } = await query;
+
+      if (error && /status/i.test(String(error.message || ""))) {
+        const fallback = await sb
+          .from("faqs")
+          .select("*")
+          .order("created_at", { ascending: true })
+          .limit(20);
+        faqs = fallback.data;
+        error = fallback.error;
+      }
+
+      if (error) return;
+
+      const published = (Array.isArray(faqs) ? faqs : []).filter((f) => {
+        const hasStatusField = Object.prototype.hasOwnProperty.call(f || {}, "status") && f.status != null && String(f.status).trim() !== "";
+        const isPub = !hasStatusField || String(f.status).trim().toLowerCase() === "published";
+        const q = String(f?.question || "").trim();
+        const a = String(f?.answer || "").trim();
+        return isPub && Boolean(q) && Boolean(a);
+      });
+
+      if (published.length > 0) {
+        if (faqSec) faqSec.hidden = false;
+        if (faqChip) faqChip.textContent = `${published.length} أسئلة`;
+        faqList.innerHTML = published
+          .map(
+            (f) => `
+          <details class="faq-item">
+            <summary>${safeEsc(f.question)}</summary>
+            <p>${safeEsc(f.answer)}</p>
+          </details>
+        `
+          )
+          .join("");
+      } else {
+        if (faqChip) faqChip.textContent = "0 أسئلة";
+        faqList.innerHTML = "";
+        if (faqSec) faqSec.hidden = true;
+      }
+    } catch (_) {}
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(renderPublishedFaqsOnly, 250);
+    }, { once: true });
+  } else {
+    setTimeout(renderPublishedFaqsOnly, 250);
+  }
+})();
