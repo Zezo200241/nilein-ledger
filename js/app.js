@@ -3722,80 +3722,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   window.addEventListener("load", () => setTimeout(runAll, 600));
 })();
 
-// === FIX_MODAL_SAVE_CONTRAST_AND_BADGE ===
-(() => {
-  const styleId = "nilein-modal-save-and-badge-fix";
-  let st = document.getElementById(styleId);
-  if (!st) {
-    st = document.createElement("style");
-    st.id = styleId;
-    document.head.appendChild(st);
-  }
-  st.textContent = `
-    /* توضيح زر الحفظ داخل نافذة المعاينة في الوضع الداكن والفاتح */
-    #previewModal button[id*="save" i],
-    #previewModal button[class*="save" i],
-    #resourceModal button[id*="save" i],
-    #resourceModal button[class*="save" i],
-    .modal button[data-action*="save" i],
-    .modal .btn-save,
-    .modal .save-btn {
-      background: rgba(255, 255, 255, 0.12) !important;
-      color: #f1f5f9 !important;
-      border: 1px solid rgba(255, 255, 255, 0.24) !important;
-      opacity: 1 !important;
-      font-weight: 600 !important;
-    }
-    html[data-theme="light"] #previewModal button[id*="save" i],
-    html[data-theme="light"] #previewModal button[class*="save" i],
-    html[data-theme="light"] .modal .btn-save,
-    html[data-theme="light"] .modal .save-btn {
-      background: rgba(15, 23, 42, 0.06) !important;
-      color: #0f172a !important;
-      border: 1px solid rgba(15, 23, 42, 0.18) !important;
-    }
-  `;
-
-  const cleanModalArtifacts = () => {
-    const modals = document.querySelectorAll("#previewModal, #resourceModal, .modal.open, .modal.show, .modal");
-    modals.forEach((modal) => {
-      // إزالة أي شارة قصيرة من حرفين مثل "مس" في رأس نافذة المعاينة
-      modal.querySelectorAll("span, div, button, a").forEach((el) => {
-        if (el.children.length > 0) return;
-        const t = (el.textContent || "").trim();
-        if (t === "مس" || t === "مسـ") {
-          el.style.display = "none";
-        }
-      });
-
-      // التأكد من وضوح نص زر الحفظ وعدم اختفائه
-      modal.querySelectorAll("button").forEach((btn) => {
-        const txtBtn = (btn.textContent || "").trim();
-        if (txtBtn.includes("حفظ") || btn.id.toLowerCase().includes("save") || btn.className.toLowerCase().includes("save")) {
-          btn.style.color = "#f8fafc";
-          btn.style.opacity = "1";
-          if (!btn.style.background || btn.style.background === "transparent") {
-            btn.style.background = "rgba(255, 255, 255, 0.12)";
-          }
-        }
-      });
-    });
-  };
-
-  const obs = new MutationObserver(() => {
-    cleanModalArtifacts();
-  });
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      cleanModalArtifacts();
-      obs.observe(document.body, { childList: true, subtree: true });
-    });
-  } else {
-    cleanModalArtifacts();
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-})();
 
 // === STRUCTURED_THREE_TIER_FOOTER ===
 (() => {
@@ -3978,9 +3904,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const bottomTier = document.createElement("div");
     bottomTier.className = "nilein-ft-bottom";
 
-    const loveNote = document.createElement("span");
-    loveNote.textContent = "صُنع بحب لطلاب محاسبة النيلين";
-    bottomTier.appendChild(loveNote);
+
 
     if (copyrightEl) {
       copyrightEl.style.textAlign = "center";
@@ -4016,4 +3940,120 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     setTimeout(run, 1300);
   }
   window.addEventListener("load", () => setTimeout(run, 500));
+})();
+
+// === FORCE_MODAL_SAVE_AND_BADGE_V2 ===
+(() => {
+  const STYLE_ID = "nilein-modal-save-v2";
+
+  const injectStyle = () => {
+    let st = document.getElementById(STYLE_ID);
+    if (!st) {
+      st = document.createElement("style");
+      st.id = STYLE_ID;
+      document.head.appendChild(st);
+    }
+    st.textContent = `
+      .modal .nilein-save-btn-fixed,
+      .modal [data-nilein-save="1"],
+      [id*="modal" i] .nilein-save-btn-fixed,
+      [id*="preview" i] .nilein-save-btn-fixed {
+        background: rgba(56, 189, 248, 0.16) !important;
+        background-color: rgba(56, 189, 248, 0.16) !important;
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        border: 1px solid rgba(148, 163, 184, 0.45) !important;
+        opacity: 1 !important;
+        font-weight: 700 !important;
+      }
+      .modal .nilein-save-btn-fixed *,
+      .modal [data-nilein-save="1"] * {
+        color: #f8fafc !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        fill: #f8fafc !important;
+        stroke: #f8fafc !important;
+        opacity: 1 !important;
+      }
+      html[data-theme="light"] .modal .nilein-save-btn-fixed,
+      html[data-theme="light"] .modal [data-nilein-save="1"] {
+        background: rgba(15, 23, 42, 0.08) !important;
+        background-color: rgba(15, 23, 42, 0.08) !important;
+        color: #0f172a !important;
+        -webkit-text-fill-color: #0f172a !important;
+        border: 1px solid rgba(15, 23, 42, 0.25) !important;
+      }
+      html[data-theme="light"] .modal .nilein-save-btn-fixed *,
+      html[data-theme="light"] .modal [data-nilein-save="1"] * {
+        color: #0f172a !important;
+        -webkit-text-fill-color: #0f172a !important;
+        fill: #0f172a !important;
+        stroke: #0f172a !important;
+      }
+    `;
+  };
+
+  const fixModalNow = () => {
+    injectStyle();
+    const candidates = document.querySelectorAll(
+      '[role="dialog"], .modal, [class*="modal" i], [id*="modal" i], [id*="preview" i]'
+    );
+
+    candidates.forEach((box) => {
+      // إخفاء شارة "مس" إن ظهرت داخل رأس النافذة أو المعاينة
+      box.querySelectorAll("span, div, button, a, small, strong").forEach((el) => {
+        if (el.children.length > 0) return;
+        const t = (el.textContent || "").trim();
+        if (t === "مس" || t === "مسـ" || t === "مس.") {
+          el.style.setProperty("display", "none", "important");
+        }
+      });
+
+      // استهداف زر الحفظ (أو الزر الطويل السفلي أسفل المشاركة/التنزيل)
+      const btns = [...box.querySelectorAll("button")];
+      btns.forEach((btn, idx) => {
+        const t = (btn.textContent || "").trim();
+        const idAndCls = `${btn.id || ""} ${btn.className || ""} ${btn.getAttribute("aria-label") || ""}`.toLowerCase();
+        const isLastFullWidthBtn =
+          idx === btns.length - 1 &&
+          btns.length >= 3 &&
+          !t.includes("إغلاق") &&
+          !t.includes("×") &&
+          !t.includes("تنزيل") &&
+          !t.includes("مشاركة");
+
+        const isSaveBtn =
+          t.includes("حفظ") ||
+          t.includes("محفوظ") ||
+          idAndCls.includes("save") ||
+          idAndCls.includes("bookmark") ||
+          idAndCls.includes("fav") ||
+          isLastFullWidthBtn;
+
+        if (isSaveBtn) {
+          btn.classList.add("nilein-save-btn-fixed");
+          btn.setAttribute("data-nilein-save", "1");
+          btn.style.setProperty("background", "rgba(56, 189, 248, 0.16)", "important");
+          btn.style.setProperty("color", "#f8fafc", "important");
+          btn.style.setProperty("-webkit-text-fill-color", "#f8fafc", "important");
+          btn.style.setProperty("border", "1px solid rgba(148, 163, 184, 0.45)", "important");
+          btn.style.setProperty("opacity", "1", "important");
+        }
+      });
+    });
+  };
+
+  const mo = new MutationObserver(() => {
+    fixModalNow();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      fixModalNow();
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+  } else {
+    fixModalNow();
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+  document.addEventListener("click", () => setTimeout(fixModalNow, 60));
 })();
