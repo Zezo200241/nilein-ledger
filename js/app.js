@@ -3797,14 +3797,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 })();
 
-// === COMPACT_FOOTER_HEIGHT_FIX ===
+// === STRUCTURED_THREE_TIER_FOOTER ===
 (() => {
-  const applyCompactHeight = () => {
-    const styleId = "nilein-footer-height-fix";
-    let st = document.getElementById(styleId);
+  const STYLE_ID = "nilein-three-tier-footer-style";
+
+  const ensureStyles = () => {
+    let st = document.getElementById(STYLE_ID);
     if (!st) {
       st = document.createElement("style");
-      st.id = styleId;
+      st.id = STYLE_ID;
       document.head.appendChild(st);
     }
     st.textContent = `
@@ -3813,81 +3814,206 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       .site-footer {
         min-height: 0 !important;
         height: auto !important;
-        padding: 10px 0 8px !important;
-        margin-top: 12px !important;
+        padding: 14px 0 12px !important;
+        margin-top: 14px !important;
       }
-      footer.site-footer .container,
-      #footer .container,
-      .site-footer .container {
-        padding-top: 0 !important;
-        padding-bottom: 0 !important;
+      #nileinFooter3Tier {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        text-align: center;
       }
-      footer.site-footer .footer-inner,
-      #footer .footer-inner,
-      .site-footer .footer-inner {
-        display: flex !important;
-        flex-direction: column !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px !important;
-        min-height: 0 !important;
-        height: auto !important;
+      .nilein-ft-top {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
       }
-      footer.site-footer .footer-center-stack,
-      #footer .footer-center-stack {
-        display: flex !important;
-        flex-wrap: wrap !important;
-        align-items: center !important;
-        justify-content: center !important;
-        gap: 6px 10px !important;
+      .nilein-ft-brand-row {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .nilein-ft-brand-title {
+        font-weight: 700;
+        font-size: 13.5px;
+        line-height: 1.3;
+      }
+      .nilein-ft-brand-row svg,
+      .nilein-ft-brand-row img {
+        width: 24px !important;
+        height: 24px !important;
+        max-width: 24px !important;
+        max-height: 24px !important;
+        flex: 0 0 24px;
+      }
+      .nilein-ft-subtitle {
         margin: 0 !important;
+        font-size: 11.5px !important;
+        line-height: 1.3 !important;
+        opacity: 0.78;
       }
-      footer.site-footer .visit-badge,
-      #footer .visit-badge {
-        padding: 3px 9px !important;
+      .nilein-ft-mid {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      .nilein-ft-mid .visit-badge,
+      .nilein-ft-mid [class*="visit"] {
         margin: 0 !important;
+        padding: 4px 10px !important;
         font-size: 11px !important;
         line-height: 1.2 !important;
       }
-      footer.site-footer .footer-tagline,
-      #footer .footer-tagline,
-      footer.site-footer p,
-      #footer p {
+      .nilein-ft-mid a,
+      .nilein-ft-mid button {
         margin: 0 !important;
-        padding: 0 !important;
+        padding: 4px 12px !important;
         font-size: 11px !important;
         line-height: 1.25 !important;
       }
-      footer.site-footer a,
-      #footer a,
-      footer.site-footer button,
-      #footer button {
-        margin: 0 !important;
-        padding-top: 3px !important;
-        padding-bottom: 3px !important;
+      .nilein-ft-bottom {
+        width: 100%;
+        border-top: 1px solid rgba(148, 163, 184, 0.22);
+        padding-top: 8px;
+        margin-top: 2px;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 6px 14px;
+        text-align: center !important;
         font-size: 11px !important;
-        line-height: 1.2 !important;
+        line-height: 1.35 !important;
+        opacity: 0.85;
       }
-      footer.site-footer .footer-bottom,
-      #footer .footer-bottom {
-        margin: 4px 0 0 !important;
-        padding: 4px 0 0 !important;
-        font-size: 10.5px !important;
-        line-height: 1.2 !important;
+      .nilein-ft-bottom p,
+      .nilein-ft-bottom span,
+      .nilein-ft-bottom div {
+        margin: 0 !important;
+        text-align: center !important;
       }
     `;
   };
 
+  const extractHeaderLogoClone = () => {
+    const header = document.querySelector("header");
+    if (!header) return null;
+    const svg = header.querySelector("svg");
+    if (svg) {
+      const clone = svg.cloneNode(true);
+      clone.removeAttribute("id");
+      return clone;
+    }
+    const img = header.querySelector("img");
+    if (img && img.src) {
+      const clone = img.cloneNode(true);
+      clone.removeAttribute("id");
+      return clone;
+    }
+    return null;
+  };
+
+  const buildThreeTierFooter = () => {
+    ensureStyles();
+    const footer = document.querySelector("footer.site-footer, #footer, footer");
+    if (!footer) return;
+    if (footer.dataset.threeTierBuilt === "1") return;
+
+    const visitEl =
+      footer.querySelector(".visit-badge") ||
+      [...footer.querySelectorAll("span, div, a, button")].find((el) =>
+        (el.textContent || "").includes("رصيد الزيارات")
+      );
+
+    const adminEl =
+      footer.querySelector('a[href*="admin"]') ||
+      [...footer.querySelectorAll("a, button")].find((el) =>
+        (el.textContent || "").trim() === "الإدارة"
+      );
+
+    const copyrightEl = [...footer.querySelectorAll("p, span, div")].find((el) => {
+      const t = (el.textContent || "").trim();
+      return (t.includes("2026") || t.includes("حقوق") || t.includes("©")) && t.length < 120;
+    });
+
+    const container = footer.querySelector(".container") || footer;
+
+    const wrapper = document.createElement("div");
+    wrapper.id = "nileinFooter3Tier";
+
+    // 1. المستوى العلوي: الهوية
+    const topTier = document.createElement("div");
+    topTier.className = "nilein-ft-top";
+
+    const brandRow = document.createElement("div");
+    brandRow.className = "nilein-ft-brand-row";
+
+    const logoClone = extractHeaderLogoClone();
+    if (logoClone) brandRow.appendChild(logoClone);
+
+    const brandTitle = document.createElement("span");
+    brandTitle.className = "nilein-ft-brand-title";
+    brandTitle.textContent = "محاسبة النيلين - الدفعة الثالثة والثلاثون";
+    brandRow.appendChild(brandTitle);
+
+    const subtitle = document.createElement("p");
+    subtitle.className = "nilein-ft-subtitle";
+    subtitle.textContent = "دليلك الأكاديمي المنظم";
+
+    topTier.appendChild(brandRow);
+    topTier.appendChild(subtitle);
+
+    // 2. المستوى الأوسط: الإحصائيات والإدارة
+    const midTier = document.createElement("div");
+    midTier.className = "nilein-ft-mid";
+    if (visitEl) midTier.appendChild(visitEl);
+    if (adminEl) midTier.appendChild(adminEl);
+
+    // 3. المستوى السفلي: الحقوق
+    const bottomTier = document.createElement("div");
+    bottomTier.className = "nilein-ft-bottom";
+
+    const loveNote = document.createElement("span");
+    loveNote.textContent = "صُنع بحب لطلاب محاسبة النيلين";
+    bottomTier.appendChild(loveNote);
+
+    if (copyrightEl) {
+      copyrightEl.style.textAlign = "center";
+      bottomTier.appendChild(copyrightEl);
+    } else {
+      const cp = document.createElement("span");
+      cp.textContent = "© 2026 محاسبة النيلين";
+      bottomTier.appendChild(cp);
+    }
+
+    wrapper.appendChild(topTier);
+    wrapper.appendChild(midTier);
+    wrapper.appendChild(bottomTier);
+
+    container.innerHTML = "";
+    container.appendChild(wrapper);
+    footer.dataset.threeTierBuilt = "1";
+  };
+
+  const run = () => {
+    buildThreeTierFooter();
+  };
+
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", () => {
-      applyCompactHeight();
-      setTimeout(applyCompactHeight, 400);
-      setTimeout(applyCompactHeight, 1200);
+      run();
+      setTimeout(run, 400);
+      setTimeout(run, 1300);
     });
   } else {
-    applyCompactHeight();
-    setTimeout(applyCompactHeight, 400);
-    setTimeout(applyCompactHeight, 1200);
+    run();
+    setTimeout(run, 400);
+    setTimeout(run, 1300);
   }
-  window.addEventListener("load", () => setTimeout(applyCompactHeight, 500));
+  window.addEventListener("load", () => setTimeout(run, 500));
 })();
