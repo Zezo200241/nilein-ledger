@@ -109,10 +109,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (empty) {
       empty.hidden = list.length > 0;
       resourceGrid.hidden = list.length === 0;
-      const desc = $("#emptyDesc");
-      if (list.length === 0 && desc && window.__LAST_RESOURCES_ERR__) {
-        desc.textContent = "تعذر جلب الموارد من قاعدة البيانات: " + window.__LAST_RESOURCES_ERR__;
-      }
     }
   }
 
@@ -223,7 +219,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       if (!se.error && se.data) semesters = se.data.map(s => ({ id: s.id, semester_no: s.semester_no, name: s.name, level_no: s.academic_years?.level_no || 1 }));
       if (!sub.error && sub.data) subjects = sub.data;
       if (!cnt.error && cnt.data) downloadCounts = Object.fromEntries(cnt.data.map(x => [x.resource_id, Number(x.download_count)]));
-      if (res.error) { console.error("resources fetch error:", res.error); window.__LAST_RESOURCES_ERR__ = res.error.message || String(res.error); }
+      if (res.error) { console.error("resources fetch error:", res.error); }
       if (!res.error && res.data) {
         resources = res.data.map(r => {
           const subObj = subjects.find(s => String(s.id) === String(r.subject_id)) || r.subjects || null;
@@ -3577,21 +3573,30 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 })();
 
-
-// === DIAG_BANNER_V1 ===
+// === DIRECT_LIBRARY_DISPLAY_FIX ===
 (() => {
-  const showDiag = () => {
+  const syncLibraryVisibility = () => {
     const grid = document.getElementById("resourceGrid");
-    if (!grid || document.getElementById("diagBanner")) return;
-    const b = document.createElement("div");
-    b.id = "diagBanner";
-    b.style.cssText = "margin:8px 0;padding:8px 12px;font-size:12px;background:#fef3c7;color:#111827;border:1px solid #f59e0b;border-radius:8px;direction:ltr;text-align:left;";
-    const rLen = (window.nileinData && Array.isArray(window.nileinData.resources)) ? window.nileinData.resources.length : -1;
-    const sLen = (window.nileinData && Array.isArray(window.nileinData.subjects)) ? window.nileinData.subjects.length : -1;
-    const err = window.__LAST_RESOURCES_ERR__ || "none";
-    b.textContent = `DIAG -> resources:${rLen} | subjects:${sLen} | err:${err}`;
-    grid.parentNode.insertBefore(b, grid);
+    const empty = document.getElementById("emptyState");
+    if (!grid) return;
+    const cards = grid.querySelectorAll(".resource-card, article");
+    if (cards.length > 0) {
+      grid.hidden = false;
+      grid.style.removeProperty("display");
+      cards.forEach((c) => {
+        if (c.style.display === "none") c.style.removeProperty("display");
+      });
+      if (empty) empty.hidden = true;
+    }
   };
-  setTimeout(showDiag, 1200);
-  setTimeout(showDiag, 3000);
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setTimeout(syncLibraryVisibility, 400));
+  } else {
+    setTimeout(syncLibraryVisibility, 400);
+  }
+  window.addEventListener("load", () => {
+    setTimeout(syncLibraryVisibility, 500);
+    setTimeout(syncLibraryVisibility, 1500);
+  });
 })();
