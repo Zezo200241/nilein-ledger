@@ -983,3 +983,42 @@ small,
     box-shadow: var(--shadow-soft);
   }
 }
+
+/* === DARK_MODE_CONTRAST_FIX === */
+#stage52LeaderboardSection,
+#stage52LeaderboardSection h1,
+#stage52LeaderboardSection h2,
+#stage52LeaderboardSection h3,
+#stage52LeaderboardSection h4,
+#stage52LeaderboardSection p,
+#stage52LeaderboardSection span,
+#stage52LeaderboardSection div,
+#stage52LeaderboardSection strong {
+  color: var(--text);
+}
+
+#stage52LeaderboardSection [style*="color:var(--muted"],
+#stage52LeaderboardSection .muted {
+  color: var(--muted) !important;
+}
+
+:root[data-theme="dark"] #stage52LeaderboardSection {
+  background: var(--surface) !important;
+  border-color: var(--line) !important;
+  color: var(--text) !important;
+}
+
+:root[data-theme="dark"] #stage52LeaderboardSection h3,
+:root[data-theme="dark"] #stage52LeaderboardSection span,
+:root[data-theme="dark"] #stage52LeaderboardSection strong,
+:root[data-theme="dark"] #stage52LeaderboardSection div[style*="color:var(--ink"] {
+  color: var(--text) !important;
+}
+
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .year-card,
+:root[data-theme="dark"] .resource-card,
+:root[data-theme="dark"] .contrib-hub-section,
+:root[data-theme="dark"] .about-card {
+  color: var(--text);
+}

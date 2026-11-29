@@ -2527,7 +2527,7 @@
       const label = document.createElement("label");
       label.htmlFor = "stage44SortSelect";
       label.textContent = "الترتيب:";
-      label.style.cssText = "color:var(--muted, #64748b);font-weight:600;font-size:12px;font-family:inherit;";
+      label.style.cssText = "color:var(--muted, #475569);font-weight:600;font-size:12px;font-family:inherit;";
 
       const select = document.createElement("select");
       select.id = "stage44SortSelect";
@@ -2573,7 +2573,7 @@
 
     const countEl = document.getElementById("stage44ResultCount");
     if (countEl) {
-      countEl.style.cssText = "color:var(--muted, #64748b);font-weight:600;font-size:12px;font-family:inherit;";
+      countEl.style.cssText = "color:var(--muted, #475569);font-weight:600;font-size:12px;font-family:inherit;";
     }
 
     const selectEl = document.getElementById("stage44SortSelect");
@@ -2584,7 +2584,7 @@
         "border-radius:8px",
         "border:1px solid var(--line, #cbd5e1)",
         "background:var(--surface, #fff)",
-        "color:var(--ink, #0f172a)",
+        "color:var(--text, #0f172a)",
         "font-family:inherit",
         "font-weight:600",
         "font-size:12px",
@@ -2890,14 +2890,14 @@
     const headerHtml = `
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
         <div>
-          <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--ink, #0f172a);font-family:inherit;">
+          <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--text, #0f172a);font-family:inherit;">
             لوحة صدارة المساهمين — الدفعة 33
           </h3>
-          <div style="font-size:11.5px;color:var(--muted, #64748b);margin-top:2px;font-family:inherit;">
+          <div style="font-size:11.5px;color:var(--muted, #475569);margin-top:2px;font-family:inherit;">
             النقاط = (عدد الملفات × ${POINTS_PER_FILE}) + إجمالي التحميلات
           </div>
         </div>
-        <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg, #f1f5f9);color:var(--ink, #0f172a);font-family:inherit;">
+        <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg, #f1f5f9);color:var(--text, #0f172a);font-family:inherit;">
           ${rows.length} مساهم
         </span>
       </div>
@@ -2905,7 +2905,7 @@
 
     if (!topRows.length) {
       section.innerHTML = headerHtml + `
-        <div style="padding:14px;text-align:center;font-size:12.5px;color:var(--muted, #64748b);border:1px dashed var(--line, #e2e8f0);border-radius:12px;font-family:inherit;">
+        <div style="padding:14px;text-align:center;font-size:12.5px;color:var(--muted, #475569);border:1px dashed var(--line, #e2e8f0);border-radius:12px;font-family:inherit;">
           لا توجد مساهمات منشورة بعد لإظهار لوحة الصدارة.
         </div>
       `;
@@ -2916,16 +2916,16 @@
       .map((r, idx) => `
         <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--line, #e2e8f0);background:${idx === 0 ? "rgba(16,185,129,0.06)" : "var(--bg, #f8fafc)"};">
           <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-            <span style="min-width:26px;text-align:center;font-weight:800;font-size:13px;color:var(--ink, #0f172a);font-family:inherit;">${medalFor(idx)}</span>
+            <span style="min-width:26px;text-align:center;font-weight:800;font-size:13px;color:var(--text, #0f172a);font-family:inherit;">${medalFor(idx)}</span>
             <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:700;color:var(--ink, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;">${r.name}</div>
-              <div style="font-size:11px;color:var(--muted, #64748b);font-family:inherit;">
+              <div style="font-size:13px;font-weight:700;color:var(--text, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;">${r.name}</div>
+              <div style="font-size:11px;color:var(--muted, #475569);font-family:inherit;">
                 ${r.filesCount} ملف • ${r.downloadsCount} تحميل
               </div>
             </div>
           </div>
           <div style="text-align:left;flex:0 0 auto;">
-            <span style="display:inline-block;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:800;background:var(--surface, #fff);border:1px solid var(--line, #cbd5e1);color:var(--ink, #0f172a);font-family:inherit;">
+            <span style="display:inline-block;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:800;background:var(--surface, #fff);border:1px solid var(--line, #cbd5e1);color:var(--text, #0f172a);font-family:inherit;">
               ${r.points} نقطة
             </span>
           </div>
@@ -2951,7 +2951,7 @@
         "margin-top:5px",
         "font-size:11.5px",
         "line-height:1.45",
-        "color:var(--muted, #64748b)",
+        "color:var(--muted, #475569)",
         "font-family:inherit"
       ].join(";");
       hint.textContent = "تنبيه: يُستخدم اسمك في إحصاءات لوحة الصدارة؛ ثبّت نفس الاسم في كل رفع حتى لا تتوزع أو تضيع نقاطك.";
@@ -3088,12 +3088,12 @@
     const yearLabel = document.createElement("label");
     yearLabel.htmlFor = "stage53YearSelect";
     yearLabel.textContent = "السنة الدراسية";
-    yearLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
+    yearLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--text, #0f172a);font-family:inherit;";
 
     const yearSelect = document.createElement("select");
     yearSelect.id = "stage53YearSelect";
     yearSelect.name = "stage53_year";
-    yearSelect.style.cssText = "height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line, #cbd5e1);background:var(--bg, #f8fafc);color:var(--ink, #0f172a);font-family:inherit;font-size:12.5px;font-weight:600;";
+    yearSelect.style.cssText = "height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line, #cbd5e1);background:var(--bg, #f8fafc);color:var(--text, #0f172a);font-family:inherit;font-size:12.5px;font-weight:600;";
 
     [
       ["", "اختر السنة..."],
@@ -3113,7 +3113,7 @@
     const semLabel = document.createElement("label");
     semLabel.htmlFor = "stage53SemesterSelect";
     semLabel.textContent = "السمستر";
-    semLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
+    semLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--text, #0f172a);font-family:inherit;";
 
     const semSelect = document.createElement("select");
     semSelect.id = "stage53SemesterSelect";
