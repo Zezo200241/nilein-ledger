@@ -213,7 +213,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const [se, sub, res, cnt] = await Promise.all([
         db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active", true).order("semester_no"),
         db.from("subjects").select("id,semester_id,name,description").eq("is_active", true).order("name"),
-        db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,subjects(id,name,semester_id,semesters(semester_no,name,academic_years(level_no)))").eq("status", "published").order("created_at", { ascending: false }),
+        db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,created_at").eq("status", "published").order("created_at", { ascending: false }),
         db.rpc("get_resource_download_counts")
       ]);
       if (!se.error && se.data) semesters = se.data.map(s => ({ id: s.id, semester_no: s.semester_no, name: s.name, level_no: s.academic_years?.level_no || 1 }));
@@ -221,9 +221,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       if (!cnt.error && cnt.data) downloadCounts = Object.fromEntries(cnt.data.map(x => [x.resource_id, Number(x.download_count)]));
       if (!res.error && res.data) {
         resources = res.data.map(r => {
-          const sem = r.subjects?.semesters;
-          const y = Number(sem?.academic_years?.level_no || 1) || 1;
-          const sn = Number(sem?.semester_no || 1) || 1;
+          const subObj = subjects.find(s => String(s.id) === String(r.subject_id)) || r.subjects || null;
+          const semObj = semesters.find(s => String(s.id) === String(subObj?.semester_id)) || subObj?.semesters || null;
+          const sem = r.subjects?.semesters || semObj;
+          const y = Number(semObj?.level_no || sem?.academic_years?.level_no || 1) || 1;
+          const sn = Number(semObj?.semester_no || sem?.semester_no || 1) || 1;
           return {
             ...r,
             year: y,
