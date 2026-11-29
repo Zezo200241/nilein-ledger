@@ -1947,12 +1947,14 @@
   }
 })();
 
+
 // === STAGE4_2_INLINE_FILE_VIEWER ===
 (() => {
   let currentZoom = 100;
   let currentIndex = 0;
   let currentItems = [];
   let currentKind = null; // "image" | "pdf" | null
+  let lastRenderedSignature = "";
 
   function isSafeHttpUrl(urlStr) {
     const raw = String(urlStr || "").trim();
@@ -1965,45 +1967,39 @@
     }
   }
 
-  function extractCandidateUrls(resourceObj) {
-    if (!resourceObj || typeof resourceObj !== "object") return [];
-    const fields = [
-      resourceObj.file_url,
-      resourceObj.url,
-      resourceObj.preview_url,
-      resourceObj.download_url,
-      resourceObj.link,
-      resourceObj.storage_path
-    ];
-    const urls = [];
-    fields.forEach((val) => {
-      if (typeof val === "string" && val.trim()) {
-        const trimmed = val.trim();
-        if (isSafeHttpUrl(trimmed) && !urls.includes(trimmed)) {
-          urls.push(trimmed);
-        }
-      } else if (Array.isArray(val)) {
-        val.forEach((item) => {
-          const s = typeof item === "string" ? item.trim() : String(item?.url || "").trim();
-          if (isSafeHttpUrl(s) && !urls.includes(s)) urls.push(s);
-        });
-      }
-    });
-    return urls;
-  }
-
-  function detectPreviewKind(resourceObj, candidateUrl) {
-    const fmt = String(resourceObj?.format || resourceObj?.resource_type || resourceObj?.type || "").toLowerCase();
-    const lowerUrl = String(candidateUrl || "").toLowerCase();
-    if (fmt.includes("pdf") || /\.pdf(\?|#|$)/i.test(lowerUrl)) return "pdf";
+  function detectKindFromStrings(...vals) {
+    const joined = vals.filter(Boolean).join(" ").toLowerCase();
+    if (/(^|[\s._/-])pdf([\s._/?#-]|$)/i.test(joined) || /\.pdf(\?|#|$)/i.test(joined)) {
+      return "pdf";
+    }
     if (
-      fmt.includes("img") ||
-      fmt.includes("image") ||
-      /\.(png|jpe?g|webp|gif|bmp|svg)(\?|#|$)/i.test(lowerUrl)
+      /(^|[\s._/-])(img|image|png|jpg|jpeg|webp|gif)([\s._/?#-]|$)/i.test(joined) ||
+      /\.(png|jpe?g|webp|gif|bmp|svg)(\?|#|$)/i.test(joined)
     ) {
       return "image";
     }
     return null;
+  }
+
+  function collectUrlFromActionAndDialog() {
+    const dlg = document.getElementById("previewDialog");
+    const act = document.getElementById("previewAction");
+    const mark = document.getElementById("previewFileMark")?.textContent || "";
+    const sub = document.getElementById("previewSubtitle")?.textContent || "";
+    const title = document.getElementById("previewTitle")?.textContent || "";
+
+    const candidates = [
+      act?.getAttribute("href"),
+      act?.dataset?.url,
+      act?.dataset?.fileUrl,
+      act?.dataset?.href,
+      dlg?.dataset?.fileUrl,
+      dlg?.dataset?.url
+    ].filter((u) => isSafeHttpUrl(u));
+
+    const uniqueUrls = Array.from(new Set(candidates.map((u) => String(u).trim())));
+    const kind = detectKindFromStrings(mark, sub, title, uniqueUrls[0] || "");
+    return { urls: uniqueUrls, kind };
   }
 
   function applyZoomAndNavUI() {
@@ -2076,18 +2072,26 @@
     currentIndex = 0;
     currentItems = [];
     currentKind = null;
+    lastRenderedSignature = "";
     const viewer = document.getElementById("inlineFileViewer");
     const canvas = document.getElementById("inlineViewerCanvas");
     if (canvas) canvas.innerHTML = "";
     if (viewer) viewer.hidden = true;
   }
 
-  function attachInlinePreviewForResource(resourceObj) {
-    resetInlineViewer();
-    const urls = extractCandidateUrls(resourceObj);
-    if (!urls.length) return;
-    const kind = detectPreviewKind(resourceObj, urls[0]);
-    if (!kind) return;
+  function syncInlineViewerFromDialog() {
+    const dlg = document.getElementById("previewDialog");
+    if (!dlg || (dlg.tagName === "DIALOG" && !dlg.open)) return;
+
+    const { urls, kind } = collectUrlFromActionAndDialog();
+    if (!urls.length || !kind) {
+      resetInlineViewer();
+      return;
+    }
+
+    const sig = `${kind}|${urls.join(",")}`;
+    if (sig === lastRenderedSignature) return;
+    lastRenderedSignature = sig;
 
     currentKind = kind;
     currentItems = urls;
@@ -2159,21 +2163,20 @@
     if (dlg && dlg.dataset.viewerBound !== "true") {
       dlg.dataset.viewerBound = "true";
       dlg.addEventListener("close", resetInlineViewer);
+
+      const obs = new MutationObserver(() => {
+        if (dlg.open) {
+          setTimeout(syncInlineViewerFromDialog, 50);
+        } else {
+          resetInlineViewer();
+        }
+      });
+      obs.observe(dlg, { attributes: true, subtree: true, attributeFilter: ["open", "href", "data-url", "disabled"] });
     }
 
-    // Hook clicks on preview trigger buttons in #resourceGrid
-    document.addEventListener("click", (e) => {
-      const trigger = e.target.closest("[data-id], .open-preview, .preview-btn, [data-preview-id]");
-      if (!trigger) return;
-      const grid = document.getElementById("resourceGrid");
-      if (!grid || !grid.contains(trigger)) return;
-      const id = trigger.dataset.id || trigger.dataset.previewId || trigger.closest("[data-id]")?.dataset.id;
-      if (!id) return;
-      const list = Array.isArray(window.resources) ? window.resources : (typeof resources !== "undefined" && Array.isArray(resources) ? resources : []);
-      const found = list.find((item) => String(item?.id) === String(id));
-      if (found) {
-        setTimeout(() => attachInlinePreviewForResource(found), 60);
-      }
+    document.addEventListener("click", () => {
+      setTimeout(syncInlineViewerFromDialog, 120);
+      setTimeout(syncInlineViewerFromDialog, 350);
     }, true);
   }
 
