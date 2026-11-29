@@ -2998,50 +2998,14 @@
 })();
 
 
+
 // === STAGE5_3_CONTRIBUTION_LOGIC ===
 (() => {
-  let isSyncing = false;
-  let lastYearForSemesters = null;
-
-  function getAvailableYears() {
-    try {
-      if (typeof semesters !== "undefined" && Array.isArray(semesters) && semesters.length) {
-        const nums = [...new Set(semesters.map(s => Number(s.level_no)).filter(n => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
-        if (nums.length) {
-          return nums.map(n => ({ value: String(n), label: `السنة ${n}` }));
-        }
-      }
-    } catch (_) {}
-    return [1, 2, 3, 4].map(n => ({ value: String(n), label: `السنة ${n}` }));
-  }
-
-  function getAvailableSemesters(selectedYear) {
-    try {
-      if (typeof semesters !== "undefined" && Array.isArray(semesters) && semesters.length) {
-        const filtered = selectedYear
-          ? semesters.filter(s => String(s.level_no) === String(selectedYear))
-          : semesters;
-        const nums = [...new Set(filtered.map(s => Number(s.semester_no)).filter(n => Number.isFinite(n) && n > 0))].sort((a, b) => a - b);
-        if (nums.length) {
-          return nums.map(n => ({ value: String(n), label: `السمستر ${n}` }));
-        }
-      }
-    } catch (_) {}
-    return [1, 2].map(n => ({ value: String(n), label: `السمستر ${n}` }));
-  }
-
   function classifyTaskType(rawVal) {
     const v = String(rawVal || "").toLowerCase().trim();
     if (!v) return "file";
-    if (v.includes("note") || v.includes("ملاحظ") || v.includes("تعليق")) {
-      return "note";
-    }
-    if (v.includes("suggest") || v.includes("missing") || v.includes("اقتراح") || v.includes("مادة") || v.includes("ناقص") || v.includes("طلب")) {
-      return "request";
-    }
-    if (v.includes("file") || v.includes("upload") || v.includes("ملف") || v.includes("مرجع") || v.includes("مساهم")) {
-      return "file";
-    }
+    if (v.includes("note") || v.includes("ملاحظ") || v.includes("تعليق")) return "note";
+    if (v.includes("suggest") || v.includes("missing") || v.includes("اقتراح") || v.includes("مادة") || v.includes("ناقص") || v.includes("طلب")) return "request";
     return "file";
   }
 
@@ -3051,7 +3015,6 @@
       [...document.querySelectorAll("form select")].find(sel =>
         /مساهم|ملف|ملاحظ|اقتراح|ناقص|file|note|suggest/i.test(sel.innerHTML)
       );
-
     if (!typeSelect) return null;
     const form = typeSelect.closest("form") || typeSelect.parentElement;
     if (!form) return null;
@@ -3064,217 +3027,157 @@
     return { form, typeSelect, detailsField, fileField };
   }
 
-  function populateSemesters(yearSelect, semSelect, forceRefresh = false) {
-    const currentYear = String(yearSelect.value || "");
-    if (!forceRefresh && lastYearForSemesters === currentYear && semSelect.options.length > 1) {
-      return;
-    }
-    lastYearForSemesters = currentYear;
-    const prevVal = semSelect.value;
-    const sems = getAvailableSemesters(currentYear);
-    semSelect.innerHTML = `<option value="">اختر السمستر...</option>` + sems.map(s => `<option value="${s.value}">${s.label}</option>`).join("");
-    if (prevVal && sems.some(s => s.value === prevVal)) {
-      semSelect.value = prevVal;
-    }
-  }
-
-  function ensureYearSemesterSelectors(form, typeSelect) {
-    let box = form.querySelector("#stage53PlacementBox");
-    if (!box) {
-      box = document.createElement("div");
-      box.id = "stage53PlacementBox";
-      box.style.cssText = [
-        "display:grid",
-        "grid-template-columns:1fr 1fr",
-        "gap:10px",
-        "margin:10px 0",
-        "font-family:inherit"
-      ].join(";");
-
-      const yearWrap = document.createElement("div");
-      yearWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;font-family:inherit;";
-      const yearLabel = document.createElement("label");
-      yearLabel.htmlFor = "stage53YearSelect";
-      yearLabel.textContent = "السنة الدراسية";
-      yearLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
-
-      const yearSelect = document.createElement("select");
-      yearSelect.id = "stage53YearSelect";
-      yearSelect.name = "stage53_year";
-      yearSelect.style.cssText = [
-        "height:38px",
-        "padding:0 10px",
-        "border-radius:10px",
-        "border:1px solid var(--line, #cbd5e1)",
-        "background:var(--bg, #f8fafc)",
-        "color:var(--ink, #0f172a)",
-        "font-family:inherit",
-        "font-size:12.5px",
-        "font-weight:600"
-      ].join(";");
-
-      const semWrap = document.createElement("div");
-      semWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;font-family:inherit;";
-      const semLabel = document.createElement("label");
-      semLabel.htmlFor = "stage53SemesterSelect";
-      semLabel.textContent = "السمستر";
-      semLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
-
-      const semSelect = document.createElement("select");
-      semSelect.id = "stage53SemesterSelect";
-      semSelect.name = "stage53_semester";
-      semSelect.style.cssText = yearSelect.style.cssText;
-
-      yearWrap.appendChild(yearLabel);
-      yearWrap.appendChild(yearSelect);
-      semWrap.appendChild(semLabel);
-      semWrap.appendChild(semSelect);
-      box.appendChild(yearWrap);
-      box.appendChild(semWrap);
-
-      const typeContainer = typeSelect.closest(".field, .form-group, .input-group") || typeSelect.parentElement;
-      if (typeContainer && typeContainer.parentElement) {
-        typeContainer.parentElement.insertBefore(box, typeContainer.nextSibling);
-      } else {
-        form.insertBefore(box, typeSelect.nextSibling);
-      }
-
-      yearSelect.addEventListener("change", () => {
-        populateSemesters(yearSelect, semSelect, true);
-      });
-    }
-
-    const yearSelect = box.querySelector("#stage53YearSelect");
-    const semSelect = box.querySelector("#stage53SemesterSelect");
-    if (yearSelect && yearSelect.options.length <= 1) {
-      const prevYear = yearSelect.value;
-      const years = getAvailableYears();
-      yearSelect.innerHTML = `<option value="">اختر السنة...</option>` + years.map(y => `<option value="${y.value}">${y.label}</option>`).join("");
-      if (prevYear) yearSelect.value = prevYear;
-    }
-    if (yearSelect && semSelect) {
-      populateSemesters(yearSelect, semSelect, false);
-    }
-
-    return { box, yearSelect, semSelect };
-  }
-
   function getFieldWrapper(el) {
     if (!el) return null;
     return el.closest(".field, .form-group, .input-group, [data-field]") || el.parentElement;
   }
 
-  function syncFormLogic(forceSemesters = false) {
-    if (isSyncing) return;
-    isSyncing = true;
-    try {
-      const ctx = findFormContext();
-      if (!ctx) return;
+  function buildPlacementBox(form, typeSelect) {
+    let box = form.querySelector("#stage53PlacementBox");
+    if (box) return box;
 
-      const { form, typeSelect, detailsField, fileField } = ctx;
-      const placement = ensureYearSemesterSelectors(form, typeSelect);
-      if (forceSemesters && placement?.yearSelect && placement?.semSelect) {
-        populateSemesters(placement.yearSelect, placement.semSelect, true);
+    box = document.createElement("div");
+    box.id = "stage53PlacementBox";
+    box.style.cssText = "display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;font-family:inherit;";
+
+    const yearWrap = document.createElement("div");
+    yearWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;font-family:inherit;";
+    const yearLabel = document.createElement("label");
+    yearLabel.htmlFor = "stage53YearSelect";
+    yearLabel.textContent = "السنة الدراسية";
+    yearLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
+
+    const yearSelect = document.createElement("select");
+    yearSelect.id = "stage53YearSelect";
+    yearSelect.name = "stage53_year";
+    yearSelect.style.cssText = "height:38px;padding:0 10px;border-radius:10px;border:1px solid var(--line, #cbd5e1);background:var(--bg, #f8fafc);color:var(--ink, #0f172a);font-family:inherit;font-size:12.5px;font-weight:600;";
+
+    [
+      ["", "اختر السنة..."],
+      ["1", "السنة 1"],
+      ["2", "السنة 2"],
+      ["3", "السنة 3"],
+      ["4", "السنة 4"]
+    ].forEach(([val, text]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = text;
+      yearSelect.appendChild(opt);
+    });
+
+    const semWrap = document.createElement("div");
+    semWrap.style.cssText = "display:flex;flex-direction:column;gap:4px;font-family:inherit;";
+    const semLabel = document.createElement("label");
+    semLabel.htmlFor = "stage53SemesterSelect";
+    semLabel.textContent = "السمستر";
+    semLabel.style.cssText = "font-size:12px;font-weight:700;color:var(--ink, #0f172a);font-family:inherit;";
+
+    const semSelect = document.createElement("select");
+    semSelect.id = "stage53SemesterSelect";
+    semSelect.name = "stage53_semester";
+    semSelect.style.cssText = yearSelect.style.cssText;
+
+    [
+      ["", "اختر السمستر..."],
+      ["1", "السمستر 1"],
+      ["2", "السمستر 2"]
+    ].forEach(([val, text]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = text;
+      semSelect.appendChild(opt);
+    });
+
+    yearWrap.appendChild(yearLabel);
+    yearWrap.appendChild(yearSelect);
+    semWrap.appendChild(semLabel);
+    semWrap.appendChild(semSelect);
+    box.appendChild(yearWrap);
+    box.appendChild(semWrap);
+
+    const typeContainer = typeSelect.closest(".field, .form-group, .input-group") || typeSelect.parentElement;
+    if (typeContainer && typeContainer.parentElement) {
+      typeContainer.parentElement.insertBefore(box, typeContainer.nextSibling);
+    } else {
+      form.insertBefore(box, typeSelect.nextSibling);
+    }
+
+    return box;
+  }
+
+  function applyTaskMode() {
+    const ctx = findFormContext();
+    if (!ctx) return;
+
+    const { form, typeSelect, detailsField, fileField } = ctx;
+    const box = buildPlacementBox(form, typeSelect);
+    const kind = classifyTaskType(typeSelect.value);
+    const detailsWrap = getFieldWrapper(detailsField);
+    const fileWrap = getFieldWrapper(fileField);
+
+    if (kind === "file") {
+      box.style.display = "grid";
+      if (fileWrap) fileWrap.style.display = "";
+      if (detailsWrap) {
+        detailsWrap.style.display = "";
+        const lbl = detailsWrap.querySelector("label");
+        if (lbl) lbl.textContent = "ملاحظة إضافية للمشرفين (اختياري)";
+        if (detailsField) {
+          detailsField.placeholder = "ملاحظة قصيرة حول الملف إن وُجدت (اختياري)...";
+          detailsField.rows = 2;
+        }
       }
+    } else if (kind === "note") {
+      box.style.display = "none";
+      if (fileWrap) fileWrap.style.display = "none";
+      if (detailsWrap) {
+        detailsWrap.style.display = "";
+        const lbl = detailsWrap.querySelector("label");
+        if (lbl) lbl.textContent = "نص الملاحظة";
+        if (detailsField) {
+          detailsField.placeholder = "اكتب ملاحظتك أو مقترحك بوضوح...";
+          detailsField.rows = 4;
+        }
+      }
+    } else {
+      box.style.display = "grid";
+      if (fileWrap) fileWrap.style.display = "none";
+      if (detailsWrap) {
+        detailsWrap.style.display = "";
+        const lbl = detailsWrap.querySelector("label");
+        if (lbl) lbl.textContent = "تفاصيل المادة أو الملف الناقص";
+        if (detailsField) {
+          detailsField.placeholder = "اذكر اسم المادة أو عنوان الملف المطلوب أو أي رابط مرجعي...";
+          detailsField.rows = 3;
+        }
+      }
+    }
 
-      const kind = classifyTaskType(typeSelect.value);
-      const detailsWrap = getFieldWrapper(detailsField);
-      const fileWrap = getFieldWrapper(fileField);
+    if (!form.dataset.stage53Bound) {
+      form.dataset.stage53Bound = "true";
+      typeSelect.addEventListener("change", applyTaskMode);
+      form.addEventListener("submit", () => {
+        const yVal = form.querySelector("#stage53YearSelect")?.value || "";
+        const sVal = form.querySelector("#stage53SemesterSelect")?.value || "";
+        const tag = [
+          yVal ? `السنة ${yVal}` : "",
+          sVal ? `السمستر ${sVal}` : ""
+        ].filter(Boolean).join(" • ");
 
-      if (kind === "file") {
-        if (placement?.box && placement.box.style.display !== "grid") placement.box.style.display = "grid";
-        if (fileWrap && fileWrap.style.display !== "") fileWrap.style.display = "";
-        if (detailsWrap) {
-          if (detailsWrap.style.display !== "") detailsWrap.style.display = "";
-          const lbl = detailsWrap.querySelector("label");
-          if (lbl && lbl.textContent !== "ملاحظة إضافية للمشرفين (اختياري)") {
-            lbl.textContent = "ملاحظة إضافية للمشرفين (اختياري)";
-          }
-          if (detailsField) {
-            const ph = "ملاحظة قصيرة حول الملف إن وُجدت (اختياري)...";
-            if (detailsField.placeholder !== ph) detailsField.placeholder = ph;
-            if (detailsField.rows !== 2) detailsField.rows = 2;
+        if (tag && detailsField) {
+          const cur = String(detailsField.value || "").trim();
+          if (!cur.includes(tag)) {
+            detailsField.value = cur ? `${tag} | ${cur}` : tag;
           }
         }
-      } else if (kind === "note") {
-        if (placement?.box && placement.box.style.display !== "none") placement.box.style.display = "none";
-        if (fileWrap && fileWrap.style.display !== "none") fileWrap.style.display = "none";
-        if (detailsWrap) {
-          if (detailsWrap.style.display !== "") detailsWrap.style.display = "";
-          const lbl = detailsWrap.querySelector("label");
-          if (lbl && lbl.textContent !== "نص الملاحظة") {
-            lbl.textContent = "نص الملاحظة";
-          }
-          if (detailsField) {
-            const ph = "اكتب ملاحظتك أو مقترحك بوضوح...";
-            if (detailsField.placeholder !== ph) detailsField.placeholder = ph;
-            if (detailsField.rows !== 4) detailsField.rows = 4;
-          }
-        }
-      } else {
-        if (placement?.box && placement.box.style.display !== "grid") placement.box.style.display = "grid";
-        if (fileWrap && fileWrap.style.display !== "none") fileWrap.style.display = "none";
-        if (detailsWrap) {
-          if (detailsWrap.style.display !== "") detailsWrap.style.display = "";
-          const lbl = detailsWrap.querySelector("label");
-          if (lbl && lbl.textContent !== "تفاصيل المادة أو الملف الناقص") {
-            lbl.textContent = "تفاصيل المادة أو الملف الناقص";
-          }
-          if (detailsField) {
-            const ph = "اذكر اسم المادة أو عنوان الملف المطلوب أو أي رابط مرجعي...";
-            if (detailsField.placeholder !== ph) detailsField.placeholder = ph;
-            if (detailsField.rows !== 3) detailsField.rows = 3;
-          }
-        }
-      }
-
-      if (form.dataset.stage53SubmitBound !== "true") {
-        form.dataset.stage53SubmitBound = "true";
-        form.addEventListener("submit", () => {
-          const yVal = form.querySelector("#stage53YearSelect")?.value || "";
-          const sVal = form.querySelector("#stage53SemesterSelect")?.value || "";
-          const placementText = [
-            yVal ? `السنة ${yVal}` : "",
-            sVal ? `السمستر ${sVal}` : ""
-          ].filter(Boolean).join(" • ");
-
-          if (placementText && detailsField) {
-            const cur = String(detailsField.value || "").trim();
-            if (!cur.includes(placementText)) {
-              detailsField.value = cur ? `${placementText} | ${cur}` : placementText;
-              detailsField.dispatchEvent(new Event("input", { bubbles: true }));
-            }
-          }
-        }, true);
-      }
-    } finally {
-      isSyncing = false;
+      }, true);
     }
   }
 
-  function bindContributionLogic() {
-    syncFormLogic(true);
-
-    document.addEventListener("change", (e) => {
-      if (!e.target || isSyncing) return;
-      if (e.target.id === "stage53YearSelect") {
-        syncFormLogic(true);
-      } else if (e.target.matches("select") && e.target.id !== "stage53SemesterSelect") {
-        syncFormLogic(false);
-      }
-    }, true);
-
-    document.addEventListener("click", (e) => {
-      if (isSyncing) return;
-      if (e.target.closest('[data-open-upload], [data-open-contrib], #openUploadBtn, #openContribBtn, [aria-controls*="contrib"], [aria-controls*="upload"]')) {
-        setTimeout(() => syncFormLogic(true), 80);
-      }
-    }, true);
-  }
-
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindContributionLogic, { once: true });
+    document.addEventListener("DOMContentLoaded", applyTaskMode, { once: true });
   } else {
-    bindContributionLogic();
+    applyTaskMode();
   }
+  window.addEventListener("load", applyTaskMode, { once: true });
 })();
