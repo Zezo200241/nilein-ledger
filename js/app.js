@@ -3721,3 +3721,78 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
   window.addEventListener("load", () => setTimeout(runAll, 600));
 })();
+
+// === FIX_MODAL_SAVE_CONTRAST_AND_BADGE ===
+(() => {
+  const styleId = "nilein-modal-save-and-badge-fix";
+  let st = document.getElementById(styleId);
+  if (!st) {
+    st = document.createElement("style");
+    st.id = styleId;
+    document.head.appendChild(st);
+  }
+  st.textContent = `
+    /* توضيح زر الحفظ داخل نافذة المعاينة في الوضع الداكن والفاتح */
+    #previewModal button[id*="save" i],
+    #previewModal button[class*="save" i],
+    #resourceModal button[id*="save" i],
+    #resourceModal button[class*="save" i],
+    .modal button[data-action*="save" i],
+    .modal .btn-save,
+    .modal .save-btn {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #f1f5f9 !important;
+      border: 1px solid rgba(255, 255, 255, 0.24) !important;
+      opacity: 1 !important;
+      font-weight: 600 !important;
+    }
+    html[data-theme="light"] #previewModal button[id*="save" i],
+    html[data-theme="light"] #previewModal button[class*="save" i],
+    html[data-theme="light"] .modal .btn-save,
+    html[data-theme="light"] .modal .save-btn {
+      background: rgba(15, 23, 42, 0.06) !important;
+      color: #0f172a !important;
+      border: 1px solid rgba(15, 23, 42, 0.18) !important;
+    }
+  `;
+
+  const cleanModalArtifacts = () => {
+    const modals = document.querySelectorAll("#previewModal, #resourceModal, .modal.open, .modal.show, .modal");
+    modals.forEach((modal) => {
+      // إزالة أي شارة قصيرة من حرفين مثل "مس" في رأس نافذة المعاينة
+      modal.querySelectorAll("span, div, button, a").forEach((el) => {
+        if (el.children.length > 0) return;
+        const t = (el.textContent || "").trim();
+        if (t === "مس" || t === "مسـ") {
+          el.style.display = "none";
+        }
+      });
+
+      // التأكد من وضوح نص زر الحفظ وعدم اختفائه
+      modal.querySelectorAll("button").forEach((btn) => {
+        const txtBtn = (btn.textContent || "").trim();
+        if (txtBtn.includes("حفظ") || btn.id.toLowerCase().includes("save") || btn.className.toLowerCase().includes("save")) {
+          btn.style.color = "#f8fafc";
+          btn.style.opacity = "1";
+          if (!btn.style.background || btn.style.background === "transparent") {
+            btn.style.background = "rgba(255, 255, 255, 0.12)";
+          }
+        }
+      });
+    });
+  };
+
+  const obs = new MutationObserver(() => {
+    cleanModalArtifacts();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      cleanModalArtifacts();
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  } else {
+    cleanModalArtifacts();
+    obs.observe(document.body, { childList: true, subtree: true });
+  }
+})();
