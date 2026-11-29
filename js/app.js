@@ -881,3 +881,56 @@
     }
   }, true);
 })();
+
+// === INSTANT_FILE_FIELD_ON_OPEN ===
+(() => {
+  function forceShowFileIfResource() {
+    const subType = document.getElementById("subType");
+    const fileGroup = document.getElementById("contribFileGroup");
+    if (!fileGroup) return;
+
+    const val = (subType?.value || "resource").toLowerCase();
+    const shouldShow = !val || val === "resource" || val.includes("file") || val.includes("ملف") || val.includes("مرجع");
+
+    if (shouldShow) {
+      fileGroup.removeAttribute("hidden");
+      fileGroup.setAttribute("data-open", "true");
+      fileGroup.style.setProperty("display", "block", "important");
+      fileGroup.style.visibility = "visible";
+      fileGroup.style.opacity = "1";
+    } else {
+      fileGroup.setAttribute("data-open", "false");
+      fileGroup.style.setProperty("display", "none", "important");
+    }
+  }
+
+  // تشغيل فوري وعند اكتمال التحميل
+  forceShowFileIfResource();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      forceShowFileIfResource();
+      setTimeout(forceShowFileIfResource, 200);
+      setTimeout(forceShowFileIfResource, 800);
+    });
+  } else {
+    setTimeout(forceShowFileIfResource, 200);
+    setTimeout(forceShowFileIfResource, 800);
+  }
+
+  // مراقبة أي تغيير على subType أو فتح أي نافذة/مودال
+  document.addEventListener("change", (e) => {
+    if (e.target && e.target.id === "subType") {
+      setTimeout(forceShowFileIfResource, 0);
+    }
+  }, true);
+
+  document.addEventListener("click", () => {
+    setTimeout(forceShowFileIfResource, 50);
+    setTimeout(forceShowFileIfResource, 250);
+  }, true);
+
+  const observer = new MutationObserver(() => {
+    forceShowFileIfResource();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ["open", "hidden", "class", "style"] });
+})();
