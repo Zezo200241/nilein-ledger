@@ -923,3 +923,64 @@
     document.addEventListener("DOMContentLoaded", initGuards);
   }
 })();
+
+// === STAGE1_COUNTERS_SAFETY ===
+(() => {
+  const recentDownloadLocks = new Set();
+
+  function renderPreviewMeta(item) {
+    if (!item) return;
+    const detEl = document.getElementById("previewDetails");
+    if (!detEl) return;
+    const cntMap = window.nileinData?.downloadCounts || (typeof downloadCounts !== "undefined" ? downloadCounts : {});
+    const countVal = Number(cntMap?.[item.id] || 0);
+    const escFn = typeof esc === "function" ? esc : (v) => String(v ?? "");
+    detEl.innerHTML = `
+      <div class="preview-detail"><b>${escFn(item.year_label || "")}</b><span>السنة</span></div>
+      <div class="preview-detail"><b>${escFn(item.semester_label || "")}</b><span>السمستر</span></div>
+      <div class="preview-detail"><b>${escFn(item.size_label || "")}</b><span>الحجم</span></div>
+      <div class="preview-detail"><b>${countVal}</b><span>التنزيلات</span></div>`;
+  }
+
+  window.renderPreviewMeta = renderPreviewMeta;
+
+  function bindDownloadGuard() {
+    const act = document.getElementById("previewAction");
+    if (!act || act.dataset.stage1CounterBound === "true") return;
+    act.dataset.stage1CounterBound = "true";
+
+    act.addEventListener("click", (e) => {
+      const item = window.__CURRENT_PREVIEW_ITEM__ || (typeof currentPreviewItem !== "undefined" ? currentPreviewItem : null);
+      const lockKey = item?.id ? String(item.id) : "__default__";
+      if (recentDownloadLocks.has(lockKey)) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        return;
+      }
+      recentDownloadLocks.add(lockKey);
+      setTimeout(() => recentDownloadLocks.delete(lockKey), 1500);
+      if (item) {
+        setTimeout(() => renderPreviewMeta(item), 60);
+      }
+    }, true);
+  }
+
+  function guardVisitsCounter() {
+    const el = document.getElementById("siteVisitsCount");
+    if (!el) return;
+    const stored = Number(localStorage.getItem("neelain-visits") || 0);
+    const shown = Number(String(el.textContent || "0").replace(/[^\d]/g, "")) || 0;
+    const safeVal = Math.max(1, stored, shown);
+    localStorage.setItem("neelain-visits", String(safeVal));
+    el.textContent = String(safeVal);
+  }
+
+  bindDownloadGuard();
+  guardVisitsCounter();
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      bindDownloadGuard();
+      guardVisitsCounter();
+    });
+  }
+})();
