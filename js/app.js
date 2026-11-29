@@ -137,18 +137,45 @@
       act.disabled = !r.file_path && !r.external_url;
       act.textContent = r.file_path ? "تنزيل الملف ↓" : r.external_url ? "فتح الرابط ↗" : "غير متاح";
       act.onclick = async () => {
-        if (r.external_url && !r.file_path) return window.open(r.external_url, "_blank", "noopener");
-        const { data, error } = await db.storage.from("academic-resources").createSignedUrl(r.file_path, 90, { download: r.file_name || true });
-        if (error) return toast("تعذر تجهيز التنزيل");
-        await db.rpc("register_resource_download", { p_resource_id: r.id }).catch(() => {});
-        downloadCounts[r.id] = Number(downloadCounts[r.id] || 0) + 1;
-        renderResources();
-        window.open(data.signedUrl, "_blank", "noopener");
+        try {
+          const rawExt = (r.external_url || "").trim();
+          if (rawExt && !r.file_path) {
+            const fixedExt = /^https?:\/\//i.test(rawExt) ? rawExt : "https://" + rawExt.replace(/^\/+/, "");
+            window.open(fixedExt, "_blank", "noopener,noreferrer");
+            return;
+          }
+          const cleanPath = String(r.file_path || "").replace(/^\/+/, "");
+          if (!cleanPath) {
+            alert("لا يوجد مسار ملف لهذا المورد.");
+            return;
+          }
+          const { data, error } = await db.storage
+            .from("academic-resources")
+            .createSignedUrl(cleanPath, 120, { download: r.file_name || true });
+          let targetUrl = (!error && data?.signedUrl) ? data.signedUrl : "";
+          if (!targetUrl) {
+            const { data: pub } = db.storage.from("academic-resources").getPublicUrl(cleanPath);
+            targetUrl = pub?.publicUrl || "";
+          }
+          if (!targetUrl) {
+            alert("تعذر توليد رابط التنزيل: " + (error?.message || "تحقق من صلاحيات الملف في Storage"));
+            return;
+          }
+          const a = document.createElement("a");
+          a.href = targetUrl;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          a.download = r.file_name || r.title || "file";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch (err) {
+          alert("حدث خطأ أثناء التنزيل: " + (err?.message || err));
+        }
       };
     }
     $("#previewDialog")?.showModal();
   }
-
   async function updateVisits() {
     const el = $("#siteVisitsCount"); if (!el) return;
     let n = Number(localStorage.getItem("neelain-visits") || 0);
@@ -166,7 +193,6 @@
     }
     el.textContent = String(Math.max(1, n));
   }
-
   async function loadData() {
     renderYears();
     try {
@@ -204,7 +230,6 @@
     updateSavedBadge();
     refresh();
   }
-
   yearsGrid?.addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
     activeYear = Number(b.dataset.year); activeSemester = null; refresh();
@@ -251,7 +276,6 @@
   });
   if (localStorage.getItem("neelain-theme")) document.documentElement.dataset.theme = localStorage.getItem("neelain-theme");
   $("#menuToggle")?.addEventListener("click", () => $("#navLinks")?.classList.toggle("open"));
-
   const dlg = $("#feedbackDialog"), frm = $("#feedbackForm"), typeSel = $("#subType"), resFields = $("#subResourceFields");
   const syncFields = () => { if (resFields && typeSel) resFields.hidden = typeSel.value !== "resource"; };
   typeSel?.addEventListener("change", syncFields);
@@ -287,7 +311,6 @@
     toast("تم الرفع للمراجعة بنجاح");
     setTimeout(() => { dlg?.close(); if (ok) ok.hidden = true; }, 1400);
   });
-
   const banner = $("#memorialBanner");
   if (banner) {
     setTimeout(() => banner.classList.add("is-visible"), 1700);
@@ -295,12 +318,9 @@
     $("#memorialClose")?.addEventListener("click", () => banner.classList.remove("is-visible"));
   }
   const yrNow = $("#yearNow"); if (yrNow) yrNow.textContent = String(new Date().getFullYear());
-
   updateVisits();
   loadData();
 })();
-
-
 (() => {
   const sp = document.getElementById("splash");
   const typedEl = document.getElementById("splashTypedText");
@@ -317,7 +337,6 @@
   if (sp) {
     setTimeout(() => {
       sp.classList.add("is-leaving", "is-done");
-      
       sp.style.pointerEvents = "none";
       setTimeout(() => sp.parentNode && sp.remove(), 450);
     }, 4300);
@@ -328,8 +347,6 @@
     if (!Number.isNaN(v) && v > 0) el.textContent = String(v);
   });
 })();
-
-
 (() => {
   const sp = document.getElementById("splash");
   if (!sp) return;
@@ -346,7 +363,6 @@
     i += 1;
     if (i >= fullText.length) clearInterval(step);
   }, 60);
-
   setTimeout(() => {
     sp.classList.add("splash-go-up", "swipe-up-exit", "is-leaving");
     setTimeout(() => {
@@ -357,15 +373,12 @@
     if (sp && sp.parentNode) sp.remove();
   }, 5300);
 })();
-
-
 // === PHASE_0_APP_LOGIC ===
 (() => {
   // 1. شاشة الترحيب الموحدة (مرة واحدة لكل جلسة + زر تخطَّ + كتابة + سحبة للأعلى)
   const sp = document.getElementById("splash");
   const skipBtn = document.getElementById("splashSkipBtn");
   let splashClosed = false;
-
   window.triggerSmoothSplashExit = function () {
     if (splashClosed) return;
     splashClosed = true;
@@ -377,7 +390,6 @@
       if (sp && sp.parentNode) sp.remove();
     }, 800);
   };
-
   if (sp) {
     let alreadySeen = false;
     try { alreadySeen = sessionStorage.getItem("nilein_splash_seen") === "1"; } catch (_) {}
@@ -401,7 +413,6 @@
       setTimeout(window.triggerSmoothSplashExit, exitDelay);
     }
   }
-
   // 2. توحيد إظهار حقول المساهمة + القوائم المتتالية (السنة -> السمستر -> المقرر)
   const typeSel = document.getElementById("contribType") || document.querySelector('#contribForm select[name="type"]');
   const fileGroup = document.getElementById("contribFileGroup");
@@ -409,7 +420,6 @@
   const yearSel = document.getElementById("contribYear");
   const semSel = document.getElementById("contribSemester");
   const courseSel = document.getElementById("contribCourse");
-
   function syncContribVisibility() {
     const val = (typeSel?.value || "").toLowerCase();
     const isFileMode = !val || val.includes("file") || val.includes("ملف") || val.includes("مرجع") || val.includes("مادة");
@@ -422,19 +432,16 @@
       academicGroup.setAttribute("data-open", "true");
     }
   }
-
   if (typeSel) {
     typeSel.addEventListener("change", syncContribVisibility);
     syncContribVisibility();
   }
-
   const semByYear = {
     "1": [{ v: "1", l: "السمستر الأول" }, { v: "2", l: "السمستر الثاني" }],
     "2": [{ v: "3", l: "السمستر الثالث" }, { v: "4", l: "السمستر الرابع" }],
     "3": [{ v: "5", l: "السمستر الخامس" }, { v: "6", l: "السمستر السادس" }],
     "4": [{ v: "7", l: "السمستر السابع" }, { v: "8", l: "السمستر الثامن" }]
   };
-
   function collectCoursesForSemester(yearVal, semVal) {
     const out = [];
     if (Array.isArray(window.COURSES)) {
@@ -450,7 +457,6 @@
     });
     return out;
   }
-
   if (yearSel && semSel && courseSel) {
     yearSel.addEventListener("change", () => {
       const y = yearSel.value;
@@ -469,7 +475,6 @@
       });
       semSel.disabled = false;
     });
-
     semSel.addEventListener("change", () => {
       const y = yearSel.value;
       const s = semSel.value;
@@ -495,7 +500,6 @@
       courseSel.disabled = false;
     });
   }
-
   // 3. حفظ الطلب أولاً ثم رفع الملف وتحديث شريط التقدم
   const contribForm = document.getElementById("contribForm");
   if (contribForm && !contribForm.dataset.phase0Bound) {
@@ -505,20 +509,17 @@
       if (!sb) return;
       e.preventDefault();
       e.stopImmediatePropagation();
-
       const submitBtn = contribForm.querySelector('button[type="submit"]');
       const progressWrap = document.getElementById("contribProgressWrap");
       const progressFill = document.getElementById("contribProgressFill");
       const progressText = document.getElementById("contribProgressText");
       const fileInput = document.getElementById("contribFile");
       const file = fileInput?.files?.[0] || null;
-
       const setProgress = (pct, msg) => {
         if (progressWrap) progressWrap.hidden = false;
         if (progressFill) progressFill.style.width = pct + "%";
         if (progressText) progressText.textContent = msg;
       };
-
       const title = (contribForm.querySelector('[name="title"], #contribTitle')?.value || "").trim();
       const author = (contribForm.querySelector('[name="author"], [name="name"], #contribName')?.value || "").trim();
       const details = (contribForm.querySelector('[name="details"], [name="notes"], #contribDetails')?.value || "").trim();
@@ -526,12 +527,10 @@
       const year = yearSel?.value || null;
       const semester = semSel?.value || null;
       const course = courseSel?.value || null;
-
       if (!title) {
         alert("يرجى كتابة العنوان المختصر أولاً.");
         return;
       }
-
       if (submitBtn) submitBtn.disabled = true;
       try {
         setProgress(25, "جاري حفظ بيانات المساهمة...");
@@ -550,13 +549,11 @@
           course,
           status: "pending"
         };
-
         let { data: inserted, error: insertErr } = await sb
           .from("contributions")
           .insert([payload])
           .select()
           .single();
-
         if (insertErr) {
           const fallbackPayload = {
             type,
@@ -569,9 +566,7 @@
           inserted = retry.data;
           insertErr = retry.error;
         }
-
         if (insertErr) throw insertErr;
-
         if (file) {
           setProgress(60, "جاري رفع الملف المرفق...");
           const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -579,21 +574,18 @@
           const { error: upErr } = await sb.storage
             .from("contributions")
             .upload(storagePath, file, { contentType: file.type || "application/octet-stream", upsert: false });
-
           if (upErr) {
             if (inserted?.id) {
               await sb.from("contributions").delete().eq("id", inserted.id);
             }
             throw upErr;
           }
-
           setProgress(88, "جاري ربط الملف بالطلب...");
           const { data: pub } = sb.storage.from("contributions").getPublicUrl(storagePath);
           if (inserted?.id) {
             await sb.from("contributions").update({ file_url: pub?.publicUrl || storagePath }).eq("id", inserted.id);
           }
         }
-
         setProgress(100, "تم إرسال مساهمتك بنجاح!");
         contribForm.reset();
         syncContribVisibility();
@@ -605,7 +597,6 @@
       }
     }, true);
   }
-
   // 4. بحث محلي بسيط وسلس بدون معالجة composition
   const searchInput = document.getElementById("librarySearch") || document.querySelector(".search-input");
   if (searchInput) {
@@ -621,12 +612,10 @@
       }, 150);
     });
   }
-
   // 5. تحميل الإعلانات والأسئلة الشائعة في الصفحة العامة
   async function loadPublicAnnouncementsAndFaqs() {
     const sb = window.supabaseClient || window._supabase;
     if (!sb) return;
-
     const annList = document.getElementById("announcementsList");
     const annSec = document.getElementById("announcementsSection");
     if (annList) {
@@ -641,7 +630,6 @@
         `).join("");
       }
     }
-
     const faqList = document.getElementById("faqList");
     const faqSec = document.getElementById("faqSection");
     if (faqList) {
@@ -657,14 +645,12 @@
       }
     }
   }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", loadPublicAnnouncementsAndFaqs);
   } else {
     loadPublicAnnouncementsAndFaqs();
   }
 })();
-
 // === FEEDBACK_FORM_FILE_HOOK ===
 (() => {
   const form = document.getElementById("feedbackForm");
@@ -674,7 +660,6 @@
   const progressWrap = document.getElementById("contribProgressWrap");
   const progressFill = document.getElementById("contribProgressFill");
   const progressText = document.getElementById("contribProgressText");
-
   function syncFileGroup() {
     if (!fileGroup) return;
     const isResource = !subType || subType.value === "resource";
@@ -682,12 +667,10 @@
     fileGroup.setAttribute("data-open", isResource ? "true" : "false");
     fileGroup.removeAttribute("hidden");
   }
-
   if (subType) {
     subType.addEventListener("change", syncFileGroup);
   }
   syncFileGroup();
-
   if (form && fileInput && !form.dataset.fileUploadBound) {
     form.dataset.fileUploadBound = "true";
     form.addEventListener("submit", async (e) => {
@@ -695,16 +678,13 @@
       if (!file) return;
       const sb = window.supabaseClient || window._supabase;
       if (!sb || !sb.storage) return;
-
       e.preventDefault();
       e.stopImmediatePropagation();
-
       const submitBtn = form.querySelector('button[type="submit"]');
       if (submitBtn) submitBtn.disabled = true;
       if (progressWrap) progressWrap.hidden = false;
       if (progressFill) progressFill.style.width = "35%";
       if (progressText) progressText.textContent = "جاري رفع الملف المرفق...";
-
       try {
         const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
         const path = "submissions/" + safeName;
@@ -712,21 +692,16 @@
           .from("contributions")
           .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
         if (upErr) throw upErr;
-
         if (progressFill) progressFill.style.width = "75%";
         if (progressText) progressText.textContent = "جاري حفظ الطلب مع رابط الملف...";
-
         const { data: pub } = sb.storage.from("contributions").getPublicUrl(path);
         const fileUrl = pub && pub.publicUrl ? pub.publicUrl : path;
-
         const titleEl = form.querySelector('[name="title"], #subTitle, #title');
         const notesEl = form.querySelector('[name="details"], [name="description"], [name="notes"], textarea');
         const nameEl = form.querySelector('[name="name"], [name="author"], #subName');
-
         const baseDetails = notesEl ? notesEl.value.trim() : "";
         const mergedDetails = baseDetails ? (baseDetails + "\nرابط الملف: " + fileUrl) : ("رابط الملف: " + fileUrl);
         if (notesEl) notesEl.value = mergedDetails;
-
         const { error: dbErr } = await sb.from("submissions").insert([{
           submission_type: subType ? subType.value : "resource",
           title: titleEl ? titleEl.value.trim() : file.name,
@@ -734,7 +709,6 @@
           sender_name: nameEl ? nameEl.value.trim() || null : null,
           file_url: fileUrl
         }]);
-
         if (dbErr) {
           // توافق احتياطي لو كان اسم الجدول contributions
           await sb.from("contributions").insert([{
@@ -746,7 +720,6 @@
             status: "pending"
           }]);
         }
-
         if (progressFill) progressFill.style.width = "100%";
         if (progressText) progressText.textContent = "تم رفع الملف وإرسال المساهمة بنجاح.";
         form.reset();
@@ -760,9 +733,6 @@
     }, true);
   }
 })();
-
-
-
 // === CLEAN_PREVIEW_ACTIONS_AND_FILE_FIELD ===
 (() => {
   function syncFileFieldNow() {
@@ -775,7 +745,6 @@
     fileGroup.setAttribute("data-open", show ? "true" : "false");
     fileGroup.style.display = show ? "block" : "none";
   }
-
   document.addEventListener("click", (e) => {
     if (e.target.closest("[data-open-feedback], #subType")) {
       setTimeout(syncFileFieldNow, 30);
@@ -785,7 +754,6 @@
     if (e.target && e.target.id === "subType") syncFileFieldNow();
   });
   syncFileFieldNow();
-
   // دعم زر المشاركة داخل نافذة المعاينة
   document.addEventListener("click", async (e) => {
     const shareBtn = e.target.closest("#previewShareBtn, [data-share-preview], .preview-share-btn");
@@ -795,15 +763,12 @@
       const inDialog = b.closest("#previewDialog, dialog[open]");
       return inDialog && (b.textContent || "").includes("مشاركة") ? b : null;
     })();
-
     if (!candidateBtn) return;
     e.preventDefault();
-
     const item = window.__CURRENT_PREVIEW_ITEM__ || null;
     const title = (item?.title || document.getElementById("previewTitle")?.textContent || "مورد دراسي").trim();
     const shareUrl = item?.external_url || window.location.href;
     const text = `${title} — منصة محاسبة النيلين (الدفعة 33)`;
-
     try {
       if (navigator.share) {
         await navigator.share({ title, text, url: shareUrl });
@@ -812,7 +777,6 @@
     } catch (err) {
       if (err && err.name === "AbortError") return;
     }
-
     try {
       await navigator.clipboard.writeText(shareUrl);
       alert("تم نسخ رابط المورد إلى الحافظة.");
