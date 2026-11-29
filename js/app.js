@@ -169,6 +169,19 @@
           document.body.appendChild(a);
           a.click();
           a.remove();
+          if (r?.id) {
+            try { await db.rpc("register_resource_download", { p_resource_id: r.id }); } catch (_) {}
+            downloadCounts[r.id] = Number(downloadCounts[r.id] || 0) + 1;
+            const detEl = document.getElementById("previewDetails");
+            if (detEl) {
+              detEl.innerHTML = `
+                <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div>
+                <div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
+                <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div>
+                <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>`;
+            }
+            if (typeof renderResources === "function") renderResources();
+          }
         } catch (err) {
           alert("حدث خطأ أثناء التنزيل: " + (err?.message || err));
         }
