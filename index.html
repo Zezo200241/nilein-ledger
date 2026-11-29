@@ -439,5 +439,28 @@
     border-radius: 8px !important;
   }
 </style>
+
+<!-- SPLASH_FAILSAFE_START -->
+<script>
+(function () {
+  function hideSplashSafely() {
+    var sp = document.getElementById("splash");
+    if (!sp) return;
+    sp.classList.add("hidden", "hide", "fade-out", "is-hidden");
+    sp.style.opacity = "0";
+    sp.style.visibility = "hidden";
+    sp.style.pointerEvents = "none";
+    setTimeout(function () {
+      if (sp && sp.parentNode) sp.style.display = "none";
+    }, 350);
+  }
+  window.addEventListener("load", function () {
+    setTimeout(hideSplashSafely, 900);
+  });
+  setTimeout(hideSplashSafely, 2200);
+})();
+</script>
+<!-- SPLASH_FAILSAFE_END -->
+
 </body>
 </html>
