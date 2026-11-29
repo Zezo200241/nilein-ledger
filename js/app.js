@@ -663,3 +663,99 @@
     loadPublicAnnouncementsAndFaqs();
   }
 })();
+
+// === FEEDBACK_FORM_FILE_HOOK ===
+(() => {
+  const form = document.getElementById("feedbackForm");
+  const subType = document.getElementById("subType");
+  const fileGroup = document.getElementById("contribFileGroup");
+  const fileInput = document.getElementById("contribFile");
+  const progressWrap = document.getElementById("contribProgressWrap");
+  const progressFill = document.getElementById("contribProgressFill");
+  const progressText = document.getElementById("contribProgressText");
+
+  function syncFileGroup() {
+    if (!fileGroup) return;
+    const isResource = !subType || subType.value === "resource";
+    fileGroup.style.display = isResource ? "block" : "none";
+    fileGroup.setAttribute("data-open", isResource ? "true" : "false");
+    fileGroup.removeAttribute("hidden");
+  }
+
+  if (subType) {
+    subType.addEventListener("change", syncFileGroup);
+  }
+  syncFileGroup();
+
+  if (form && fileInput && !form.dataset.fileUploadBound) {
+    form.dataset.fileUploadBound = "true";
+    form.addEventListener("submit", async (e) => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const sb = window.supabaseClient || window._supabase;
+      if (!sb || !sb.storage) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
+      if (progressWrap) progressWrap.hidden = false;
+      if (progressFill) progressFill.style.width = "35%";
+      if (progressText) progressText.textContent = "جاري رفع الملف المرفق...";
+
+      try {
+        const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+        const path = "submissions/" + safeName;
+        const { error: upErr } = await sb.storage
+          .from("contributions")
+          .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
+        if (upErr) throw upErr;
+
+        if (progressFill) progressFill.style.width = "75%";
+        if (progressText) progressText.textContent = "جاري حفظ الطلب مع رابط الملف...";
+
+        const { data: pub } = sb.storage.from("contributions").getPublicUrl(path);
+        const fileUrl = pub && pub.publicUrl ? pub.publicUrl : path;
+
+        const titleEl = form.querySelector('[name="title"], #subTitle, #title');
+        const notesEl = form.querySelector('[name="details"], [name="description"], [name="notes"], textarea');
+        const nameEl = form.querySelector('[name="name"], [name="author"], #subName');
+
+        const baseDetails = notesEl ? notesEl.value.trim() : "";
+        const mergedDetails = baseDetails ? (baseDetails + "\nرابط الملف: " + fileUrl) : ("رابط الملف: " + fileUrl);
+        if (notesEl) notesEl.value = mergedDetails;
+
+        const { error: dbErr } = await sb.from("submissions").insert([{
+          submission_type: subType ? subType.value : "resource",
+          title: titleEl ? titleEl.value.trim() : file.name,
+          details: mergedDetails,
+          sender_name: nameEl ? nameEl.value.trim() || null : null,
+          file_url: fileUrl
+        }]);
+
+        if (dbErr) {
+          // توافق احتياطي لو كان اسم الجدول contributions
+          await sb.from("contributions").insert([{
+            type: subType ? subType.value : "resource",
+            title: titleEl ? titleEl.value.trim() : file.name,
+            details: mergedDetails,
+            author_name: nameEl ? nameEl.value.trim() || null : null,
+            file_url: fileUrl,
+            status: "pending"
+          }]);
+        }
+
+        if (progressFill) progressFill.style.width = "100%";
+        if (progressText) progressText.textContent = "تم رفع الملف وإرسال المساهمة بنجاح.";
+        form.reset();
+        syncFileGroup();
+      } catch (err) {
+        if (progressFill) progressFill.style.width = "0%";
+        if (progressText) progressText.textContent = "تعذر رفع الملف: " + (err && err.message ? err.message : "خطأ غير متوقع");
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    }, true);
+  }
+})();
