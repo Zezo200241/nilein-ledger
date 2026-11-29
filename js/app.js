@@ -760,75 +760,107 @@
   }
 })();
 
+
 // === PREVIEW_DOWNLOAD_SHARE_FIX ===
 (() => {
-  function findActiveResourceMeta(clickedEl) {
-    const modal = clickedEl?.closest(".modal, .modal-backdrop, .modal-overlay, [role='dialog']") || document;
-    const titleEl = modal.querySelector("h2, h3, .preview-title, .resource-title, [data-preview-title]");
-    const title = (titleEl?.textContent || document.title || "مورد دراسي").trim();
+  function resolveResourceFromModal(clickedEl) {
+    const dialog = clickedEl?.closest("dialog, .modal, .modal-backdrop, .modal-overlay, [role='dialog']") || document;
+    const titleText = (
+      dialog.querySelector("#previewTitle, h2, h3, .preview-title")?.textContent || ""
+    ).trim();
 
-    let url = "";
-    const candidates = [
-      clickedEl?.getAttribute("data-url"),
-      clickedEl?.getAttribute("data-file-url"),
-      clickedEl?.getAttribute("href"),
-      modal.querySelector("[data-file-url]")?.getAttribute("data-file-url"),
-      modal.querySelector("[data-url]")?.getAttribute("data-url"),
-      modal.querySelector("a[href]")?.getAttribute("href"),
-      window.__ACTIVE_RESOURCE__?.file_url,
-      window.__ACTIVE_RESOURCE__?.url,
-      window.currentResource?.file_url,
-      window.currentResource?.url
-    ];
+    const pool = Array.isArray(window.resources) ? window.resources : (typeof resources !== "undefined" && Array.isArray(resources) ? resources : []);
+    let matched = null;
 
-    for (const c of candidates) {
-      if (c && typeof c === "string" && c.trim() && !c.trim().startsWith("#") && !c.trim().startsWith("javascript:")) {
-        url = c.trim();
-        break;
-      }
+    if (titleText && pool.length) {
+      matched = pool.find(item => (item?.title || "").trim() === titleText)
+        || pool.find(item => (item?.title || "").trim() && titleText.includes((item?.title || "").trim()));
     }
 
-    if (!url && Array.isArray(window.RESOURCES || window.materials || window.items)) {
-      const list = window.RESOURCES || window.materials || window.items;
-      const found = list.find(item => {
-        const t = (item?.title || item?.name || "").trim();
-        return t && title.includes(t);
-      });
-      if (found) {
-        url = (found.file_url || found.url || found.download_url || "").trim();
-      }
+    if (!matched && window.__ACTIVE_RESOURCE__) {
+      matched = window.__ACTIVE_RESOURCE__;
     }
 
-    return { title, url };
+    if (matched) {
+      window.__ACTIVE_RESOURCE__ = matched;
+    }
+
+    return { matched, title: matched?.title || titleText || "مورد دراسي" };
+  }
+
+  async function resolveDownloadUrl(matched) {
+    if (!matched) return "";
+    if (matched.external_url && /^https?:\/\//i.test(matched.external_url.trim())) {
+      return matched.external_url.trim();
+    }
+    if (matched.file_url && /^https?:\/\//i.test(matched.file_url.trim())) {
+      return matched.file_url.trim();
+    }
+    if (matched.url && /^https?:\/\//i.test(matched.url.trim())) {
+      return matched.url.trim();
+    }
+
+    const sb = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
+    if (matched.file_path && sb?.storage) {
+      const cleanPath = String(matched.file_path).replace(/^\/+/, "");
+      try {
+        const { data, error } = await sb.storage
+          .from("academic-resources")
+          .createSignedUrl(cleanPath, 120, { download: matched.file_name || true });
+        if (!error && data?.signedUrl) return data.signedUrl;
+      } catch (_) {}
+
+      try {
+        const { data: pub } = sb.storage.from("academic-resources").getPublicUrl(cleanPath);
+        if (pub?.publicUrl) return pub.publicUrl;
+      } catch (_) {}
+    }
+
+    return "";
   }
 
   document.addEventListener("click", async (e) => {
-    const target = e.target.closest("button, a");
-    if (!target) return;
-    const label = (target.textContent || "").trim();
+    const btn = e.target.closest("button, a");
+    if (!btn) return;
+    const label = (btn.textContent || "").trim();
+    const isDownload = label.includes("تنزيل الملف") || btn.id === "previewAction" || btn.matches("[data-action='download'], .download-btn");
+    const isShare = label.includes("مشاركة") || btn.matches("[data-action='share'], .share-btn, #shareResourceBtn");
 
-    if (label.includes("تنزيل الملف") || target.matches("[data-action='download'], .download-btn, #downloadResourceBtn")) {
-      const { title, url } = findActiveResourceMeta(target);
-      if (url) {
-        e.preventDefault();
-        const a = document.createElement("a");
-        a.href = url;
-        a.target = "_blank";
-        a.rel = "noopener noreferrer";
-        a.download = title || "file";
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-      } else {
+    if (!isDownload && !isShare) return;
+
+    const { matched, title } = resolveResourceFromModal(btn);
+
+    if (isDownload) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const url = await resolveDownloadUrl(matched);
+      if (!url) {
         alert("رابط الملف غير متوفر حالياً لهذا المورد.");
+        return;
       }
+
+      if (matched?.id && typeof incrementDownload === "function") {
+        try { await incrementDownload(matched.id); } catch (_) {}
+      }
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.download = matched?.file_name || title;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       return;
     }
 
-    if (label.includes("مشاركة") || target.matches("[data-action='share'], .share-btn, #shareResourceBtn")) {
+    if (isShare) {
       e.preventDefault();
-      const { title, url } = findActiveResourceMeta(target);
-      const shareUrl = url || window.location.href;
+      e.stopImmediatePropagation();
+
+      const resolvedUrl = await resolveDownloadUrl(matched);
+      const shareUrl = resolvedUrl || window.location.href;
       const shareText = `${title} — منصة محاسبة النيلين (الدفعة 33)`;
 
       try {
