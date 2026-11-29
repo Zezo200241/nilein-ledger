@@ -263,6 +263,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
     updateSavedBadge();
     refresh();
+    const emptyDescEl = document.getElementById("emptyDesc");
+    if (emptyDescEl && (!Array.isArray(resources) || resources.length === 0)) {
+      const rErr = typeof res !== "undefined" && res?.error ? res.error.message : "none";
+      emptyDescEl.textContent = `resources=${Array.isArray(resources) ? resources.length : "err"} | subjects=${Array.isArray(subjects) ? subjects.length : "err"} | err=${rErr}`;
+    }
   }
   yearsGrid?.addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
