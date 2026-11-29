@@ -4057,3 +4057,63 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
   document.addEventListener("click", () => setTimeout(fixModalNow, 60));
 })();
+
+// === REMOVE_JUMBLED_MS_BADGE_FINAL ===
+(() => {
+  const hideJumbledBadge = () => {
+    // 1. إخفاء أي عنصر داخل النوافذ المنبثقة/المعاينة نصه المباشر أو الكامل "مس"
+    const roots = document.querySelectorAll(
+      '[role="dialog"], .modal, [class*="modal" i], [id*="modal" i], [id*="preview" i], [class*="preview" i]'
+    );
+    const targets = roots.length ? roots : [document.body];
+
+    roots.forEach((modal) => {
+      modal.querySelectorAll("*").forEach((el) => {
+        if (el.tagName === "SCRIPT" || el.tagName === "STYLE") return;
+        const directText = [...el.childNodes]
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => (n.textContent || "").trim())
+          .join("");
+        const fullText = (el.textContent || "").trim();
+        if (directText === "مس" || fullText === "مس" || fullText === "مسـ") {
+          el.style.setProperty("display", "none", "important");
+          el.style.setProperty("visibility", "hidden", "important");
+          el.style.setProperty("width", "0", "important");
+          el.style.setProperty("height", "0", "important");
+          el.style.setProperty("padding", "0", "important");
+          el.style.setProperty("margin", "0", "important");
+        }
+      });
+    });
+
+    // 2. إخفاء أي شارة دائرية صغيرة في رأس المعاينة تحتوي على حرفين فقط وبجانبها "معاينة المورد الدراسي"
+    document.querySelectorAll("span, div, button, a, small, strong").forEach((el) => {
+      const t = (el.textContent || "").trim();
+      if (t.length <= 3 && (t === "مس" || t.includes("مس"))) {
+        const parentText = (el.parentElement?.textContent || "").trim();
+        if (parentText.includes("معاينة المورد الدراسي") || el.closest('[class*="modal" i], [id*="modal" i], [id*="preview" i]')) {
+          el.style.setProperty("display", "none", "important");
+        }
+      }
+    });
+  };
+
+  const obs = new MutationObserver(() => {
+    hideJumbledBadge();
+  });
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      hideJumbledBadge();
+      obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+    });
+  } else {
+    hideJumbledBadge();
+    obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  }
+  document.addEventListener("click", () => {
+    hideJumbledBadge();
+    setTimeout(hideJumbledBadge, 50);
+    setTimeout(hideJumbledBadge, 250);
+  });
+})();
