@@ -3397,3 +3397,18 @@
     initUnifiedStage1();
   }
 })();
+
+// === STAGE3_HERO_TAB_HOOK ===
+(() => {
+  document.addEventListener("click", (e) => {
+    const a = e.target.closest("a[href='#years'], a[href='#library'], a[href='#contributions'], a[href='#announcementsSection'], a[href='#faqsSection'], a[href='#about']");
+    if (!a) return;
+    const href = a.getAttribute("href");
+    const targetId = href ? href.slice(1) : "";
+    const section = targetId ? document.getElementById(targetId) : null;
+    if (section) {
+      section.removeAttribute("hidden");
+      section.style.display = "";
+    }
+  });
+})();

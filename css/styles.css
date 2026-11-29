@@ -800,3 +800,32 @@ mark.smart-hit {
     transform: none !important;
   }
 }
+
+/* === STAGE3_HERO_COMPACT_POLISH === */
+.hero {
+  min-height: 410px;
+  gap: 40px;
+  padding-top: 64px;
+  padding-bottom: 24px;
+}
+
+.hero-panel {
+  min-height: 290px;
+  padding: 20px;
+  border-radius: 24px;
+}
+
+@media (max-width: 820px) {
+  .hero {
+    min-height: auto;
+    gap: 20px;
+    padding-top: 48px;
+    padding-bottom: 12px;
+  }
+
+  .hero-panel {
+    min-height: 210px;
+    padding: 16px;
+    border-radius: 20px;
+  }
+}
