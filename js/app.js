@@ -1272,3 +1272,87 @@
     runStage2FinalPolish();
   }
 })();
+
+// === STAGE3_ANNOUNCEMENTS_FAQS_SYNC ===
+(() => {
+  const safeEsc = (v) =>
+    typeof esc === "function"
+      ? esc(v)
+      : String(v ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+
+  async function syncStage3AnnouncementsAndFaqs() {
+    const sb = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
+    if (!sb || typeof sb.from !== "function") return;
+
+    const annGrid = document.getElementById("announcementsGrid") || document.getElementById("announcementsList");
+    const annSec = document.getElementById("announcementsSection");
+    const annChip = document.getElementById("announcementsChip");
+
+    if (annGrid) {
+      try {
+        const { data: anns, error } = await sb
+          .from("announcements")
+          .select("*")
+          .order("created_at", { ascending: false })
+          .limit(6);
+
+        if (!error && Array.isArray(anns) && anns.length > 0) {
+          if (annSec) annSec.hidden = false;
+          if (annChip) annChip.textContent = `${anns.length} إعلانات نشطة`;
+          annGrid.innerHTML = anns
+            .map(
+              (a) => `
+            <article class="announcement-card">
+              <h3>${safeEsc(a.title || "إعلان للدفعة")}</h3>
+              <p>${safeEsc(a.body || a.content || "")}</p>
+            </article>
+          `
+            )
+            .join("");
+        }
+      } catch (_) {}
+    }
+
+    const faqList = document.getElementById("faqList");
+    const faqSec = document.getElementById("faqsSection") || document.getElementById("faqSection");
+    const faqChip = document.getElementById("faqsCountChip");
+
+    if (faqList) {
+      try {
+        const { data: faqs, error } = await sb
+          .from("faqs")
+          .select("*")
+          .order("created_at", { ascending: true })
+          .limit(20);
+
+        if (!error && Array.isArray(faqs) && faqs.length > 0) {
+          if (faqSec) faqSec.hidden = false;
+          if (faqChip) faqChip.textContent = `${faqs.length} أسئلة`;
+          faqList.innerHTML = faqs
+            .map(
+              (f) => `
+            <details class="faq-item">
+              <summary>${safeEsc(f.question || "")}</summary>
+              <p>${safeEsc(f.answer || "")}</p>
+            </details>
+          `
+            )
+            .join("");
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      setTimeout(syncStage3AnnouncementsAndFaqs, 150);
+    }, { once: true });
+  } else {
+    setTimeout(syncStage3AnnouncementsAndFaqs, 150);
+  }
+})();
