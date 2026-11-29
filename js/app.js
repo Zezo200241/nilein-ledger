@@ -2762,3 +2762,237 @@
     document.addEventListener("click", handleSmartShare, true);
   }
 })();
+
+// === STAGE5_2_CONTRIBUTOR_LEADERBOARD ===
+(() => {
+  const POINTS_PER_FILE = 10;
+  const POINTS_PER_DOWNLOAD = 1;
+  const DEFAULT_NAME = "طالب من الدفعة 33";
+
+  function looksLikeUuidOrId(val) {
+    const s = String(val || "").trim();
+    if (!s) return true;
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return true;
+    return false;
+  }
+
+  function extractContributorName(item) {
+    if (!item || typeof item !== "object") return DEFAULT_NAME;
+    const candidates = [
+      item.author_name,
+      item.submitter_name,
+      item.contributor_name,
+      item.uploader_name,
+      item.student_name,
+      item.author,
+      item.submitter,
+      item.contributor,
+      item.uploaded_by
+    ];
+    for (const raw of candidates) {
+      const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
+      if (cleaned && !looksLikeUuidOrId(cleaned)) {
+        return cleaned;
+      }
+    }
+    return DEFAULT_NAME;
+  }
+
+  function getResourceList() {
+    if (Array.isArray(window.resources) && window.resources.length) return window.resources;
+    if (window.nileinData && Array.isArray(window.nileinData.resources)) return window.nileinData.resources;
+    try {
+      if (typeof resources !== "undefined" && Array.isArray(resources)) return resources;
+    } catch (_) {}
+    return [];
+  }
+
+  function getDownloadsMap() {
+    if (window.nileinData && window.nileinData.downloadCounts && typeof window.nileinData.downloadCounts === "object") {
+      return window.nileinData.downloadCounts;
+    }
+    try {
+      if (typeof downloadCounts !== "undefined" && downloadCounts && typeof downloadCounts === "object") {
+        return downloadCounts;
+      }
+    } catch (_) {}
+    return {};
+  }
+
+  function computeLeaderboard() {
+    const list = getResourceList();
+    const dlMap = getDownloadsMap();
+    const map = new Map();
+
+    list.forEach((item) => {
+      const name = extractContributorName(item);
+      const id = item?.id != null ? String(item.id) : "";
+      const dl = id && dlMap[id] != null ? Number(dlMap[id]) || 0 : Number(item?.download_count || item?.downloads || 0) || 0;
+
+      if (!map.has(name)) {
+        map.set(name, { name, filesCount: 0, downloadsCount: 0, points: 0 });
+      }
+      const entry = map.get(name);
+      entry.filesCount += 1;
+      entry.downloadsCount += dl;
+      entry.points = entry.filesCount * POINTS_PER_FILE + entry.downloadsCount * POINTS_PER_DOWNLOAD;
+    });
+
+    return [...map.values()].sort(
+      (a, b) =>
+        (b.points - a.points) ||
+        (b.downloadsCount - a.downloadsCount) ||
+        (b.filesCount - a.filesCount) ||
+        a.name.localeCompare(b.name, "ar")
+    );
+  }
+
+  function medalFor(idx) {
+    if (idx === 0) return "🥇";
+    if (idx === 1) return "🥈";
+    if (idx === 2) return "🥉";
+    return `#${idx + 1}`;
+  }
+
+  function ensureLeaderboardSection() {
+    const grid = document.getElementById("resourceGrid");
+    if (!grid) return null;
+
+    let section = document.getElementById("stage52LeaderboardSection");
+    if (!section) {
+      section = document.createElement("section");
+      section.id = "stage52LeaderboardSection";
+      section.setAttribute("aria-label", "لوحة صدارة المساهمين");
+      section.style.cssText = [
+        "margin:22px 0 12px",
+        "padding:14px",
+        "border:1px solid var(--line, #e2e8f0)",
+        "border-radius:16px",
+        "background:var(--surface, #fff)",
+        "font-family:inherit"
+      ].join(";");
+
+      const anchorParent = grid.parentElement;
+      if (anchorParent) {
+        anchorParent.insertBefore(section, grid.nextSibling);
+      }
+    }
+    return section;
+  }
+
+  function renderLeaderboard() {
+    const section = ensureLeaderboardSection();
+    if (!section) return;
+
+    const rows = computeLeaderboard();
+    const topRows = rows.slice(0, 8);
+
+    const headerHtml = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--ink, #0f172a);font-family:inherit;">
+            لوحة صدارة المساهمين — الدفعة 33
+          </h3>
+          <div style="font-size:11.5px;color:var(--muted, #64748b);margin-top:2px;font-family:inherit;">
+            النقاط = (عدد الملفات × ${POINTS_PER_FILE}) + إجمالي التحميلات
+          </div>
+        </div>
+        <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg, #f1f5f9);color:var(--ink, #0f172a);font-family:inherit;">
+          ${rows.length} مساهم
+        </span>
+      </div>
+    `;
+
+    if (!topRows.length) {
+      section.innerHTML = headerHtml + `
+        <div style="padding:14px;text-align:center;font-size:12.5px;color:var(--muted, #64748b);border:1px dashed var(--line, #e2e8f0);border-radius:12px;font-family:inherit;">
+          لا توجد مساهمات منشورة بعد لإظهار لوحة الصدارة.
+        </div>
+      `;
+      return;
+    }
+
+    const itemsHtml = topRows
+      .map((r, idx) => `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--line, #e2e8f0);background:${idx === 0 ? "rgba(16,185,129,0.06)" : "var(--bg, #f8fafc)"};">
+          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
+            <span style="min-width:26px;text-align:center;font-weight:800;font-size:13px;color:var(--ink, #0f172a);font-family:inherit;">${medalFor(idx)}</span>
+            <div style="min-width:0;">
+              <div style="font-size:13px;font-weight:700;color:var(--ink, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;">${r.name}</div>
+              <div style="font-size:11px;color:var(--muted, #64748b);font-family:inherit;">
+                ${r.filesCount} ملف • ${r.downloadsCount} تحميل
+              </div>
+            </div>
+          </div>
+          <div style="text-align:left;flex:0 0 auto;">
+            <span style="display:inline-block;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:800;background:var(--surface, #fff);border:1px solid var(--line, #cbd5e1);color:var(--ink, #0f172a);font-family:inherit;">
+              ${r.points} نقطة
+            </span>
+          </div>
+        </div>
+      `)
+      .join("");
+
+    section.innerHTML = headerHtml + `<div style="display:flex;flex-direction:column;gap:8px;">${itemsHtml}</div>`;
+  }
+
+  function injectNameConsistencyNotice() {
+    const inputs = document.querySelectorAll(
+      'input[name="submitter_name"], input[name="author"], input[name="name"], #contribName, #subName'
+    );
+    inputs.forEach((inp) => {
+      const container = inp.closest(".field, .form-group, .input-group, label") || inp.parentElement;
+      if (!container) return;
+      if (container.querySelector(".stage52-name-hint")) return;
+
+      const hint = document.createElement("div");
+      hint.className = "stage52-name-hint";
+      hint.style.cssText = [
+        "margin-top:5px",
+        "font-size:11.5px",
+        "line-height:1.45",
+        "color:var(--muted, #64748b)",
+        "font-family:inherit"
+      ].join(";");
+      hint.textContent = "تنبيه: يُستخدم اسمك في إحصاءات لوحة الصدارة؛ ثبّت نفس الاسم في كل رفع حتى لا تتوزع أو تضيع نقاطك.";
+      container.appendChild(hint);
+    });
+  }
+
+  function bindLeaderboard() {
+    renderLeaderboard();
+    injectNameConsistencyNotice();
+
+    const grid = document.getElementById("resourceGrid");
+    if (grid && grid.dataset.lbObsBound !== "true") {
+      grid.dataset.lbObsBound = "true";
+      const obs = new MutationObserver(() => {
+        clearTimeout(window.__stage52LbTimer);
+        window.__stage52LbTimer = setTimeout(() => {
+          renderLeaderboard();
+          injectNameConsistencyNotice();
+        }, 120);
+      });
+      obs.observe(grid, { childList: true });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-open-preview], .file-open, #previewAction, [data-download], .download-btn, button, a")) {
+        setTimeout(() => {
+          renderLeaderboard();
+          injectNameConsistencyNotice();
+        }, 250);
+      }
+    }, true);
+
+    document.addEventListener("focusin", () => {
+      injectNameConsistencyNotice();
+    }, true);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindLeaderboard, { once: true });
+  } else {
+    bindLeaderboard();
+  }
+})();
