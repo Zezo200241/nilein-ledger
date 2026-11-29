@@ -984,3 +984,27 @@
     });
   }
 })();
+
+// === STAGE1_CLEANUP_BOOTSTRAP ===
+(() => {
+  function runStage1Bootstrap() {
+    if (window.__STAGE1_BOOTSTRAP_DONE__) return;
+    window.__STAGE1_BOOTSTRAP_DONE__ = true;
+
+    const searchEl = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("searchClear");
+    if (searchEl && clearBtn) {
+      clearBtn.hidden = !String(searchEl.value || "").trim();
+    }
+
+    if (typeof renderPreviewMeta === "function" && window.__CURRENT_PREVIEW_ITEM__) {
+      renderPreviewMeta(window.__CURRENT_PREVIEW_ITEM__);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runStage1Bootstrap, { once: true });
+  } else {
+    runStage1Bootstrap();
+  }
+})();
