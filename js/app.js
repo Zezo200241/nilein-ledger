@@ -1535,6 +1535,7 @@
   }
 })();
 
+
 // === STAGE4_1_SMART_SEARCH_ENGINE ===
 (() => {
   const RECENT_KEY = "nilein_ledger_recent_searches_v1";
@@ -1542,7 +1543,7 @@
   function normalizeArabicSmart(str) {
     return String(str || "")
       .toLowerCase()
-      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "") // remove diacritics
+      .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
       .replace(/[أإآ]/g, "ا")
       .replace(/ى/g, "ي")
       .replace(/ة/g, "ه")
@@ -1575,7 +1576,11 @@
     const words = textNorm.split(/[^a-z0-9\u0600-\u06FF]+/).filter(Boolean);
     const tol = tokenNorm.length >= 5 ? 2 : tokenNorm.length >= 3 ? 1 : 0;
     if (tol === 0) return false;
-    return words.some((w) => w.startsWith(tokenNorm.slice(0, Math.max(2, tokenNorm.length - 1))) || editDistanceLimited(tokenNorm, w, tol) <= tol);
+    return words.some(
+      (w) =>
+        w.startsWith(tokenNorm.slice(0, Math.max(2, tokenNorm.length - 1))) ||
+        editDistanceLimited(tokenNorm, w, tol) <= tol
+    );
   }
 
   function queryMatchesTextSmart(rawQuery, rawText) {
@@ -1591,11 +1596,15 @@
   function highlightTextNode(el, query) {
     if (!el || el.querySelector("input,button,select,textarea")) return;
     const rawQ = String(query || "").trim();
+    if (!rawQ) return;
+
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
         const p = node.parentElement;
-        if (!p || p.closest("mark.smart-hit,script,style,kbd,button,input")) return NodeFilter.FILTER_REJECT;
+        if (!p || p.closest("mark.smart-hit,script,style,kbd,button,input")) {
+          return NodeFilter.FILTER_REJECT;
+        }
         return NodeFilter.FILTER_ACCEPT;
       }
     });
@@ -1610,16 +1619,18 @@
     textNodes.forEach((node) => {
       const orig = node.nodeValue;
       const normOrig = normalizeArabicSmart(orig);
-      const matched = tokens.some((tok) => normOrig.includes(tok));
-      if (!matched) return;
+      if (!tokens.some((tok) => normOrig.includes(tok))) return;
 
       const patternParts = tokens.map((t) =>
-        t.split("").map((ch) => {
-          if (ch === "ا") return "[اأإآ]";
-          if (ch === "ي") return "[ييى]";
-          if (ch === "ه") return "[هة]";
-          return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-        }).join("[\\u064B-\\u065F\\u0670]*")
+        t
+          .split("")
+          .map((ch) => {
+            if (ch === "ا") return "[اأإآ]";
+            if (ch === "ي") return "[ييى]";
+            if (ch === "ه") return "[هة]";
+            return ch.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          })
+          .join("[\\u064B-\\u065F\\u0670]*")
       );
       const rx = new RegExp(`(${patternParts.join("|")})`, "gi");
       if (!rx.test(orig)) return;
@@ -1657,21 +1668,72 @@
   function getRecentSearches() {
     try {
       const arr = JSON.parse(localStorage.getItem(RECENT_KEY) || "[]");
-      return Array.isArray(arr) ? arr.slice(0, 6) : [];
+      if (!Array.isArray(arr)) return [];
+      const cleaned = arr
+        .map((x) => String(x || "").trim())
+        .filter((x) => x.length >= 2);
+      // Drop obvious partial prefixes of a longer saved term (e.g. "مح", "محا", "محاس" when "محاسبة" exists)
+      const filtered = cleaned.filter(
+        (item, idx, list) =>
+          !list.some((other, oIdx) => oIdx !== idx && other.length > item.length && normalizeArabicSmart(other).startsWith(normalizeArabicSmart(item)))
+      );
+      return filtered.slice(0, 6);
     } catch (_) {
       return [];
     }
   }
 
-  function saveRecentSearch(term) {
+  function saveSubmittedSearch(term) {
     const clean = String(term || "").trim();
     if (clean.length < 2) return;
     try {
-      const existing = getRecentSearches().filter((x) => x !== clean);
+      const normClean = normalizeArabicSmart(clean);
+      const existing = getRecentSearches().filter((x) => {
+        const nx = normalizeArabicSmart(x);
+        if (nx === normClean) return false;
+        if (normClean.length > nx.length && normClean.startsWith(nx)) return false;
+        return true;
+      });
       const next = [clean, ...existing].slice(0, 6);
       localStorage.setItem(RECENT_KEY, JSON.stringify(next));
       renderRecentSearchesUI();
     } catch (_) {}
+  }
+
+  function clearRecentSearches() {
+    try {
+      localStorage.removeItem(RECENT_KEY);
+    } catch (_) {}
+    renderRecentSearchesUI();
+  }
+
+  function syncVisibleResourceCounter(visibleCount, queryRaw) {
+    const candidates = Array.from(
+      document.querySelectorAll("#resultsCount, #libraryCount, .results-count, .library-status, [data-results-count]")
+    );
+    const label = `${visibleCount} ${visibleCount === 1 ? "مورد" : "موارد"}`;
+
+    if (candidates.length) {
+      candidates.forEach((el) => {
+        const txt = String(el.textContent || "");
+        if (/\d+\s*(مورد|موارد|نتيجة|نتائج)/.test(txt)) {
+          el.textContent = txt.replace(/\d+\s*(مورد|موارد|نتيجة|نتائج)/, label);
+        }
+      });
+    }
+
+    // Fallback: update any status line in library header/section containing "مورد" or "موارد"
+    const libSection = document.getElementById("resourceGrid")?.closest("section") || document.body;
+    const walker = document.createTreeWalker(libSection, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (!parent || parent.closest("#resourceGrid, script, style, button, input")) continue;
+      const val = node.nodeValue || "";
+      if (/\d+\s*(مورد|موارد)/.test(val)) {
+        node.nodeValue = val.replace(/\d+\s*(مورد|موارد)/, label);
+      }
+    }
   }
 
   function applySmartFilterNow() {
@@ -1681,10 +1743,17 @@
     const q = input.value || "";
     clearHighlights(grid);
 
-    const cards = Array.from(grid.children).filter((el) => el.nodeType === 1);
+    const resourceCards = Array.from(
+      grid.querySelectorAll(".resource-card, .file-card, .material-card, article, [data-resource-id]")
+    );
+
+    const targets = resourceCards.length
+      ? resourceCards
+      : Array.from(grid.children).filter((el) => el.nodeType === 1);
+
     let visibleCount = 0;
 
-    cards.forEach((card) => {
+    targets.forEach((card) => {
       if (!q.trim()) {
         card.style.display = "";
         visibleCount += 1;
@@ -1698,10 +1767,26 @@
       }
     });
 
+    // Hide subject group wrappers if all nested resource cards inside them are hidden
+    const groupWrappers = Array.from(grid.children).filter(
+      (el) => el.nodeType === 1 && !targets.includes(el)
+    );
+    groupWrappers.forEach((grp) => {
+      const innerCards = Array.from(
+        grp.querySelectorAll(".resource-card, .file-card, .material-card, article, [data-resource-id]")
+      );
+      if (innerCards.length > 0) {
+        const anyShown = innerCards.some((c) => c.style.display !== "none");
+        grp.style.display = anyShown ? "" : "none";
+      }
+    });
+
     const emptyEl = document.getElementById("emptyState");
     if (emptyEl) {
       emptyEl.hidden = visibleCount > 0;
     }
+
+    syncVisibleResourceCounter(visibleCount, q);
   }
 
   function renderRecentSearchesUI() {
@@ -1720,27 +1805,39 @@
 
     const items = getRecentSearches();
     if (!items.length) {
-      bar.innerHTML = `<span class="muted" style="font-size:12px;">بحث ذكي يدعم الهمزات والتشكيل والأخطاء البسيطة · اختصار Ctrl+K</span>`;
+      bar.innerHTML = `<span class="muted" style="font-size:12px;">بحث ذكي يدعم الهمزات والتشكيل والأخطاء البسيطة · يُحفظ عند الضغط على البحث</span>`;
       return;
     }
 
     bar.innerHTML = `
-      <div class="recent-searches-row" aria-label="آخر عمليات البحث">
+      <div class="recent-searches-row" aria-label="آخر البحث">
         <span class="muted" style="font-size:12px;">آخر البحث:</span>
-        ${items.map((t) => `<button type="button" class="recent-search-chip" data-recent-q="${t.replace(/"/g, "&quot;")}">${t.replace(/</g, "&lt;")}</button>`).join("")}
+        ${items
+          .map(
+            (t) =>
+              `<button type="button" class="recent-search-chip" data-recent-q="${t.replace(/"/g, "&quot;")}">${t.replace(/</g, "&lt;")}</button>`
+          )
+          .join("")}
+        <button type="button" class="recent-search-chip" id="clearRecentSearchesBtn" title="مسح سجل البحث">مسح ×</button>
       </div>
     `;
 
-    bar.querySelectorAll(".recent-search-chip").forEach((btn) => {
+    bar.querySelectorAll("[data-recent-q]").forEach((btn) => {
       btn.addEventListener("click", () => {
-        input.value = btn.dataset.recentQ || "";
+        const chosen = btn.dataset.recentQ || "";
+        input.value = chosen;
         const clearBtn = document.getElementById("searchClear");
         if (clearBtn) clearBtn.hidden = !input.value.trim();
-        input.dispatchEvent(new Event("input", { bubbles: true }));
         applySmartFilterNow();
+        saveSubmittedSearch(chosen);
         input.focus();
       });
     });
+
+    const clearRecentBtn = document.getElementById("clearRecentSearchesBtn");
+    if (clearRecentBtn) {
+      clearRecentBtn.addEventListener("click", clearRecentSearches);
+    }
   }
 
   function setupShortcutsAndMobileTrigger() {
@@ -1775,23 +1872,47 @@
     if (input.dataset.stage41SmartBound !== "true") {
       input.dataset.stage41SmartBound = "true";
       const clearBtn = document.getElementById("searchClear");
-      let saveTimer = null;
 
-      const onSmartInput = () => {
+      // Live filtering only (NO saving of partial typing progress)
+      input.addEventListener("input", () => {
         if (clearBtn) clearBtn.hidden = !String(input.value || "").trim();
         applySmartFilterNow();
-        clearTimeout(saveTimer);
-        const val = input.value.trim();
-        if (val.length >= 2) {
-          saveTimer = setTimeout(() => saveRecentSearch(val), 700);
-        }
-      };
+      });
 
-      input.addEventListener("input", onSmartInput);
+      // Save ONLY when user submits search (Enter / keyboard search button / search event / blur with non-empty value)
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          applySmartFilterNow();
+          if (input.value.trim().length >= 2) {
+            saveSubmittedSearch(input.value.trim());
+          }
+        }
+      });
+
+      input.addEventListener("search", () => {
+        applySmartFilterNow();
+        if (input.value.trim().length >= 2) {
+          saveSubmittedSearch(input.value.trim());
+        }
+      });
+
       input.addEventListener("change", () => {
         applySmartFilterNow();
-        if (input.value.trim().length >= 2) saveRecentSearch(input.value.trim());
+        if (input.value.trim().length >= 2) {
+          saveSubmittedSearch(input.value.trim());
+        }
       });
+
+      const form = input.closest("form");
+      if (form) {
+        form.addEventListener("submit", (e) => {
+          e.preventDefault();
+          applySmartFilterNow();
+          if (input.value.trim().length >= 2) {
+            saveSubmittedSearch(input.value.trim());
+          }
+        });
+      }
 
       if (clearBtn) {
         clearBtn.addEventListener("click", () => {
@@ -1806,11 +1927,9 @@
       if (grid && grid.dataset.stage41Obs !== "true") {
         grid.dataset.stage41Obs = "true";
         const obs = new MutationObserver(() => {
-          if ((input.value || "").trim()) {
-            applySmartFilterNow();
-          }
+          applySmartFilterNow();
         });
-        obs.observe(grid, { childList: true });
+        obs.observe(grid, { childList: true, subtree: true });
       }
     }
   }
@@ -1822,8 +1941,8 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(initStage41SmartSearch, 200), { once: true });
+    document.addEventListener("DOMContentLoaded", () => setTimeout(initStage41SmartSearch, 250), { once: true });
   } else {
-    setTimeout(initStage41SmartSearch, 200);
+    setTimeout(initStage41SmartSearch, 250);
   }
 })();
