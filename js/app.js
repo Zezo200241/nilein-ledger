@@ -606,6 +606,13 @@
         console.error("Contribution error:", err);
         setProgress(0, "تعذر إرسال المساهمة: " + (err?.message || "خطأ غير متوقع"));
       } finally {
+      window.nileinData = {
+        get semesters() { return semesters; },
+        get subjects() { return subjects; },
+        get resources() { return resources; },
+        get downloadCounts() { return downloadCounts; },
+        get activeItem() { return currentPreviewItem; }
+      };
         if (submitBtn) submitBtn.disabled = false;
       }
     }, true);
@@ -795,6 +802,56 @@
       alert("تم نسخ رابط المورد إلى الحافظة.");
     } catch (_) {
       prompt("انسخ رابط المورد:", shareUrl);
+    }
+  });
+})();
+
+// === STAGE1_UNIFIED_DATA_LAYER ===
+(() => {
+  window.resolveResourceUrl = async function(item, opts = {}) {
+    if (!item || typeof item !== "object") return "";
+    const rawExt = String(item.external_url || "").trim();
+    if (rawExt && !item.file_path) {
+      return /^https?:\/\//i.test(rawExt) ? rawExt : "https://" + rawExt.replace(/^\/+/, "");
+    }
+
+    const rawDirect = String(item.file_url || item.url || "").trim();
+    if (rawDirect && /^https?:\/\//i.test(rawDirect)) {
+      return rawDirect;
+    }
+
+    const cleanPath = String(item.file_path || "").replace(/^\/+/, "");
+    if (!cleanPath) return "";
+
+    const client = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
+    if (!client?.storage) return "";
+
+    const expiresIn = Number(opts.expiresIn) || 120;
+    const downloadOpt = opts.asDownload !== false ? (item.file_name || true) : false;
+
+    try {
+      const { data, error } = await client.storage
+        .from("academic-resources")
+        .createSignedUrl(cleanPath, expiresIn, downloadOpt ? { download: downloadOpt } : undefined);
+      if (!error && data?.signedUrl) return data.signedUrl;
+    } catch (_) {}
+
+    try {
+      const { data: pub } = client.storage.from("academic-resources").getPublicUrl(cleanPath);
+      if (pub?.publicUrl) return pub.publicUrl;
+    } catch (_) {}
+
+    return "";
+  };
+
+  window.nileinData = Object.assign(window.nileinData || {}, {
+    findResourceByTitle(titleText) {
+      const q = String(titleText || "").trim();
+      const list = Array.isArray(this.resources) ? this.resources : (typeof resources !== "undefined" ? resources : []);
+      if (!q || !Array.isArray(list)) return null;
+      return list.find(x => String(x?.title || "").trim() === q)
+        || list.find(x => String(x?.title || "").trim() && q.includes(String(x.title).trim()))
+        || null;
     }
   });
 })();
