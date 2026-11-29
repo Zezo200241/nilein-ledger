@@ -3219,3 +3219,182 @@
   }
   window.addEventListener("load", applyTaskMode, { once: true });
 })();
+
+// === STAGE6_1_MOBILE_NAVIGATION ===
+(() => {
+  let ticking = false;
+
+  function getActiveFilterLabel() {
+    const activeChip = document.querySelector("#filterRow .filter-chip.active, .filter-chip.is-active, .filter-chip[aria-pressed='true']");
+    if (!activeChip) return "";
+    const txt = String(activeChip.textContent || "").replace(/\s+/g, " ").trim();
+    if (!txt || txt === "الكل") return "";
+    return `التصفية: ${txt}`;
+  }
+
+  function ensureQuickBar() {
+    const filterRow = document.getElementById("filterRow");
+    if (!filterRow) return null;
+
+    let bar = document.getElementById("stage61QuickBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "stage61QuickBar";
+      bar.style.cssText = [
+        "display:none",
+        "align-items:center",
+        "justify-content:space-between",
+        "gap:8px",
+        "margin:8px 0 4px",
+        "padding:7px 11px",
+        "border-radius:12px",
+        "border:1px solid var(--line, #e2e8f0)",
+        "background:var(--bg, #f8fafc)",
+        "font-size:12px",
+        "font-family:inherit"
+      ].join(";");
+
+      const statusSpan = document.createElement("span");
+      statusSpan.id = "stage61QuickStatus";
+      statusSpan.style.cssText = "font-weight:700;color:var(--ink, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;";
+
+      const actionsWrap = document.createElement("div");
+      actionsWrap.style.cssText = "display:flex;align-items:center;gap:6px;flex:0 0 auto;";
+
+      const resetBtn = document.createElement("button");
+      resetBtn.type = "button";
+      resetBtn.id = "stage61ResetFilterBtn";
+      resetBtn.textContent = "عرض الكل";
+      resetBtn.style.cssText = [
+        "padding:4px 9px",
+        "border-radius:8px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--surface, #fff)",
+        "color:var(--ink, #0f172a)",
+        "font-size:11.5px",
+        "font-weight:700",
+        "font-family:inherit",
+        "cursor:pointer"
+      ].join(";");
+
+      resetBtn.addEventListener("click", () => {
+        const allChip = document.querySelector('#filterRow .filter-chip[data-filter="الكل"]') || document.querySelector("#filterRow .filter-chip");
+        if (allChip) allChip.click();
+        setTimeout(syncQuickBar, 40);
+      });
+
+      const yearsBtn = document.createElement("a");
+      yearsBtn.href = "#years";
+      yearsBtn.textContent = "السنوات ↑";
+      yearsBtn.style.cssText = [
+        "padding:4px 9px",
+        "border-radius:8px",
+        "border:1px solid transparent",
+        "background:rgba(16,185,129,0.12)",
+        "color:#065f46",
+        "font-size:11.5px",
+        "font-weight:700",
+        "text-decoration:none",
+        "font-family:inherit"
+      ].join(";");
+
+      actionsWrap.appendChild(resetBtn);
+      actionsWrap.appendChild(yearsBtn);
+      bar.appendChild(statusSpan);
+      bar.appendChild(actionsWrap);
+
+      filterRow.parentElement?.insertBefore(bar, filterRow.nextSibling);
+    }
+    return bar;
+  }
+
+  function syncQuickBar() {
+    const bar = ensureQuickBar();
+    if (!bar) return;
+    const statusSpan = bar.querySelector("#stage61QuickStatus");
+    const activeFilter = getActiveFilterLabel();
+
+    if (activeFilter) {
+      if (statusSpan) statusSpan.textContent = activeFilter;
+      bar.style.display = "flex";
+    } else {
+      bar.style.display = "none";
+    }
+  }
+
+  function ensureBackFab() {
+    let fab = document.getElementById("stage61MobileFab");
+    if (fab) return fab;
+
+    fab = document.createElement("button");
+    fab.type = "button";
+    fab.id = "stage61MobileFab";
+    fab.setAttribute("aria-label", "العودة إلى السنوات الدراسية");
+    fab.innerHTML = "↑ السنوات";
+    fab.style.cssText = [
+      "position:fixed",
+      "left:14px",
+      "bottom:16px",
+      "z-index:55",
+      "display:none",
+      "align-items:center",
+      "gap:5px",
+      "padding:9px 13px",
+      "border-radius:999px",
+      "border:1px solid var(--line, #cbd5e1)",
+      "background:var(--surface, #fff)",
+      "color:var(--ink, #0f172a)",
+      "box-shadow:0 8px 22px rgba(15,23,42,0.14)",
+      "font-size:12px",
+      "font-weight:800",
+      "font-family:inherit",
+      "cursor:pointer",
+      "transition:opacity 0.2s ease,transform 0.2s ease"
+    ].join(";");
+
+    fab.addEventListener("click", () => {
+      const target = document.getElementById("years") || document.getElementById("top") || document.body;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+
+    document.body.appendChild(fab);
+    return fab;
+  }
+
+  function updateFabVisibility() {
+    const fab = ensureBackFab();
+    if (!fab) return;
+    const isMobile = window.innerWidth <= 820;
+    const scrolledDown = window.scrollY > 420;
+    fab.style.display = (isMobile && scrolledDown) ? "inline-flex" : "none";
+  }
+
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      updateFabVisibility();
+      ticking = false;
+    });
+  }
+
+  function initStage61() {
+    syncQuickBar();
+    updateFabVisibility();
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("#filterRow .filter-chip")) {
+        setTimeout(syncQuickBar, 40);
+      }
+    }, true);
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", updateFabVisibility, { passive: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStage61, { once: true });
+  } else {
+    initStage61();
+  }
+})();
