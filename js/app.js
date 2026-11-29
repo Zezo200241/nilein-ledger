@@ -1060,3 +1060,83 @@
     wireEnhancedSearch();
   }
 })();
+
+// === STAGE2_PREVIEW_CARDS_UPGRADE ===
+(() => {
+  function resolveSubjectName(item) {
+    if (!item || !item.subject_id) return "";
+    const list = window.nileinData?.subjects || (typeof subjects !== "undefined" ? subjects : []);
+    const found = Array.isArray(list) ? list.find((s) => s.id === item.subject_id) : null;
+    return found?.name ? String(found.name).trim() : "";
+  }
+
+  function syncPreviewAcademicContext(item) {
+    if (!item) return;
+    const escFn = typeof esc === "function" ? esc : (v) => String(v ?? "");
+    const subEl = document.getElementById("previewSubtitle");
+    const subjName = resolveSubjectName(item);
+    const baseParts = [item.display_type, item.format, subjName].filter(Boolean);
+    if (subEl && baseParts.length) {
+      subEl.textContent = baseParts.join(" · ");
+    }
+
+    const dlg = document.getElementById("previewDialog");
+    if (!dlg) return;
+    let descBox = dlg.querySelector("[data-stage2-preview-desc]");
+    const descText = String(item.description || item.notes || "").trim();
+
+    if (!descText) {
+      if (descBox) descBox.remove();
+      return;
+    }
+
+    if (!descBox) {
+      descBox = document.createElement("p");
+      descBox.dataset.stage2PreviewDesc = "true";
+      descBox.style.cssText = "margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(128,128,128,0.12);font-size:0.92rem;line-height:1.55;";
+      const detEl = document.getElementById("previewDetails");
+      if (detEl && detEl.parentNode) {
+        detEl.insertAdjacentElement("afterend", descBox);
+      } else {
+        dlg.appendChild(descBox);
+      }
+    }
+    descBox.textContent = escFn(descText);
+  }
+
+  function enhancePreviewButtonFeedback() {
+    const act = document.getElementById("previewAction");
+    if (!act || act.dataset.stage2BtnBound === "true") return;
+    act.dataset.stage2BtnBound = "true";
+
+    act.addEventListener("click", () => {
+      if (act.disabled) return;
+      const origText = act.textContent;
+      act.textContent = "جاري التجهيز...";
+      setTimeout(() => {
+        if (act.textContent === "جاري التجهيز...") {
+          act.textContent = origText;
+        }
+      }, 1400);
+    }, true);
+  }
+
+  function hookPreviewDialog() {
+    const dlg = document.getElementById("previewDialog");
+    if (!dlg || dlg.dataset.stage2DlgBound === "true") return;
+    dlg.dataset.stage2DlgBound = "true";
+
+    const observer = new MutationObserver(() => {
+      if (dlg.open && window.__CURRENT_PREVIEW_ITEM__) {
+        syncPreviewAcademicContext(window.__CURRENT_PREVIEW_ITEM__);
+      }
+    });
+    observer.observe(dlg, { attributes: true, attributeFilter: ["open"] });
+  }
+
+  enhancePreviewButtonFeedback();
+  hookPreviewDialog();
+  if (window.__CURRENT_PREVIEW_ITEM__) {
+    syncPreviewAcademicContext(window.__CURRENT_PREVIEW_ITEM__);
+  }
+})();
