@@ -1140,3 +1140,84 @@
     syncPreviewAcademicContext(window.__CURRENT_PREVIEW_ITEM__);
   }
 })();
+
+// === STAGE2_SAVED_AND_CONTRIBUTIONS_UX ===
+(() => {
+  function notifyUser(msg) {
+    if (typeof toast === "function") {
+      toast(msg);
+    }
+  }
+
+  function activateSavedFilter() {
+    const chips = Array.from(document.querySelectorAll(".filter-chip"));
+    const savedChip = chips.find((el) => String(el.textContent || "").includes("محفوظاتي"));
+    if (savedChip) {
+      savedChip.click();
+    } else if (typeof activeFilter !== "undefined") {
+      activeFilter = "محفوظاتي";
+      if (typeof refresh === "function") refresh();
+    }
+    const grid = document.getElementById("resourceGrid") || document.getElementById("emptyState");
+    if (grid) {
+      grid.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    const savedList = window.nileinData?.savedIds;
+    const count = savedList && typeof savedList.size === "number" ? savedList.size : Number(document.getElementById("savedCountBadge")?.textContent || 0);
+    notifyUser(count > 0 ? `عرض ${count} من الموارد المحفوظة` : "لا توجد موارد محفوظة بعد — اضغط ☆ على أي مورد");
+  }
+
+  function bindSavedQuickAccess() {
+    const badge = document.getElementById("savedCountBadge");
+    const target = badge?.closest("button, a, [role='button'], .saved-pill, .saved-btn") || badge?.parentElement || badge;
+    if (!target || target.dataset.stage2SavedBound === "true") return;
+    target.dataset.stage2SavedBound = "true";
+    target.style.cursor = "pointer";
+    target.addEventListener("click", (e) => {
+      if (target.closest("form")) return;
+      e.preventDefault();
+      activateSavedFilter();
+    });
+  }
+
+  function bindBookmarkFeedback() {
+    if (document.body?.dataset.stage2BookmarkToastBound === "true") return;
+    if (!document.body) return;
+    document.body.dataset.stage2BookmarkToastBound = "true";
+    document.body.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-bookmark], .bookmark-btn");
+      if (!btn) return;
+      setTimeout(() => {
+        const isNowSaved = btn.classList.contains("is-saved") || String(btn.textContent || "").includes("★");
+        notifyUser(isNowSaved ? "تمت الإضافة إلى محفوظاتي" : "تمت الإزالة من محفوظاتي");
+      }, 40);
+    });
+  }
+
+  function resetAttachmentLabelsAfterSubmit() {
+    ["feedbackForm", "contribForm"].forEach((id) => {
+      const form = document.getElementById(id);
+      if (!form || form.dataset.stage2ResetBound === "true") return;
+      form.dataset.stage2ResetBound = "true";
+      form.addEventListener("submit", () => {
+        setTimeout(() => {
+          form.querySelectorAll("[data-file-name-label], .file-name-display, .selected-file-name").forEach((el) => {
+            el.textContent = "";
+          });
+        }, 600);
+      });
+    });
+  }
+
+  function initStage2Ux() {
+    bindSavedQuickAccess();
+    bindBookmarkFeedback();
+    resetAttachmentLabelsAfterSubmit();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStage2Ux, { once: true });
+  } else {
+    initStage2Ux();
+  }
+})();
