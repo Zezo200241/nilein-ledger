@@ -2255,6 +2255,7 @@
   }
 })();
 
+
 // === STAGE4_3_QUICK_SAVED ===
 (() => {
   const STORAGE_KEY = "neelain-saved-courses";
@@ -2274,6 +2275,36 @@
     } catch (_) {}
   }
 
+  function arrangePreviewActionsLayout(actionBtn) {
+    const parent = actionBtn?.parentElement;
+    if (!parent) return;
+
+    parent.style.display = "flex";
+    parent.style.flexWrap = "wrap";
+    parent.style.alignItems = "stretch";
+    parent.style.justifyContent = "space-between";
+    parent.style.gap = "10px";
+
+    const shareBtn = parent.querySelector("#previewShare, [data-share], button:not(#previewSaveToggleBtn):not(#previewAction)");
+    actionBtn.style.flex = "1 1 160px";
+    actionBtn.style.minHeight = "44px";
+    actionBtn.style.display = "inline-flex";
+    actionBtn.style.alignItems = "center";
+    actionBtn.style.justifyContent = "center";
+    actionBtn.style.borderRadius = "14px";
+    actionBtn.style.fontWeight = "700";
+
+    if (shareBtn && shareBtn !== actionBtn) {
+      shareBtn.style.flex = "1 1 115px";
+      shareBtn.style.minHeight = "44px";
+      shareBtn.style.display = "inline-flex";
+      shareBtn.style.alignItems = "center";
+      shareBtn.style.justifyContent = "center";
+      shareBtn.style.borderRadius = "14px";
+      shareBtn.style.fontWeight = "700";
+    }
+  }
+
   function syncBadgeAndButtons(resourceId) {
     const saved = readSavedSet();
     const badge = document.getElementById("savedCountBadge");
@@ -2290,11 +2321,14 @@
 
     const quickBtn = document.getElementById("previewSaveToggleBtn");
     const targetId = String(resourceId || window.__CURRENT_PREVIEW_ITEM__?.id || "");
-    if (quickBtn && targetId) {
-      const isSaved = saved.has(targetId);
+    if (quickBtn) {
+      const isSaved = targetId ? saved.has(targetId) : false;
       quickBtn.classList.toggle("is-saved", isSaved);
       quickBtn.setAttribute("aria-pressed", String(isSaved));
-      quickBtn.textContent = isSaved ? "★ محفوظ في القائمة" : "☆ حفظ سريع";
+      quickBtn.textContent = isSaved ? "★ محفوظ" : "☆ حفظ";
+      quickBtn.style.background = isSaved ? "rgba(245, 158, 11, 0.14)" : "var(--surface, #fff)";
+      quickBtn.style.borderColor = isSaved ? "rgba(245, 158, 11, 0.55)" : "var(--line, #e2e8f0)";
+      quickBtn.style.color = isSaved ? "#d97706" : "var(--ink, #0f172a)";
     }
   }
 
@@ -2303,15 +2337,36 @@
     const actionBtn = document.getElementById("previewAction");
     if (!dlg || !actionBtn || !actionBtn.parentElement) return null;
 
+    arrangePreviewActionsLayout(actionBtn);
+
     let btn = document.getElementById("previewSaveToggleBtn");
     if (!btn) {
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = "previewSaveToggleBtn";
-      btn.className = "bookmark-btn";
-      btn.style.cssText = "width:auto;flex:0 0 auto;padding:0 12px;gap:6px;font-weight:700;font-size:12px;white-space:nowrap;";
-      actionBtn.parentElement.insertBefore(btn, actionBtn);
+      btn.className = "preview-save-btn";
+      actionBtn.parentElement.appendChild(btn);
     }
+
+    btn.style.cssText = [
+      "flex: 0 0 auto",
+      "min-width: 92px",
+      "min-height: 44px",
+      "padding: 0 14px",
+      "border-radius: 14px",
+      "border: 1px solid var(--line, #e2e8f0)",
+      "background: var(--surface, #fff)",
+      "color: var(--ink, #0f172a)",
+      "display: inline-flex",
+      "align-items: center",
+      "justify-content: center",
+      "gap: 6px",
+      "font-weight: 700",
+      "font-size: 13px",
+      "white-space: nowrap",
+      "cursor: pointer",
+      "transition: .2s"
+    ].join(";");
 
     if (btn.dataset.bound !== "true") {
       btn.dataset.bound = "true";
