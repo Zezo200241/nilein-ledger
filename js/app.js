@@ -1221,3 +1221,54 @@
     initStage2Ux();
   }
 })();
+
+// === STAGE2_UI_PERFORMANCE_POLISH ===
+(() => {
+  function syncNavAriaAndAutoClose() {
+    const toggleBtn = document.getElementById("menuToggle");
+    const nav = document.getElementById("navLinks");
+    if (!toggleBtn || !nav) return;
+
+    const updateExpanded = () => {
+      toggleBtn.setAttribute("aria-expanded", String(nav.classList.contains("open")));
+    };
+
+    if (toggleBtn.dataset.stage2NavBound !== "true") {
+      toggleBtn.dataset.stage2NavBound = "true";
+      toggleBtn.addEventListener("click", () => {
+        setTimeout(updateExpanded, 0);
+      });
+    }
+
+    if (nav.dataset.stage2NavLinksBound !== "true") {
+      nav.dataset.stage2NavLinksBound = "true";
+      nav.addEventListener("click", (e) => {
+        const link = e.target.closest("a");
+        if (link && nav.classList.contains("open")) {
+          nav.classList.remove("open");
+          updateExpanded();
+        }
+      });
+    }
+
+    updateExpanded();
+  }
+
+  function runStage2FinalPolish() {
+    syncNavAriaAndAutoClose();
+    if (typeof updateSavedBadge === "function") {
+      updateSavedBadge();
+    }
+    const input = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("searchClear");
+    if (input && clearBtn) {
+      clearBtn.hidden = !String(input.value || "").trim();
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", runStage2FinalPolish, { once: true });
+  } else {
+    runStage2FinalPolish();
+  }
+})();
