@@ -3571,3 +3571,153 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 })();
 
+// === ALL_IN_ONE_FAQS_SPACING_AND_COMPACT_FOOTER ===
+(() => {
+  const DEFAULT_FAQS = [
+    {
+      q: "ما هي منصة «محاسبة النيلين – الدفعة 33»؟",
+      a: "هي مساحة أكاديمية تنظيمية صممها ويديرها طلاب الدفعة 33 بكلية التجارة – جامعة النيلين، بهدف تجميع المقررات الدراسية، الشيتات، الملخصات، والامتحانات السابقة في مكان واحد يسهل الوصول إليه دون عناء البحث في القنوات المتفرقة."
+    },
+    {
+      q: "كيف أصل إلى مواد وملفات سمستر معين؟",
+      a: "يمكنك التوجه إلى قسم «السنوات الدراسية» واختيار السنة ثم السمستر المطلوب، أو استخدام شريط البحث السريع في «المكتبة الدراسية» (أو اختصار Ctrl + K) للبحث باسم المقرر أو تصنيف الملف (محاضرات، شيتات، امتحانات، ملخصات)."
+    },
+    {
+      q: "كيف تعمل ميزة «محفوظاتي»؟",
+      a: "تتيح لك ميزة «محفوظاتي» وضع علامة نجمة (★) على المقررات أو الملفات المهمة لديك لتتمكن من الوصول إليها بسرعة لاحقاً دون الحاجة لإعادة البحث عنها في كل مرة."
+    },
+    {
+      q: "لديّ شيتات أو ملخصات، كيف أشاركها مع الدفعة؟",
+      a: "يمكنك المساهمة بسهولة من خلال الضغط على زر «رفع مستند أو مرجع دراسي» في قسم بوابة المشاركة الطلابية، ثم تحديد السنة والسمستر والمقرر وإرفاق الملف (PDF أو صورة). سيصل الملف إلى المشرفين لمراجعته واعتماده في المكتبة."
+    },
+    {
+      q: "كم يستغرق ظهور الملف الذي قمت برفعه في المكتبة؟",
+      a: "تخضع جميع الملفات المرفوعة لمراجعة سريعة من قبل مشرفي المنصة للتأكد من وضوحها وصحة تصنيفها وعدم تكرارها، وتُعتمد وتُنشر في المكتبة عادةً خلال 24 ساعة."
+    },
+    {
+      q: "وجدت ملفاً ناقصاً أو خطأً في اسم مقرر، كيف أبلغ عنه؟",
+      a: "من خلال نافذة «تواصل مع المشرفين»، اختر نوع المساهمة (بلاغ عن ملف ناقص أو خطأ، أو مقترح تحديث جدول)، واكتب التفاصيل وسنقوم بالتعديل فوراً."
+    },
+    {
+      q: "هل المنصة رسمية وتابعة لإدارة الكلية؟",
+      a: "المنصة هي مبادرة طلابية مستقلة لخدمة وتنظيم شؤون طلاب الدفعة 33 وتسهيل دراستهم، ولا تُغني عن متابعة الإعلانات الرسمية الصادرة عن إدارة كلية التجارة أو منصة التعليم الإلكتروني للجامعة."
+    }
+  ];
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const syncFaqs = () => {
+    const faqList = document.getElementById("faqList");
+    const chip = document.getElementById("faqsCountChip");
+    if (!faqList) return;
+
+    const existing = [...faqList.querySelectorAll("details")];
+    const seen = new Set(existing.map((d) => (d.querySelector("summary")?.textContent || "").trim()));
+
+    const items = [
+      ...existing.map((d) => ({
+        q: (d.querySelector("summary")?.textContent || "").trim(),
+        a: (d.querySelector("p")?.textContent || "").trim()
+      })).filter((x) => x.q),
+      ...DEFAULT_FAQS.filter((item) => !seen.has(item.q))
+    ];
+
+    if (items.length >= 7 && (existing.length < 7 || faqList.children.length !== items.length)) {
+      faqList.innerHTML = items.map((f) => `
+        <details class="faq-item">
+          <summary>${esc(f.q)}</summary>
+          <p style="margin:0;padding:0 20px 14px;line-height:1.7;opacity:0.9;">${esc(f.a)}</p>
+        </details>
+      `).join("");
+    }
+    if (chip) chip.textContent = `${items.length} أسئلة`;
+  };
+
+  const syncSpacing = () => {
+    const annGrid = document.getElementById("announcementsGrid");
+    const annSec = document.getElementById("announcementsSection");
+    if (annGrid && annSec) {
+      const hasCards = annGrid.children.length > 0;
+      annGrid.style.display = hasCards ? "" : "none";
+      annSec.style.paddingBottom = hasCards ? "" : "12px";
+      annSec.style.marginBottom = hasCards ? "" : "4px";
+    }
+
+    const faqSec = document.getElementById("faqsSection");
+    if (faqSec) {
+      faqSec.style.paddingTop = "12px";
+      faqSec.style.marginTop = "0px";
+    }
+  };
+
+  const syncCompactFooter = () => {
+    const styleId = "nilein-compact-footer-override";
+    let st = document.getElementById(styleId);
+    if (!st) {
+      st = document.createElement("style");
+      st.id = styleId;
+      document.head.appendChild(st);
+    }
+    st.textContent = `
+      footer.site-footer,
+      #footer {
+        padding: 10px 0 8px !important;
+        margin-top: 14px !important;
+        font-size: 11.5px !important;
+        line-height: 1.3 !important;
+      }
+      footer.site-footer .footer-inner,
+      #footer .footer-inner {
+        display: flex !important;
+        flex-wrap: wrap !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px 12px !important;
+      }
+      footer.site-footer .footer-center-stack,
+      #footer .footer-center-stack {
+        gap: 3px !important;
+        margin: 0 !important;
+      }
+      footer.site-footer .visit-badge,
+      #footer .visit-badge {
+        padding: 3px 9px !important;
+        font-size: 10.5px !important;
+        border-radius: 999px !important;
+      }
+      footer.site-footer .footer-tagline,
+      #footer .footer-tagline {
+        margin: 0 !important;
+        font-size: 10.5px !important;
+        opacity: 0.85;
+      }
+      footer.site-footer .footer-bottom,
+      #footer .footer-bottom {
+        padding-top: 6px !important;
+        margin-top: 6px !important;
+        font-size: 10px !important;
+      }
+    `;
+  };
+
+  const runAll = () => {
+    syncFaqs();
+    syncSpacing();
+    syncCompactFooter();
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      runAll();
+      setTimeout(runAll, 500);
+      setTimeout(runAll, 1500);
+    });
+  } else {
+    runAll();
+    setTimeout(runAll, 500);
+    setTimeout(runAll, 1500);
+  }
+  window.addEventListener("load", () => setTimeout(runAll, 600));
+})();
