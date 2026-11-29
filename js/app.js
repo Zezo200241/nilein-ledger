@@ -3249,36 +3249,16 @@
     if (!bar) {
       bar = document.createElement("nav");
       bar.id = "topSectionTabs";
+      bar.className = "top-section-tabs";
       bar.setAttribute("aria-label", "تبويبات الأقسام الرئيسية");
-      bar.style.cssText = [
-        "display:flex",
-        "flex-wrap:wrap",
-        "gap:8px",
-        "justify-content:center",
-        "margin:14px auto 8px",
-        "padding:8px",
-        "max-width:920px",
-        "border-radius:14px",
-        "border:1px solid var(--line, #e2e8f0)",
-        "background:var(--surface, #fff)"
-      ].join(";");
 
       TABS.forEach((t, i) => {
         const btn = document.createElement("button");
         btn.type = "button";
+        btn.className = "top-tab-btn";
         btn.dataset.topTab = t.id;
         btn.textContent = t.label;
         btn.setAttribute("aria-selected", i === 0 ? "true" : "false");
-        btn.style.cssText = [
-          "padding:8px 14px",
-          "border-radius:10px",
-          "border:1px solid transparent",
-          "font-size:12.5px",
-          "font-weight:800",
-          "font-family:inherit",
-          "cursor:pointer",
-          "transition:background-color 0.15s ease,color 0.15s ease"
-        ].join(";");
 
         btn.addEventListener("click", () => {
           activateTab(t.id, true);
@@ -3298,9 +3278,7 @@
     bar.querySelectorAll("[data-top-tab]").forEach((btn) => {
       const isActive = btn.dataset.topTab === activeId;
       btn.setAttribute("aria-selected", isActive ? "true" : "false");
-      btn.style.background = isActive ? "var(--accent, #0f766e)" : "transparent";
-      btn.style.color = isActive ? "#ffffff" : "var(--ink, #0f172a)";
-      btn.style.borderColor = isActive ? "transparent" : "var(--line, #e2e8f0)";
+      btn.classList.toggle("active", isActive);
     });
   }
 
