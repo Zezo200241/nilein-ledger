@@ -3549,3 +3549,265 @@
     bindStage62();
   }
 })();
+
+// === STAGE7_1_7_2_PREVIEW_SEARCH_SORT ===
+(() => {
+  let isApplyingStage7 = false;
+
+  function getCardText(card) {
+    return String(card.textContent || "").replace(/\s+/g, " ").trim().toLowerCase();
+  }
+
+  function getCardOrderValue(card, mode) {
+    const text = getCardText(card);
+    if (mode === "alpha") {
+      return text;
+    }
+    if (mode === "downloads") {
+      const m = text.match(/(\d+)\s*(تحميل|تنزيل|download|مشاهدة)/i);
+      return m ? Number(m[1]) : 0;
+    }
+    const idxAttr = card.getAttribute("data-stage7-idx");
+    return idxAttr ? Number(idxAttr) : 0;
+  }
+
+  function decoratePreviewBadges() {
+    const grid = document.getElementById("resourceGrid");
+    if (!grid) return;
+
+    const cards = [...grid.children];
+    cards.forEach((card, idx) => {
+      if (!card.hasAttribute("data-stage7-idx")) {
+        card.setAttribute("data-stage7-idx", String(idx));
+      }
+      if (card.querySelector(".stage7-format-pill")) return;
+
+      const hrefEl = card.querySelector("a[href]");
+      const href = String(hrefEl?.getAttribute("href") || "").toLowerCase();
+      const rawText = getCardText(card);
+
+      let badgeText = "ملف دراسي";
+      if (href.includes(".pdf") || rawText.includes("pdf")) badgeText = "PDF";
+      else if (href.match(/\.(doc|docx|ppt|pptx|xls|xlsx)/)) badgeText = "مستند";
+      else if (href.match(/\.(png|jpg|jpeg|webp)/) || rawText.includes("صورة")) badgeText = "صورة";
+      else if (href.includes("youtube") || href.includes("youtu.be") || href.includes("drive.google")) badgeText = "رابط خارجي";
+
+      const pill = document.createElement("span");
+      pill.className = "stage7-format-pill";
+      pill.textContent = badgeText;
+      pill.style.cssText = [
+        "display:inline-block",
+        "margin:4px 0 6px",
+        "padding:2px 8px",
+        "border-radius:999px",
+        "font-size:10.5px",
+        "font-weight:700",
+        "background:rgba(37,99,235,0.09)",
+        "color:#1d4ed8",
+        "border:1px solid rgba(37,99,235,0.22)",
+        "font-family:inherit"
+      ].join(";");
+
+      const titleEl = card.querySelector("h3, h4, .title, .card-title, strong") || card.firstElementChild;
+      if (titleEl && titleEl.parentElement) {
+        titleEl.insertAdjacentElement("afterend", pill);
+      }
+    });
+  }
+
+  function ensureSearchSortBar() {
+    const filterRow = document.getElementById("filterRow");
+    if (!filterRow) return null;
+
+    let bar = document.getElementById("stage7SearchSortBar");
+    if (!bar) {
+      bar = document.createElement("div");
+      bar.id = "stage7SearchSortBar";
+      bar.style.cssText = [
+        "display:flex",
+        "flex-wrap:wrap",
+        "gap:8px",
+        "align-items:center",
+        "margin:8px 0 6px",
+        "font-family:inherit"
+      ].join(";");
+
+      const searchInput = document.createElement("input");
+      searchInput.type = "search";
+      searchInput.id = "stage7SearchInput";
+      searchInput.placeholder = "ابحث باسم الملف أو المادة أو الدكتور...";
+      searchInput.setAttribute("aria-label", "بحث في الموارد");
+      searchInput.style.cssText = [
+        "flex:1 1 190px",
+        "min-width:160px",
+        "height:36px",
+        "padding:0 11px",
+        "border-radius:10px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--bg, #f8fafc)",
+        "color:var(--ink, #0f172a)",
+        "font-size:12px",
+        "font-weight:600",
+        "font-family:inherit"
+      ].join(";");
+
+      const sortSelect = document.createElement("select");
+      sortSelect.id = "stage7SortSelect";
+      sortSelect.setAttribute("aria-label", "فرز الموارد");
+      sortSelect.style.cssText = [
+        "height:36px",
+        "padding:0 10px",
+        "border-radius:10px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--bg, #f8fafc)",
+        "color:var(--ink, #0f172a)",
+        "font-size:12px",
+        "font-weight:700",
+        "font-family:inherit"
+      ].join(";");
+
+      [
+        ["default", "الترتيب الافتراضي"],
+        ["alpha", "أبجدياً (أ - ي)"],
+        ["downloads", "الأكثر تحميلاً/تفاعلاً"],
+        ["oldest", "الأقدم أولاً"]
+      ].forEach(([val, lbl]) => {
+        const opt = document.createElement("option");
+        opt.value = val;
+        opt.textContent = lbl;
+        sortSelect.appendChild(opt);
+      });
+
+      const clearBtn = document.createElement("button");
+      clearBtn.type = "button";
+      clearBtn.id = "stage7ClearBtn";
+      clearBtn.textContent = "مسح البحث";
+      clearBtn.style.cssText = [
+        "height:36px",
+        "padding:0 10px",
+        "border-radius:10px",
+        "border:1px solid var(--line, #cbd5e1)",
+        "background:var(--surface, #fff)",
+        "color:var(--ink, #0f172a)",
+        "font-size:11.5px",
+        "font-weight:700",
+        "font-family:inherit",
+        "cursor:pointer"
+      ].join(";");
+
+      searchInput.addEventListener("input", () => applySearchAndSort());
+      sortSelect.addEventListener("change", () => applySearchAndSort());
+      clearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        sortSelect.value = "default";
+        applySearchAndSort();
+      });
+
+      bar.appendChild(searchInput);
+      bar.appendChild(sortSelect);
+      bar.appendChild(clearBtn);
+
+      filterRow.parentElement?.insertBefore(bar, filterRow.nextSibling);
+    }
+
+    return bar;
+  }
+
+  function applySearchAndSort() {
+    if (isApplyingStage7) return;
+    isApplyingStage7 = true;
+
+    try {
+      ensureSearchSortBar();
+      decoratePreviewBadges();
+
+      const grid = document.getElementById("resourceGrid");
+      if (!grid) return;
+
+      const query = String(document.getElementById("stage7SearchInput")?.value || "").trim().toLowerCase();
+      const sortMode = String(document.getElementById("stage7SortSelect")?.value || "default");
+
+      const cards = [...grid.children].filter((el) => el.id !== "stage7EmptyNotice");
+      if (!cards.length) return;
+
+      const sorted = [...cards].sort((a, b) => {
+        if (sortMode === "alpha") {
+          return getCardOrderValue(a, "alpha").localeCompare(getCardOrderValue(b, "alpha"), "ar");
+        }
+        if (sortMode === "downloads") {
+          return getCardOrderValue(b, "downloads") - getCardOrderValue(a, "downloads");
+        }
+        if (sortMode === "oldest") {
+          return getCardOrderValue(b, "default") - getCardOrderValue(a, "default");
+        }
+        return getCardOrderValue(a, "default") - getCardOrderValue(b, "default");
+      });
+
+      let visibleCount = 0;
+      sorted.forEach((card) => {
+        grid.appendChild(card);
+        const matches = !query || getCardText(card).includes(query);
+        card.style.display = matches ? "" : "none";
+        if (matches) visibleCount += 1;
+      });
+
+      let emptyNotice = document.getElementById("stage7EmptyNotice");
+      if (visibleCount === 0 && query) {
+        if (!emptyNotice) {
+          emptyNotice = document.createElement("div");
+          emptyNotice.id = "stage7EmptyNotice";
+          emptyNotice.style.cssText = [
+            "grid-column:1 / -1",
+            "padding:18px",
+            "text-align:center",
+            "border-radius:12px",
+            "border:1px dashed var(--line, #cbd5e1)",
+            "color:var(--muted, #475569)",
+            "font-size:12.5px",
+            "font-weight:700",
+            "font-family:inherit"
+          ].join(";");
+          grid.appendChild(emptyNotice);
+        }
+        emptyNotice.textContent = `لا توجد ملفات مطابقة للبحث "${query}".`;
+        emptyNotice.style.display = "block";
+      } else if (emptyNotice) {
+        emptyNotice.style.display = "none";
+      }
+
+      if (typeof renderLibrarySummary === "function") {
+        renderLibrarySummary();
+      }
+    } finally {
+      isApplyingStage7 = false;
+    }
+  }
+
+  function initStage7() {
+    applySearchAndSort();
+
+    document.addEventListener("click", (e) => {
+      if (isApplyingStage7) return;
+      if (e.target.closest("#filterRow .filter-chip, #yearsGrid *, [data-stage62-filter]")) {
+        setTimeout(() => applySearchAndSort(), 120);
+      }
+    }, true);
+
+    const grid = document.getElementById("resourceGrid");
+    if (grid && grid.dataset.s7Bound !== "true") {
+      grid.dataset.s7Bound = "true";
+      const obs = new MutationObserver(() => {
+        if (isApplyingStage7) return;
+        clearTimeout(window.__stage7Timer);
+        window.__stage7Timer = setTimeout(() => applySearchAndSort(), 160);
+      });
+      obs.observe(grid, { childList: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initStage7, { once: true });
+  } else {
+    initStage7();
+  }
+})();
