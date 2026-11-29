@@ -1356,3 +1356,100 @@
     setTimeout(syncStage3AnnouncementsAndFaqs, 150);
   }
 })();
+
+// === STAGE3_LINKS_AND_FILES_SAFETY ===
+(() => {
+  function sanitizeStage3ExternalUrl(raw) {
+    const val = String(raw || "").trim();
+    if (!val) return "";
+    if (/^(javascript|data|vbscript|file):/i.test(val)) return "";
+    const candidate = /^https?:\/\//i.test(val) ? val : "https://" + val.replace(/^\/+/, "");
+    try {
+      const parsed = new URL(candidate);
+      if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+        return parsed.toString();
+      }
+    } catch (_) {}
+    return "";
+  }
+
+  window.sanitizeStage3ExternalUrl = sanitizeStage3ExternalUrl;
+
+  function syncPreviewAvailabilityNotice(item) {
+    const dlg = document.getElementById("previewDialog");
+    if (!dlg || !item) return;
+
+    const hasFile = Boolean(String(item.file_path || "").trim());
+    const safeExt = sanitizeStage3ExternalUrl(item.external_url);
+    let notice = dlg.querySelector("[data-stage3-unavail-notice]");
+
+    if (hasFile || safeExt) {
+      if (notice) notice.remove();
+      return;
+    }
+
+    if (!notice) {
+      notice = document.createElement("p");
+      notice.dataset.stage3UnavailNotice = "true";
+      notice.style.cssText = "margin:10px 0 0;padding:10px 12px;border-radius:10px;background:rgba(217,119,6,0.14);font-size:0.9rem;line-height:1.5;";
+      const detEl = document.getElementById("previewDetails");
+      if (detEl && detEl.parentNode) {
+        detEl.insertAdjacentElement("afterend", notice);
+      } else {
+        dlg.appendChild(notice);
+      }
+    }
+    notice.textContent = "هذا المورد لا يحتوي حالياً على ملف مباشر أو رابط خارجي متاح للتنزيل.";
+  }
+
+  function hardenPreviewAndLinks() {
+    const dlg = document.getElementById("previewDialog");
+    if (dlg && dlg.dataset.stage3LinkObserver !== "true") {
+      dlg.dataset.stage3LinkObserver = "true";
+      const observer = new MutationObserver(() => {
+        if (dlg.open && window.__CURRENT_PREVIEW_ITEM__) {
+          syncPreviewAvailabilityNotice(window.__CURRENT_PREVIEW_ITEM__);
+          const act = document.getElementById("previewAction");
+          const item = window.__CURRENT_PREVIEW_ITEM__;
+          const hasFile = Boolean(String(item.file_path || "").trim());
+          const safeExt = sanitizeStage3ExternalUrl(item.external_url);
+          if (act && !hasFile && safeExt) {
+            act.disabled = false;
+            act.textContent = "فتح الرابط ↗";
+            act.onclick = (ev) => {
+              ev.preventDefault();
+              ev.stopImmediatePropagation();
+              window.open(safeExt, "_blank", "noopener,noreferrer");
+            };
+          }
+        }
+      });
+      observer.observe(dlg, { attributes: true, attributeFilter: ["open"] });
+    }
+
+    if (document.body && document.body.dataset.stage3BlankRelBound !== "true") {
+      document.body.dataset.stage3BlankRelBound = "true";
+      document.body.addEventListener("click", (e) => {
+        const anchor = e.target.closest("a[href]");
+        if (!anchor) return;
+        const href = anchor.getAttribute("href") || "";
+        if (/^(javascript|data|vbscript):/i.test(href.trim())) {
+          e.preventDefault();
+          return;
+        }
+        if (anchor.getAttribute("target") === "_blank") {
+          const rel = (anchor.getAttribute("rel") || "").toLowerCase();
+          if (!rel.includes("noopener")) {
+            anchor.setAttribute("rel", (rel + " noopener noreferrer").trim());
+          }
+        }
+      });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", hardenPreviewAndLinks, { once: true });
+  } else {
+    hardenPreviewAndLinks();
+  }
+})();
