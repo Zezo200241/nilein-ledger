@@ -3398,3 +3398,154 @@
     initStage61();
   }
 })();
+
+// === STAGE6_2_LIBRARY_SUMMARY ===
+(() => {
+  function getAllResources() {
+    if (Array.isArray(window.resources) && window.resources.length) return window.resources;
+    if (window.nileinData && Array.isArray(window.nileinData.resources)) return window.nileinData.resources;
+    try {
+      if (typeof resources !== "undefined" && Array.isArray(resources)) return resources;
+    } catch (_) {}
+    return [];
+  }
+
+  function getActiveSemestersCount() {
+    try {
+      if (typeof semesters !== "undefined" && Array.isArray(semesters) && semesters.length) {
+        return semesters.filter(s => s && s.is_active !== false).length;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function detectCategory(item) {
+    const raw = String(
+      item?.category || item?.type || item?.kind || item?.title || item?.name || ""
+    ).toLowerCase();
+    if (raw.includes("محاضر") || raw.includes("lecture")) return "محاضرات";
+    if (raw.includes("شيت") || raw.includes("sheet") || raw.includes("تكليف")) return "شيتات";
+    if (raw.includes("امتحان") || raw.includes("exam") || raw.includes("ميد") || raw.includes("فاينل")) return "امتحانات";
+    if (raw.includes("ملخص") || raw.includes("summary") || raw.includes("مراجع")) return "ملخصات";
+    return "أخرى";
+  }
+
+  function ensureSummaryCard() {
+    const grid = document.getElementById("resourceGrid");
+    if (!grid) return null;
+
+    let card = document.getElementById("stage62SummaryCard");
+    if (!card) {
+      card = document.createElement("div");
+      card.id = "stage62SummaryCard";
+      card.style.cssText = [
+        "margin:10px 0 12px",
+        "padding:11px 13px",
+        "border-radius:14px",
+        "border:1px solid var(--line, #e2e8f0)",
+        "background:var(--surface, #fff)",
+        "font-family:inherit"
+      ].join(";");
+      grid.parentElement?.insertBefore(card, grid);
+    }
+    return card;
+  }
+
+  function renderLibrarySummary() {
+    const card = ensureSummaryCard();
+    const grid = document.getElementById("resourceGrid");
+    if (!card || !grid) return;
+
+    const all = getAllResources();
+    const visibleCards = grid.querySelectorAll(":scope > *").length;
+    const semCount = getActiveSemestersCount();
+
+    const counts = {
+      "محاضرات": 0,
+      "شيتات": 0,
+      "امتحانات": 0,
+      "ملخصات": 0
+    };
+
+    all.forEach((item) => {
+      const cat = detectCategory(item);
+      if (Object.prototype.hasOwnProperty.call(counts, cat)) {
+        counts[cat] += 1;
+      }
+    });
+
+    const totalFiles = all.length || visibleCards;
+    const shownFiles = visibleCards || totalFiles;
+
+    const pillsHtml = Object.entries(counts)
+      .filter(([, n]) => n > 0)
+      .map(([label, n]) => `
+        <button type="button" data-stage62-filter="${label}" style="
+          padding:3px 9px;
+          border-radius:999px;
+          border:1px solid var(--line, #cbd5e1);
+          background:var(--bg, #f8fafc);
+          color:var(--ink, #0f172a);
+          font-size:11px;
+          font-weight:700;
+          font-family:inherit;
+          cursor:pointer;
+        ">${label} (${n})</button>
+      `)
+      .join("");
+
+    card.innerHTML = `
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+        <div style="font-size:12.5px;font-weight:800;color:var(--ink, #0f172a);font-family:inherit;">
+          ملخص المكتبة السريع
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted, #475569);font-family:inherit;">
+          <span>المعروض: <strong style="color:var(--ink, #0f172a);">${shownFiles}</strong></span>
+          <span>•</span>
+          <span>الإجمالي: <strong style="color:var(--ink, #0f172a);">${totalFiles}</strong></span>
+          ${semCount > 0 ? `<span>•</span><span>السمسترات: <strong style="color:var(--ink, #0f172a);">${semCount}</strong></span>` : ""}
+        </div>
+      </div>
+      ${pillsHtml ? `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">${pillsHtml}</div>` : ""}
+    `;
+  }
+
+  function bindStage62() {
+    renderLibrarySummary();
+
+    document.addEventListener("click", (e) => {
+      const pill = e.target.closest("[data-stage62-filter]");
+      if (pill) {
+        const targetCat = pill.getAttribute("data-stage62-filter");
+        const chip = [...document.querySelectorAll("#filterRow .filter-chip")].find(
+          (el) => (el.getAttribute("data-filter") || el.textContent || "").includes(targetCat)
+        );
+        if (chip) {
+          chip.click();
+          setTimeout(renderLibrarySummary, 60);
+        }
+        return;
+      }
+
+      if (e.target.closest("#filterRow .filter-chip, #yearsGrid *")) {
+        setTimeout(renderLibrarySummary, 90);
+      }
+    }, true);
+
+    const grid = document.getElementById("resourceGrid");
+    if (grid && grid.dataset.s62Bound !== "true") {
+      grid.dataset.s62Bound = "true";
+      const obs = new MutationObserver(() => {
+        clearTimeout(window.__stage62Timer);
+        window.__stage62Timer = setTimeout(renderLibrarySummary, 140);
+      });
+      obs.observe(grid, { childList: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindStage62, { once: true });
+  } else {
+    bindStage62();
+  }
+})();
