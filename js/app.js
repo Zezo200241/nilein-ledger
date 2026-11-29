@@ -45,7 +45,7 @@
   }
 
   function currentList() {
-    const q = "";
+    const q = typeof norm === "function" ? norm(document.getElementById("searchInput")?.value || "") : String(document.getElementById("searchInput")?.value || "").trim().toLowerCase();
     return resources.filter(r => {
       const sub = subjects.find(s => s.id === r.subject_id);
       const sem = semesters.find(s => s.id === sub?.semester_id);
@@ -1006,5 +1006,57 @@
     document.addEventListener("DOMContentLoaded", runStage1Bootstrap, { once: true });
   } else {
     runStage1Bootstrap();
+  }
+})();
+
+// === STAGE2_SEARCH_FILTER_ENHANCEMENT ===
+(() => {
+  function syncSearchResultsUI() {
+    const input = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("searchClear");
+    if (clearBtn && input) {
+      clearBtn.hidden = !String(input.value || "").trim();
+    }
+    const list = typeof currentList === "function" ? currentList() : [];
+    const pathEl = document.getElementById("activePath");
+    if (pathEl) {
+      const qRaw = String(input?.value || "").trim();
+      const baseText = String(pathEl.dataset.baseLabel || pathEl.textContent || "").split(" · ")[0].trim();
+      if (baseText && !pathEl.dataset.baseLabel) pathEl.dataset.baseLabel = baseText;
+      const countText = `${list.length} مورد`;
+      pathEl.textContent = qRaw ? `${baseText || "النتائج"} · بحث: "${qRaw}" · ${countText}` : (baseText ? `${baseText} · ${countText}` : countText);
+    }
+  }
+
+  function wireEnhancedSearch() {
+    const input = document.getElementById("searchInput");
+    const clearBtn = document.getElementById("searchClear");
+    if (input && input.dataset.stage2SearchBound !== "true") {
+      input.dataset.stage2SearchBound = "true";
+      const onChange = () => {
+        if (typeof refresh === "function") refresh();
+        syncSearchResultsUI();
+      };
+      input.addEventListener("input", onChange);
+      input.addEventListener("search", onChange);
+    }
+    if (clearBtn && clearBtn.dataset.stage2ClearBound !== "true") {
+      clearBtn.dataset.stage2ClearBound = "true";
+      clearBtn.addEventListener("click", () => {
+        if (input) {
+          input.value = "";
+          input.focus();
+        }
+        if (typeof refresh === "function") refresh();
+        syncSearchResultsUI();
+      });
+    }
+    syncSearchResultsUI();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", wireEnhancedSearch, { once: true });
+  } else {
+    wireEnhancedSearch();
   }
 })();
