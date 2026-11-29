@@ -2254,3 +2254,141 @@
     bindInlineViewerControls();
   }
 })();
+
+// === STAGE4_3_QUICK_SAVED ===
+(() => {
+  const STORAGE_KEY = "neelain-saved-courses";
+
+  function readSavedSet() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return new Set(Array.isArray(raw) ? raw.map(String) : []);
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function writeSavedSet(setObj) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...setObj]));
+    } catch (_) {}
+  }
+
+  function syncBadgeAndButtons(resourceId) {
+    const saved = readSavedSet();
+    const badge = document.getElementById("savedCountBadge");
+    if (badge) badge.textContent = String(saved.size);
+
+    document.querySelectorAll("[data-bookmark]").forEach((btn) => {
+      const id = String(btn.dataset.bookmark || "");
+      const isSaved = saved.has(id);
+      btn.classList.toggle("is-saved", isSaved);
+      btn.textContent = isSaved ? "★" : "☆";
+      btn.setAttribute("aria-pressed", String(isSaved));
+      btn.title = isSaved ? "إزالة من المحفوظات" : "حفظ في المحفوظات";
+    });
+
+    const quickBtn = document.getElementById("previewSaveToggleBtn");
+    const targetId = String(resourceId || window.__CURRENT_PREVIEW_ITEM__?.id || "");
+    if (quickBtn && targetId) {
+      const isSaved = saved.has(targetId);
+      quickBtn.classList.toggle("is-saved", isSaved);
+      quickBtn.setAttribute("aria-pressed", String(isSaved));
+      quickBtn.textContent = isSaved ? "★ محفوظ في القائمة" : "☆ حفظ سريع";
+    }
+  }
+
+  function ensurePreviewSaveButton() {
+    const dlg = document.getElementById("previewDialog");
+    const actionBtn = document.getElementById("previewAction");
+    if (!dlg || !actionBtn || !actionBtn.parentElement) return null;
+
+    let btn = document.getElementById("previewSaveToggleBtn");
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = "previewSaveToggleBtn";
+      btn.className = "bookmark-btn";
+      btn.style.cssText = "width:auto;flex:0 0 auto;padding:0 12px;gap:6px;font-weight:700;font-size:12px;white-space:nowrap;";
+      actionBtn.parentElement.insertBefore(btn, actionBtn);
+    }
+
+    if (btn.dataset.bound !== "true") {
+      btn.dataset.bound = "true";
+      btn.addEventListener("click", () => {
+        const item = window.__CURRENT_PREVIEW_ITEM__;
+        if (!item || !item.id) return;
+        const id = String(item.id);
+        const saved = readSavedSet();
+        if (saved.has(id)) {
+          saved.delete(id);
+        } else {
+          saved.add(id);
+        }
+        writeSavedSet(saved);
+        syncBadgeAndButtons(id);
+
+        const activeChip = document.querySelector(".filter-chip.active");
+        const isSavedFilter = String(activeChip?.dataset?.filter || activeChip?.textContent || "").includes("محفوظاتي");
+        if (isSavedFilter && typeof refresh === "function") {
+          refresh();
+          renderEmptySavedHintIfNeeded();
+        }
+      });
+    }
+
+    return btn;
+  }
+
+  function renderEmptySavedHintIfNeeded() {
+    const activeChip = document.querySelector(".filter-chip.active");
+    const isSavedFilter = String(activeChip?.dataset?.filter || activeChip?.textContent || "").includes("محفوظاتي");
+    const grid = document.getElementById("resourceGrid");
+    if (!grid) return;
+
+    const existingHint = document.getElementById("emptySavedNotice");
+    if (existingHint) existingHint.remove();
+
+    const saved = readSavedSet();
+    if (isSavedFilter && saved.size === 0) {
+      const box = document.createElement("div");
+      box.id = "emptySavedNotice";
+      box.style.cssText = "grid-column:1/-1;text-align:center;padding:22px 14px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);font-size:13px;";
+      box.textContent = "لا توجد موارد محفوظة حالياً — اضغط على ☆ في أي بطاقة أو داخل نافذة المعاينة لإضافتها هنا.";
+      grid.appendChild(box);
+    }
+  }
+
+  function bindSavedEnhancements() {
+    ensurePreviewSaveButton();
+    syncBadgeAndButtons();
+
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("[data-bookmark], .filter-chip, [data-open-preview], .file-open")) {
+        setTimeout(() => {
+          ensurePreviewSaveButton();
+          syncBadgeAndButtons();
+          renderEmptySavedHintIfNeeded();
+        }, 80);
+      }
+    }, true);
+
+    const dlg = document.getElementById("previewDialog");
+    if (dlg && dlg.dataset.savedObsBound !== "true") {
+      dlg.dataset.savedObsBound = "true";
+      const obs = new MutationObserver(() => {
+        if (dlg.open) {
+          ensurePreviewSaveButton();
+          syncBadgeAndButtons();
+        }
+      });
+      obs.observe(dlg, { attributes: true, attributeFilter: ["open"] });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindSavedEnhancements, { once: true });
+  } else {
+    bindSavedEnhancements();
+  }
+})();
