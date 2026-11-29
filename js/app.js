@@ -4,6 +4,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const db = window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
+  window.supabaseClient = window._supabase = db;
   const yearsGrid = $("#yearsGrid"), resourceGrid = $("#resourceGrid"), searchInput = $("#searchInput"), searchClear = $("#searchClear"), splash = $("#splash");
   const yearNames = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
   let semesters = [], subjects = [], resources = [], downloadCounts = {};
@@ -3598,5 +3599,37 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   window.addEventListener("load", () => {
     setTimeout(syncLibraryVisibility, 500);
     setTimeout(syncLibraryVisibility, 1500);
+  });
+})();
+
+// === FINAL_CLEAN_LIBRARY_RENDER ===
+(() => {
+  const enforceLibraryState = () => {
+    const grid = document.getElementById("resourceGrid");
+    const empty = document.getElementById("emptyState");
+    const libSection = document.getElementById("library");
+    if (libSection && libSection.style.display === "none") {
+      libSection.style.removeProperty("display");
+      libSection.removeAttribute("hidden");
+    }
+    if (!grid) return;
+    const cards = grid.querySelectorAll(".resource-card, .subject-group, article");
+    if (cards.length > 0) {
+      grid.hidden = false;
+      grid.style.removeProperty("display");
+      cards.forEach((el) => {
+        if (el.style.display === "none") el.style.removeProperty("display");
+      });
+      if (empty) empty.hidden = true;
+    }
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    setTimeout(enforceLibraryState, 300);
+    setTimeout(enforceLibraryState, 1200);
+  });
+  window.addEventListener("load", () => {
+    setTimeout(enforceLibraryState, 400);
+    setTimeout(enforceLibraryState, 1500);
   });
 })();
