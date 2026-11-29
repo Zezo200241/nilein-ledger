@@ -3581,60 +3581,85 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
 // === DIRECT_LIBRARY_DISPLAY_FIX ===
 (() => {
-  const syncLibraryVisibility = () => {
-    const grid = document.getElementById("resourceGrid");
-    const empty = document.getElementById("emptyState");
-    if (!grid) return;
-    const cards = grid.querySelectorAll(".resource-card, article");
-    if (cards.length > 0) {
-      grid.hidden = false;
-      grid.style.removeProperty("display");
-      cards.forEach((c) => {
-        if (c.style.display === "none") c.style.removeProperty("display");
-      });
-      if (empty) empty.hidden = true;
-    }
+  const escHtml = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+
+  const fallbackRenderFromLoadedData = (grid) => {
+    const list = Array.isArray(window.nileinData?.resources) ? window.nileinData.resources : [];
+    if (!list.length) return false;
+    grid.innerHTML = `<section class="subject-group"><div class="subject-resources">${
+      list.map((r) => `
+        <article class="resource-card" data-type="${escHtml(r.display_type || "ملفات")}">
+          <div class="file-icon">${escHtml(r.format || "FILE")}</div>
+          <div class="resource-info">
+            <h3>${escHtml(r.title || "مورد دراسي")}</h3>
+            <p>${escHtml(r.year_label || "")}${r.year_label && r.semester_label ? " · " : ""}${escHtml(r.semester_label || "")}</p>
+            <div class="resource-meta">
+              <span class="badge type">${escHtml(r.display_type || "ملفات")}</span>
+              <span class="badge">${escHtml(r.format || "FILE")} · ${escHtml(r.size_label || "—")}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="file-open" data-id="${escHtml(r.id || "")}">فتح</button>
+          </div>
+        </article>`
+      ).join("")
+    }</div></section>`;
+    return true;
   };
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setTimeout(syncLibraryVisibility, 400));
-  } else {
-    setTimeout(syncLibraryVisibility, 400);
-  }
-  window.addEventListener("load", () => {
-    setTimeout(syncLibraryVisibility, 500);
-    setTimeout(syncLibraryVisibility, 1500);
-  });
-})();
-
-// === FINAL_CLEAN_LIBRARY_RENDER ===
-(() => {
-  const enforceLibraryState = () => {
-    const grid = document.getElementById("resourceGrid");
-    const empty = document.getElementById("emptyState");
+  const syncLibraryVisibility = () => {
     const libSection = document.getElementById("library");
     if (libSection && libSection.style.display === "none") {
-      libSection.style.removeProperty("display");
       libSection.removeAttribute("hidden");
+      libSection.style.removeProperty("display");
     }
+    const grid = document.getElementById("resourceGrid");
+    const empty = document.getElementById("emptyState");
     if (!grid) return;
-    const cards = grid.querySelectorAll(".resource-card, .subject-group, article");
+
+    let cards = grid.querySelectorAll(".resource-card, article");
+    if (cards.length === 0 && typeof refresh === "function") {
+      try { refresh(); } catch (_) {}
+      cards = grid.querySelectorAll(".resource-card, article");
+    }
+    if (cards.length === 0) {
+      fallbackRenderFromLoadedData(grid);
+      cards = grid.querySelectorAll(".resource-card, article");
+    }
+
     if (cards.length > 0) {
       grid.hidden = false;
       grid.style.removeProperty("display");
-      cards.forEach((el) => {
+      grid.querySelectorAll(".subject-group, .resource-card, article").forEach((el) => {
         if (el.style.display === "none") el.style.removeProperty("display");
       });
       if (empty) empty.hidden = true;
     }
   };
 
-  document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(enforceLibraryState, 300);
-    setTimeout(enforceLibraryState, 1200);
+  const obs = new MutationObserver(() => {
+    clearTimeout(window.__libSyncTimer);
+    window.__libSyncTimer = setTimeout(syncLibraryVisibility, 80);
   });
+
+  const attachObserver = () => {
+    const target = document.getElementById("library") || document.body;
+    if (target) obs.observe(target, { childList: true, subtree: true, attributes: true, attributeFilter: ["hidden", "style"] });
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      attachObserver();
+      [300, 1000, 2500].forEach((ms) => setTimeout(syncLibraryVisibility, ms));
+    });
+  } else {
+    attachObserver();
+    [300, 1000, 2500].forEach((ms) => setTimeout(syncLibraryVisibility, ms));
+  }
   window.addEventListener("load", () => {
-    setTimeout(enforceLibraryState, 400);
-    setTimeout(enforceLibraryState, 1500);
+    attachObserver();
+    [400, 1500, 3000].forEach((ms) => setTimeout(syncLibraryVisibility, ms));
   });
 })();
