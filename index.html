@@ -239,6 +239,22 @@
       <p class="preview-subtitle" id="previewSubtitle">تفاصيل الملف</p>
       <div class="preview-details" id="previewDetails"></div>
       <div class="preview-note">تفاصيل المورد الدراسي.</div>
+      <div id="inlineFileViewer" class="inline-file-viewer" hidden>
+        <div class="inline-viewer-toolbar">
+          <div class="inline-viewer-controls">
+            <button type="button" class="inline-viewer-btn" id="viewerZoomOut" aria-label="تصغير">−</button>
+            <span class="inline-viewer-zoom-label" id="viewerZoomLabel">100%</span>
+            <button type="button" class="inline-viewer-btn" id="viewerZoomIn" aria-label="تكبير">+</button>
+            <button type="button" class="inline-viewer-btn" id="viewerZoomReset">إعادة</button>
+          </div>
+          <div class="inline-viewer-nav" id="viewerNavControls" hidden>
+            <button type="button" class="inline-viewer-btn" id="viewerPrevItem">السابق</button>
+            <span class="inline-viewer-zoom-label" id="viewerPageIndicator">1 / 1</span>
+            <button type="button" class="inline-viewer-btn" id="viewerNextItem">التالي</button>
+          </div>
+        </div>
+        <div class="inline-viewer-canvas" id="inlineViewerCanvas"></div>
+      </div>
       <div class="preview-actions-row">
         <button class="button button-primary preview-action" id="previewAction" type="button" disabled>الملف غير متاح حالياً</button>
         <button class="button button-quiet preview-share" id="previewShare" type="button" aria-label="مشاركة المادة">
