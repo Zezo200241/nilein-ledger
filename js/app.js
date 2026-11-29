@@ -2663,3 +2663,102 @@
     bindSortEnhancements();
   }
 })();
+
+// === STAGE5_1_SMART_SHARE ===
+(() => {
+  function buildSharePayload(item) {
+    const title = String(
+      item?.title ||
+      item?.name ||
+      document.getElementById("previewTitle")?.textContent ||
+      "مورد دراسي — محاسبة النيلين"
+    ).trim();
+
+    const year = item?.year || item?.level_no || "";
+    const sem = item?.semester || item?.semester_no || "";
+    const fmt = item?.format || item?.file_type || "";
+    const metaBits = [
+      year ? `السنة ${year}` : "",
+      sem ? `السمستر ${sem}` : "",
+      fmt ? String(fmt).toUpperCase() : ""
+    ].filter(Boolean);
+
+    const shareUrl = String(item?.external_url || item?.url || window.location.href || "").trim();
+    const headerLine = metaBits.length ? `${title} (${metaBits.join(" • ")})` : title;
+    const text = `${headerLine}\nمنصة محاسبة النيلين — الدفعة 33`;
+
+    return { title, text, shareUrl };
+  }
+
+  function showShareFeedback(msg) {
+    if (typeof showToast === "function") {
+      showToast(msg);
+      return;
+    }
+    let toast = document.getElementById("stage51ShareToast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.id = "stage51ShareToast";
+      toast.style.cssText = [
+        "position:fixed",
+        "bottom:20px",
+        "left:50%",
+        "transform:translateX(-50%)",
+        "z-index:9999",
+        "padding:10px 16px",
+        "border-radius:12px",
+        "background:#0f172a",
+        "color:#fff",
+        "font-family:inherit",
+        "font-size:12.5px",
+        "font-weight:700",
+        "box-shadow:0 8px 24px rgba(15,23,42,.22)",
+        "transition:opacity .2s"
+      ].join(";");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.style.opacity = "1";
+    clearTimeout(window.__stage51ToastTimer);
+    window.__stage51ToastTimer = setTimeout(() => {
+      toast.style.opacity = "0";
+    }, 2400);
+  }
+
+  async function handleSmartShare(event) {
+    const trigger = event.target.closest("#previewShare, #previewShareBtn, [data-share-preview], .preview-share, .preview-share-btn");
+    if (!trigger) return;
+
+    event.preventDefault();
+    event.stopImmediatePropagation();
+
+    const item = window.__CURRENT_PREVIEW_ITEM__ || null;
+    const { title, text, shareUrl } = buildSharePayload(item);
+
+    if (navigator.share) {
+      try {
+        await navigator.share({ title, text, url: shareUrl });
+        return;
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+    }
+
+    const clipboardText = shareUrl ? `${text}\n${shareUrl}` : text;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      try {
+        await navigator.clipboard.writeText(clipboardText);
+        showShareFeedback("تم نسخ تفاصيل ورابط المورد للمشاركة");
+        return;
+      } catch (_) {}
+    }
+
+    window.prompt("انسخ رابط المورد:", shareUrl || clipboardText);
+  }
+
+  if (!window.__stage51ShareBound) {
+    window.__stage51ShareBound = true;
+    document.addEventListener("click", handleSmartShare, true);
+  }
+})();
