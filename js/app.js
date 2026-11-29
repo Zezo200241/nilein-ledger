@@ -2999,6 +2999,7 @@
 
 
 
+
 // === STAGE5_3_CONTRIBUTION_LOGIC ===
 (() => {
   function classifyTaskType(rawVal) {
@@ -3030,6 +3031,48 @@
   function getFieldWrapper(el) {
     if (!el) return null;
     return el.closest(".field, .form-group, .input-group, [data-field]") || el.parentElement;
+  }
+
+  function getSemestersForYear(yearVal) {
+    const yr = Number(yearVal);
+    if (Number.isFinite(yr) && yr >= 1) {
+      const firstSem = (yr - 1) * 2 + 1;
+      const secondSem = yr * 2;
+      return [
+        [String(firstSem), `السمستر ${firstSem}`],
+        [String(secondSem), `السمستر ${secondSem}`]
+      ];
+    }
+    return [
+      ["1", "السمستر 1"],
+      ["2", "السمستر 2"],
+      ["3", "السمستر 3"],
+      ["4", "السمستر 4"],
+      ["5", "السمستر 5"],
+      ["6", "السمستر 6"],
+      ["7", "السمستر 7"],
+      ["8", "السمستر 8"]
+    ];
+  }
+
+  function updateSemesterOptions(yearSelect, semSelect, preserveValue = true) {
+    if (!yearSelect || !semSelect) return;
+    const prevVal = preserveValue ? String(semSelect.value || "") : "";
+    const options = [["", "اختر السمستر..."], ...getSemestersForYear(yearSelect.value)];
+
+    semSelect.innerHTML = "";
+    options.forEach(([val, label]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      semSelect.appendChild(opt);
+    });
+
+    if (prevVal && options.some(([val]) => val === prevVal)) {
+      semSelect.value = prevVal;
+    } else {
+      semSelect.value = "";
+    }
   }
 
   function buildPlacementBox(form, typeSelect) {
@@ -3077,15 +3120,10 @@
     semSelect.name = "stage53_semester";
     semSelect.style.cssText = yearSelect.style.cssText;
 
-    [
-      ["", "اختر السمستر..."],
-      ["1", "السمستر 1"],
-      ["2", "السمستر 2"]
-    ].forEach(([val, text]) => {
-      const opt = document.createElement("option");
-      opt.value = val;
-      opt.textContent = text;
-      semSelect.appendChild(opt);
+    updateSemesterOptions(yearSelect, semSelect, false);
+
+    yearSelect.addEventListener("change", () => {
+      updateSemesterOptions(yearSelect, semSelect, false);
     });
 
     yearWrap.appendChild(yearLabel);
