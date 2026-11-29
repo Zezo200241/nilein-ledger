@@ -3978,9 +3978,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const bottomTier = document.createElement("div");
     bottomTier.className = "nilein-ft-bottom";
 
-    const loveNote = document.createElement("span");
-    loveNote.textContent = "صُنع بحب لطلاب محاسبة النيلين";
-    bottomTier.appendChild(loveNote);
+
 
     if (copyrightEl) {
       copyrightEl.style.textAlign = "center";
