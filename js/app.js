@@ -759,3 +759,93 @@
     }, true);
   }
 })();
+
+// === PREVIEW_DOWNLOAD_SHARE_FIX ===
+(() => {
+  function findActiveResourceMeta(clickedEl) {
+    const modal = clickedEl?.closest(".modal, .modal-backdrop, .modal-overlay, [role='dialog']") || document;
+    const titleEl = modal.querySelector("h2, h3, .preview-title, .resource-title, [data-preview-title]");
+    const title = (titleEl?.textContent || document.title || "مورد دراسي").trim();
+
+    let url = "";
+    const candidates = [
+      clickedEl?.getAttribute("data-url"),
+      clickedEl?.getAttribute("data-file-url"),
+      clickedEl?.getAttribute("href"),
+      modal.querySelector("[data-file-url]")?.getAttribute("data-file-url"),
+      modal.querySelector("[data-url]")?.getAttribute("data-url"),
+      modal.querySelector("a[href]")?.getAttribute("href"),
+      window.__ACTIVE_RESOURCE__?.file_url,
+      window.__ACTIVE_RESOURCE__?.url,
+      window.currentResource?.file_url,
+      window.currentResource?.url
+    ];
+
+    for (const c of candidates) {
+      if (c && typeof c === "string" && c.trim() && !c.trim().startsWith("#") && !c.trim().startsWith("javascript:")) {
+        url = c.trim();
+        break;
+      }
+    }
+
+    if (!url && Array.isArray(window.RESOURCES || window.materials || window.items)) {
+      const list = window.RESOURCES || window.materials || window.items;
+      const found = list.find(item => {
+        const t = (item?.title || item?.name || "").trim();
+        return t && title.includes(t);
+      });
+      if (found) {
+        url = (found.file_url || found.url || found.download_url || "").trim();
+      }
+    }
+
+    return { title, url };
+  }
+
+  document.addEventListener("click", async (e) => {
+    const target = e.target.closest("button, a");
+    if (!target) return;
+    const label = (target.textContent || "").trim();
+
+    if (label.includes("تنزيل الملف") || target.matches("[data-action='download'], .download-btn, #downloadResourceBtn")) {
+      const { title, url } = findActiveResourceMeta(target);
+      if (url) {
+        e.preventDefault();
+        const a = document.createElement("a");
+        a.href = url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.download = title || "file";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } else {
+        alert("رابط الملف غير متوفر حالياً لهذا المورد.");
+      }
+      return;
+    }
+
+    if (label.includes("مشاركة") || target.matches("[data-action='share'], .share-btn, #shareResourceBtn")) {
+      e.preventDefault();
+      const { title, url } = findActiveResourceMeta(target);
+      const shareUrl = url || window.location.href;
+      const shareText = `${title} — منصة محاسبة النيلين (الدفعة 33)`;
+
+      try {
+        if (navigator.share) {
+          await navigator.share({ title, text: shareText, url: shareUrl });
+          return;
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        alert("تم نسخ رابط المورد إلى الحافظة.");
+      } catch (_) {
+        prompt("انسخ رابط المورد:", shareUrl);
+      }
+    }
+  }, true);
+})();
