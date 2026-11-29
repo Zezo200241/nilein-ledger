@@ -3412,3 +3412,43 @@
     }
   });
 })();
+
+// === LEADERBOARD_IN_CONTRIBUTIONS_SECTION ===
+(() => {
+  function placeLeaderboardInsideContributions() {
+    const contribSec = document.getElementById("contributions");
+    if (!contribSec) return;
+
+    const lbSection =
+      document.querySelector('section[aria-label="لوحة صدارة المساهمين"]') ||
+      [...document.querySelectorAll("section")].find((s) =>
+        (s.textContent || "").includes("لوحة صدارة المساهمين")
+      );
+
+    if (lbSection && lbSection.parentElement !== contribSec) {
+      contribSec.appendChild(lbSection);
+    }
+  }
+
+  function runPlace() {
+    placeLeaderboardInsideContributions();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => {
+      runPlace();
+      setTimeout(runPlace, 120);
+      setTimeout(runPlace, 400);
+    }, { once: true });
+  } else {
+    runPlace();
+    setTimeout(runPlace, 120);
+    setTimeout(runPlace, 400);
+  }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest('[data-top-tab="contributions"], a[href="#contributions"]')) {
+      setTimeout(runPlace, 60);
+    }
+  });
+})();
