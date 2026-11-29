@@ -2256,9 +2256,20 @@
 })();
 
 
+
 // === STAGE4_3_QUICK_SAVED ===
 (() => {
   const STORAGE_KEY = "neelain-saved-courses";
+
+  const SHARE_ICON_SVG = `
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto;">
+      <circle cx="18" cy="5" r="3"></circle>
+      <circle cx="6" cy="12" r="3"></circle>
+      <circle cx="18" cy="19" r="3"></circle>
+      <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+      <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+    </svg>
+  `.trim();
 
   function readSavedSet() {
     try {
@@ -2275,9 +2286,28 @@
     } catch (_) {}
   }
 
+  function upgradeShareButtonIcon(parent, actionBtn) {
+    if (!parent) return;
+    const candidates = [...parent.querySelectorAll("button, a")].filter(
+      (el) => el !== actionBtn && el.id !== "previewSaveToggleBtn" && el.id !== "previewClose"
+    );
+
+    candidates.forEach((btn) => {
+      const txt = String(btn.textContent || "").trim();
+      if (txt.includes("مشاركة") || btn.id?.toLowerCase().includes("share") || btn.dataset?.share !== undefined) {
+        if (btn.dataset.shareIconApplied !== "true") {
+          btn.dataset.shareIconApplied = "true";
+          btn.innerHTML = `${SHARE_ICON_SVG}<span>مشاركة</span>`;
+        }
+      }
+    });
+  }
+
   function arrangePreviewActionsLayout(actionBtn) {
     const parent = actionBtn?.parentElement;
     if (!parent) return;
+
+    upgradeShareButtonIcon(parent, actionBtn);
 
     parent.style.display = "flex";
     parent.style.flexWrap = "wrap";
@@ -2285,24 +2315,31 @@
     parent.style.justifyContent = "space-between";
     parent.style.gap = "10px";
 
-    const shareBtn = parent.querySelector("#previewShare, [data-share], button:not(#previewSaveToggleBtn):not(#previewAction)");
-    actionBtn.style.flex = "1 1 160px";
+    const otherBtns = [...parent.querySelectorAll("button, a")].filter(
+      (el) => el !== actionBtn && el.id !== "previewSaveToggleBtn" && el.id !== "previewClose"
+    );
+
+    actionBtn.style.flex = "1 1 calc(50% - 5px)";
+    actionBtn.style.minWidth = "130px";
     actionBtn.style.minHeight = "44px";
     actionBtn.style.display = "inline-flex";
     actionBtn.style.alignItems = "center";
     actionBtn.style.justifyContent = "center";
+    actionBtn.style.gap = "6px";
     actionBtn.style.borderRadius = "14px";
     actionBtn.style.fontWeight = "700";
 
-    if (shareBtn && shareBtn !== actionBtn) {
-      shareBtn.style.flex = "1 1 115px";
-      shareBtn.style.minHeight = "44px";
-      shareBtn.style.display = "inline-flex";
-      shareBtn.style.alignItems = "center";
-      shareBtn.style.justifyContent = "center";
-      shareBtn.style.borderRadius = "14px";
-      shareBtn.style.fontWeight = "700";
-    }
+    otherBtns.forEach((btn) => {
+      btn.style.flex = "1 1 calc(50% - 5px)";
+      btn.style.minWidth = "130px";
+      btn.style.minHeight = "44px";
+      btn.style.display = "inline-flex";
+      btn.style.alignItems = "center";
+      btn.style.justifyContent = "center";
+      btn.style.gap = "6px";
+      btn.style.borderRadius = "14px";
+      btn.style.fontWeight = "700";
+    });
   }
 
   function syncBadgeAndButtons(resourceId) {
@@ -2349,10 +2386,10 @@
     }
 
     btn.style.cssText = [
-      "flex: 0 0 auto",
-      "min-width: 92px",
+      "flex: 1 1 100%",
+      "width: 100%",
       "min-height: 44px",
-      "padding: 0 14px",
+      "padding: 0 16px",
       "border-radius: 14px",
       "border: 1px solid var(--line, #e2e8f0)",
       "background: var(--surface, #fff)",
