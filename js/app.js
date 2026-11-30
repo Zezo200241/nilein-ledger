@@ -8,7 +8,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const yearsGrid = $("#yearsGrid"), resourceGrid = $("#resourceGrid"), searchInput = $("#searchInput"), searchClear = $("#searchClear"), splash = $("#splash");
   const yearNames = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
   let semesters = [], subjects = [], resources = [], downloadCounts = {};
-  let savedIds = new Set(JSON.parse(localStorage.getItem("neelain-saved-courses") || "[]"));
+  let savedIds = (() => { try { const v = JSON.parse(localStorage.getItem("neelain-saved-courses") || "[]"); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (_) { return new Set(); } })();
   let activeFilter = "الكل", activeYear = null, activeSemester = null, currentPreviewItem = null;
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -30,6 +30,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
   
   
+
+  window.__NILEIN_SYNC_SAVED__ = ids => { savedIds = new Set((Array.isArray(ids) ? ids : []).map(String)); updateSavedBadge(); refresh(); };
 
   function updateSavedBadge() {
     const b = $("#savedCountBadge"); if (b) b.textContent = String(savedIds.size);
@@ -1926,7 +1928,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if(!item)return "";
     const path=String(item.file_path||"").replace(/^\/+/, "");
     if(path){
-      try{const {data,error}=await db.storage.from("academic-resources").createSignedUrl(path,300);if(!error&&data?.signedUrl&&isSafeHttpUrl(data.signedUrl))return data.signedUrl;console.error("private resource preview signed URL:",error||"missing URL");}
+      try{const client=window.supabaseClient||window._supabase;if(!client?.storage)throw new Error("Supabase client unavailable");const {data,error}=await client.storage.from("academic-resources").createSignedUrl(path,300);if(!error&&data?.signedUrl&&isSafeHttpUrl(data.signedUrl))return data.signedUrl;console.error("private resource preview signed URL:",error||"missing URL");}
       catch(e){console.error("private resource preview exception:",e);}
       return "";
     }
@@ -1936,14 +1938,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function buildEmbedUrlForItem(itemUrl, kind) {
-    if (kind === "office") {
-      try {
-        const absUrl = new URL(itemUrl, window.location.origin).toString();
-        return `https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(absUrl)}`;
-      } catch (_) {
-        return itemUrl;
-      }
-    }
     return itemUrl;
   }
 
@@ -2034,6 +2028,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const kind=detectKindFromItem(item);
     if(!kind){resolveSeq++;currentKind=null;currentItems=[];currentIndex=0;const viewer=document.getElementById("inlineFileViewer"),canvas=document.getElementById("inlineViewerCanvas");if(viewer&&canvas){viewer.hidden=false;canvas.innerHTML='<div role="status" style="padding:22px;text-align:center;line-height:1.9">لا تتوفر معاينة داخل الموقع لهذا النوع من الملفات. استخدم زر «تنزيل الملف» لفتحه على جهازك.</div>';}return;}
 
+    if(kind==="office"){const viewer=document.getElementById("inlineFileViewer"),canvas=document.getElementById("inlineViewerCanvas");currentKind="office";currentItems=[];currentIndex=0;if(viewer&&canvas){viewer.hidden=false;canvas.innerHTML='<div role="status" style="padding:22px;text-align:center;line-height:1.9">ملفات Word وExcel وPowerPoint لا تُعايَن عبر خدمات خارجية. اضغط «تنزيل الملف» لفتحها بالتطبيق المناسب على جهازك.</div>';}return;}
     const seq = ++resolveSeq;
     const resolvedUrl = await resolvePreviewUrl(item);
     if (seq !== resolveSeq) return;
@@ -2248,7 +2243,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       quickBtn.textContent = isSaved ? "★ محفوظ" : "☆ حفظ";
       quickBtn.style.background = isSaved ? "rgba(245, 158, 11, 0.14)" : "var(--surface, #fff)";
       quickBtn.style.borderColor = isSaved ? "rgba(245, 158, 11, 0.55)" : "var(--line, #e2e8f0)";
-      quickBtn.style.color = isSaved ? "#d97706" : "var(--ink, #0f172a)";
+      quickBtn.style.color = isSaved ? "#d97706" : "var(--text, #0f172a)";
     }
   }
 
@@ -2269,14 +2264,14 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
 
     btn.style.cssText = [
-      "flex: 1 1 100%",
-      "width: 100%",
+      "flex: 1 1 calc(50% - 5px)",
+      "width: auto",
       "min-height: 44px",
       "padding: 0 16px",
       "border-radius: 14px",
       "border: 1px solid var(--line, #e2e8f0)",
       "background: var(--surface, #fff)",
-      "color: var(--ink, #0f172a)",
+      "color: var(--text, #0f172a)",
       "display: inline-flex",
       "align-items: center",
       "justify-content: center",
@@ -2301,6 +2296,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
           saved.add(id);
         }
         writeSavedSet(saved);
+        window.__NILEIN_SYNC_SAVED__?.([...saved]);
         syncBadgeAndButtons(id);
 
         const activeChip = document.querySelector(".filter-chip.active");

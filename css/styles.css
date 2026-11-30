@@ -1062,3 +1062,16 @@ small,
   flex-shrink: 0 !important;
   align-self: center !important;
 }
+
+/* Comprehensive preview stability fixes */
+.preview-dialog { max-height: calc(100dvh - 24px); overflow: auto; overscroll-behavior: contain; }
+.preview-shell { max-height: calc(100dvh - 24px); overflow-y: auto; overflow-x: hidden; padding-top: 54px; }
+.preview-close { overflow: visible !important; display: grid; place-items: center; line-height: 1 !important; font-size: 25px !important; }
+.preview-detail b { direction: ltr; unicode-bidi: isolate; }
+#inlineFileViewer, #inlineViewerCanvas { max-height: 58vh; overflow: auto; }
+#previewSaveToggleBtn { color: var(--text) !important; flex: 1 1 calc(50% - 5px) !important; min-width: 130px; }
+@media (max-width: 480px) {
+  .preview-shell { padding: 52px 16px 18px; }
+  .preview-actions-row { grid-template-columns: 1fr; }
+  #previewSaveToggleBtn { flex-basis: 100% !important; }
+}

@@ -162,7 +162,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       db.from("semesters").select("*,academic_years(level_no,name)").order("semester_no"),
       db.from("subjects").select("*,semesters(name,semester_no,academic_years(level_no))").order("name")
     ]);
-    if (yrRes.error) { message(yrRes.error.message); return; }
+    if (yrRes.error || semRes.error || subRes.error) { message("تعذر تحميل البنية الأكاديمية: " + [yrRes.error,semRes.error,subRes.error].filter(Boolean).map(x=>x.message).join(" | ")); return; }
     const years = yrRes.data || [];
     const sems = semRes.data || [];
     const subs = subRes.data || [];
@@ -201,7 +201,12 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   $("#yearForm").addEventListener("submit", async e => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const { error } = await db.from("academic_years").insert({ level_no: Number(f.get("level_no")), name: String(f.get("name")).trim(), is_active: true });
+    const level = Number(f.get("level_no"));
+    if (!Number.isInteger(level) || level < 1 || level > 4) { message("البنية الأكاديمية تقتصر على أربع سنوات فقط."); return; }
+    const { count: existingYearCount, error: yearCheckError } = await db.from("academic_years").select("id", {count:"exact",head:true}).eq("level_no",level);
+    if (yearCheckError) { message("تعذر التحقق من السنة: "+yearCheckError.message); return; }
+    if (existingYearCount) { message("هذه السنة موجودة بالفعل."); return; }
+    const { error } = await db.from("academic_years").insert({ level_no: level, name: String(f.get("name")).trim(), is_active: true });
     if (error) { message("فشل إضافة السنة: " + error.message); return; }
     e.currentTarget.reset();
     message("تمت إضافة السنة الدراسية.");
@@ -211,7 +216,14 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   $("#semesterForm").addEventListener("submit", async e => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
-    const { error } = await db.from("semesters").insert({ academic_year_id: f.get("academic_year_id"), semester_no: Number(f.get("semester_no")), name: String(f.get("name")).trim(), is_active: true });
+    const semesterNo = Number(f.get("semester_no"));
+    const { data: yearRow, error: yearLookupError } = await db.from("academic_years").select("level_no").eq("id",f.get("academic_year_id")).maybeSingle();
+    if (yearLookupError || !yearRow) { message("تعذر التحقق من السنة الدراسية."); return; }
+    if (yearRow.level_no < 1 || yearRow.level_no > 4 || !Number.isInteger(semesterNo) || semesterNo < 1 || semesterNo > 2) { message("المسموح سمستران فقط داخل إحدى السنوات الأربع."); return; }
+    const { count: existingSemesterCount, error: semesterCheckError } = await db.from("semesters").select("id",{count:"exact",head:true}).eq("academic_year_id",f.get("academic_year_id")).eq("semester_no",semesterNo);
+    if (semesterCheckError) { message("تعذر التحقق من السمستر: "+semesterCheckError.message); return; }
+    if (existingSemesterCount) { message("هذا السمستر موجود بالفعل."); return; }
+    const { error } = await db.from("semesters").insert({ academic_year_id: f.get("academic_year_id"), semester_no: semesterNo, name: String(f.get("name")).trim(), is_active: true });
     if (error) { message("فشل إضافة السمستر: " + error.message); return; }
     e.currentTarget.reset();
     message("تمت إضافة السمستر.");
@@ -385,8 +397,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const path = delRes.dataset.path;
       const { error } = await db.from("resources").delete().eq("id", delRes.dataset.delResource);
       if (error) { message("فشل الحذف: " + error.message); return; }
-      if (path) await db.storage.from("academic-resources").remove([path]).catch(() => {});
-      message("تم حذف المورد.");
+      if (path) { const { error: storageError } = await db.storage.from("academic-resources").remove([path]); if (storageError) { message("حُذف سجل المورد، لكن تعذر حذف الملف من التخزين: " + storageError.message + " — يلزم تنظيف الملف يدوياً."); await loadResources(); return; } }
+      message("تم حذف المورد والملف.");
       await loadResources();
       return;
     }

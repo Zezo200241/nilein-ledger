@@ -148,7 +148,7 @@
 
       <h3>1. السنوات الدراسية</h3>
       <form id="yearForm" class="admin-form">
-        <label>رقم المستوى (1 - 4)<input name="level_no" type="number" min="1" max="6" required></label>
+        <label>رقم المستوى (1 - 4)<input name="level_no" type="number" min="1" max="4" required></label>
         <label>اسم السنة<input name="name" placeholder="مثال: السنة الأولى" required></label>
         <button class="button button-primary wide" type="submit">إضافة سنة</button>
       </form>
@@ -157,7 +157,7 @@
       <h3>2. السمسترات</h3>
       <form id="semesterForm" class="admin-form">
         <label>السنة الدراسية<select name="academic_year_id" id="yearSelect" required></select></label>
-        <label>رقم السمستر (1 - 8)<input name="semester_no" type="number" min="1" max="12" required></label>
+        <label>رقم السمستر (1 - 8)<input name="semester_no" type="number" min="1" max="2" required></label>
         <label class="wide">اسم السمستر<input name="name" placeholder="مثال: السمستر الأول" required></label>
         <button class="button button-primary wide" type="submit">إضافة سمستر</button>
       </form>
