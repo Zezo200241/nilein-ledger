@@ -2415,7 +2415,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       return Number(downloadCounts[id]) || 0;
     }
     const text = card.textContent || "";
-    const match = text.match(/(\d+)\s*تنزيل/);
+    const match = text.match(/(\d+)\s*(?:تنزيل|تحميل)/);
     return match ? Number(match[1]) : 0;
   }
 
@@ -2540,7 +2540,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         return a.idx - b.idx;
       });
 
-      indexed.forEach(({ card }) => grid.appendChild(card));
+      if (!indexed.every((x, i) => x.card === cards[i])) indexed.forEach(({ card }) => grid.appendChild(card));
     }
 
     const visibleCards = cards.filter((c) => c.style.display !== "none" && !c.hidden);
@@ -2879,6 +2879,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function bindLeaderboard() {
+    window.__nileinRenderLB = renderLeaderboard;
     renderLeaderboard();
     injectNameConsistencyNotice();
 
