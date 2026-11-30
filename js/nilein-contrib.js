@@ -26,7 +26,7 @@
     function sync(){
       if(type && !type.value) type.value="resource";
       var isRes = !type || type.value==="resource";
-      if(grp) grp.hidden=!isRes;
+      if(grp){ grp.hidden=!isRes; grp.setAttribute("data-open", isRes ? "1" : "0"); }
       [yr,sem,subj,file].forEach(function(el){ if(el) el.required=isRes; });
       if(content){ content.required=!isRes; }
       if(note) note.textContent = isRes ? "ملاحظة إضافية للمشرفين (اختياري)" : "التفاصيل أو الملاحظة";
