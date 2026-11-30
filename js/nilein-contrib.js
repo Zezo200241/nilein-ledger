@@ -102,3 +102,28 @@
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();
+
+/* لوحة الصدارة: المساهمات المنشورة (RPC get_published_contributions) + عدادات التنزيل */
+(function () {
+  var tries = 0;
+  function db(){ return window.supabaseClient || window._supabase; }
+  async function loadLeaderboard() {
+    var c = db();
+    if (!c) { if (tries++ < 15) setTimeout(loadLeaderboard, 600); return; }
+    try {
+      var a = await c.rpc("get_published_contributions");
+      if (a.error) { console.error("leaderboard:", a.error); return; }
+      var d = await c.rpc("get_resource_download_counts");
+      var map = {};
+      ((d && d.data) || []).forEach(function (x) { map[String(x.resource_id)] = Number(x.download_count) || 0; });
+      window.nileinData = {
+        resources: (a.data || []).map(function (x) { return { id: String(x.resource_id), contributor_name: x.submitter_name || "" }; }),
+        downloadCounts: map
+      };
+      if (window.__nileinRenderLB) window.__nileinRenderLB();
+    } catch (e) { console.error("leaderboard failed", e); }
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(loadLeaderboard, 300); });
+  else setTimeout(loadLeaderboard, 300);
+  document.addEventListener("visibilitychange", function(){ if (!document.hidden) loadLeaderboard(); });
+})();
