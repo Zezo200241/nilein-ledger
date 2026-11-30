@@ -134,59 +134,25 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
       <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div>
       <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>`;
-    const act = $("#previewAction");
-    if (act) {
-      act.disabled = !r.file_path && !r.external_url;
-      act.textContent = r.file_path ? "تنزيل الملف ↓" : r.external_url ? "فتح الرابط ↗" : "غير متاح";
-      act.onclick = async () => {
-        try {
-          const rawExt = (r.external_url || "").trim();
-          if (rawExt && !r.file_path) {
-            const fixedExt = /^https?:\/\//i.test(rawExt) ? rawExt : "https://" + rawExt.replace(/^\/+/, "");
-            window.open(fixedExt, "_blank", "noopener,noreferrer");
-            return;
+    const act=$("#previewAction");
+    if(act){act.disabled=!r.file_path&&!r.external_url;act.textContent=r.file_path?"تنزيل الملف ↓":r.external_url?"فتح الرابط ↗":"غير متاح";
+      act.onclick=async()=>{
+        if(act.dataset.busy==="1")return;act.dataset.busy="1";act.disabled=true;const old=act.textContent;act.textContent="جارٍ تجهيز الملف…";
+        try{
+          const ext=String(r.external_url||"").trim();
+          if(ext&&!r.file_path){window.open(/^https?:\/\//i.test(ext)?ext:"https://"+ext.replace(/^\/+/, ""),"_blank","noopener,noreferrer");return;}
+          const path=String(r.file_path||"").replace(/^\/+/, "");if(!path)throw Error("لا يوجد مسار ملف لهذا المورد.");
+          const {data,error}=await db.storage.from("academic-resources").createSignedUrl(path,300,{download:r.file_name||true});
+          if(error||!data?.signedUrl)throw Error(error?.message||"تعذر إنشاء رابط آمن للملف الخاص.");
+          const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.download=r.file_name||r.title||"file";document.body.appendChild(a);a.click();a.remove();
+          if(r.id){const {data:count,error:rpcError}=await db.rpc("register_resource_download",{p_resource_id:r.id});
+            if(rpcError){toast("تم طلب الملف، لكن تعذر تحديث عداد التنزيلات.");console.error(rpcError);}
+            else{downloadCounts[r.id]=Number(count??(Number(downloadCounts[r.id]||0)+1));const d=$("#previewDetails");if(d)d.innerHTML=`
+              <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div><div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
+              <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div><div class="preview-detail"><b>${downloadCounts[r.id]}</b><span>التنزيلات</span></div>`;renderResources();}
           }
-          const cleanPath = String(r.file_path || "").replace(/^\/+/, "");
-          if (!cleanPath) {
-            alert("لا يوجد مسار ملف لهذا المورد.");
-            return;
-          }
-          const { data, error } = await db.storage
-            .from("academic-resources")
-            .createSignedUrl(cleanPath, 120, { download: r.file_name || true });
-          let targetUrl = (!error && data?.signedUrl) ? data.signedUrl : "";
-          if (!targetUrl) {
-            const { data: pub } = db.storage.from("academic-resources").getPublicUrl(cleanPath);
-            targetUrl = pub?.publicUrl || "";
-          }
-          if (!targetUrl) {
-            alert("تعذر توليد رابط التنزيل: " + (error?.message || "تحقق من صلاحيات الملف في Storage"));
-            return;
-          }
-          const a = document.createElement("a");
-          a.href = targetUrl;
-          a.target = "_blank";
-          a.rel = "noopener noreferrer";
-          a.download = r.file_name || r.title || "file";
-          document.body.appendChild(a);
-          a.click();
-          a.remove();
-          if (r?.id) {
-            try { await db.rpc("register_resource_download", { p_resource_id: r.id }); } catch (_) {}
-            downloadCounts[r.id] = Number(downloadCounts[r.id] || 0) + 1;
-            const detEl = document.getElementById("previewDetails");
-            if (detEl) {
-              detEl.innerHTML = `
-                <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div>
-                <div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
-                <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div>
-                <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>`;
-            }
-            if (typeof renderResources === "function") renderResources();
-          }
-        } catch (err) {
-          alert("حدث خطأ أثناء التنزيل: " + (err?.message || err));
-        }
+        }catch(e){toast("تعذر فتح الملف: "+(e?.message||e));console.error(e);}
+        finally{act.dataset.busy="0";act.disabled=!r.file_path&&!r.external_url;act.textContent=old;}
       };
     }
     $("#previewDialog")?.showModal();
@@ -208,61 +174,40 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
     el.textContent = String(Math.max(1, n));
   }
-  async function loadData() {
-    renderYears();
-    try {
-      const [se, sub, res, cnt] = await Promise.all([
-        db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active", true).order("semester_no"),
-        db.from("subjects").select("id,semester_id,name,description").eq("is_active", true).order("name"),
-        db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,created_at").eq("status", "published").order("created_at", { ascending: false }),
+  async function loadData(){
+    renderYears();const state={semesters:null,subjects:null,resources:null,downloads:null};
+    try{
+      const [se,sub,res,cnt]=await Promise.all([
+        db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active",true).order("semester_no"),
+        db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),
+        db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
         db.rpc("get_resource_download_counts")
       ]);
-      if (!se.error && se.data) semesters = se.data.map(s => ({ id: s.id, semester_no: s.semester_no, name: s.name, level_no: s.academic_years?.level_no || 1 }));
-      if (!sub.error && sub.data) subjects = sub.data;
-      if (!cnt.error && cnt.data) downloadCounts = Object.fromEntries(cnt.data.map(x => [x.resource_id, Number(x.download_count)]));
-      if (res.error) { console.error("resources fetch error:", res.error); }
-      if (!res.error && res.data) {
-        resources = res.data.map(r => {
-          const subObj = subjects.find(s => String(s.id) === String(r.subject_id)) || r.subjects || null;
-          const semObj = semesters.find(s => String(s.id) === String(subObj?.semester_id)) || subObj?.semesters || null;
-          const sem = r.subjects?.semesters || semObj;
-          const y = Number(semObj?.level_no || sem?.academic_years?.level_no || 1) || 1;
-          const sn = Number(semObj?.semester_no || sem?.semester_no || 1) || 1;
-          return {
-            ...r,
-            year: y,
-            semester: sn,
-            year_label: "السنة " + y,
-            semester_label: sem?.name || ("السمستر " + sn),
-            ...(() => {
-              const nameOrPath = String(r.file_name || r.file_path || r.external_url || "").toLowerCase();
-              const extMatch = nameOrPath.match(/\.([a-z0-9]+)(?:\?|#|$)/i);
-              const ext = extMatch ? extMatch[1].toLowerCase() : "";
-              if (ext === "pdf" || r.resource_type === "pdf") {
-                return { display_type: "محاضرات", format: "PDF" };
-              }
-              if (["png", "jpg", "jpeg", "webp", "gif"].includes(ext) || r.resource_type === "image") {
-                return { display_type: "ملخصات", format: "IMG" };
-              }
-              if (["doc", "docx"].includes(ext) || r.resource_type === "document") {
-                return { display_type: "شيتات", format: "DOC" };
-              }
-              return {
-                display_type: ({ link:"ملخصات", other:"ملفات" })[r.resource_type] || "ملفات",
-                format: ({ link:"LINK", other:"FILE" })[r.resource_type] || "FILE"
-              };
-            })(),
-            size_label: fmtSize(r.file_size)
-          };
+      state.semesters=se.error?.message||null;state.subjects=sub.error?.message||null;state.resources=res.error?.message||null;state.downloads=cnt.error?.message||null;
+      if(se.error)console.error("semesters fetch:",se.error);if(sub.error)console.error("subjects fetch:",sub.error);if(cnt.error)console.error("download counts:",cnt.error);
+      if(!se.error&&se.data)semesters=se.data.map(x=>({id:x.id,semester_no:x.semester_no,name:x.name,level_no:x.academic_years?.level_no||1}));
+      if(!sub.error&&sub.data)subjects=sub.data;if(!cnt.error&&cnt.data)downloadCounts=Object.fromEntries(cnt.data.map(x=>[x.resource_id,Number(x.download_count)]));
+      if(res.error){resources=[];console.error("resources fetch:",res.error);if($("#emptyTitle"))$("#emptyTitle").textContent="تعذر تحميل المستندات";if($("#emptyDesc"))$("#emptyDesc").textContent="حدث خطأ أثناء الاتصال بمكتبة المستندات. أعد تحميل الصفحة، وإذا استمرت المشكلة أبلغ المشرفين.";if($("#emptyState"))$("#emptyState").hidden=false;toast("تعذر جلب المستندات: "+res.error.message);}
+      else{
+        resources=(res.data||[]).map(r=>{
+          const su=subjects.find(x=>String(x.id)===String(r.subject_id))||r.subjects||null,sm=semesters.find(x=>String(x.id)===String(su?.semester_id))||su?.semesters||null;
+          const y=Number(sm?.level_no||sm?.academic_years?.level_no||1)||1,sn=Number(sm?.semester_no||1)||1;
+          return {...r,year:y,semester:sn,year_label:"السنة "+y,semester_label:sm?.name||("السمستر "+sn),
+            ...(()=>{const n=String(r.file_name||r.file_path||r.external_url||"").toLowerCase().split("?")[0].split("#")[0],ext=(n.match(/\.([a-z0-9]{1,10})$/i)||[])[1]?.toLowerCase()||"";
+              if(ext==="pdf"||r.resource_type==="pdf")return{display_type:"محاضرات",format:"PDF"};
+              if(["png","jpg","jpeg","webp","gif","bmp","svg"].includes(ext)||r.resource_type==="image")return{display_type:"ملخصات",format:"IMG"};
+              if(["doc","docx"].includes(ext)||r.resource_type==="document")return{display_type:"شيتات",format:"DOC"};
+              if(["xls","xlsx","csv"].includes(ext))return{display_type:"شيتات",format:ext.toUpperCase()};
+              if(["ppt","pptx"].includes(ext))return{display_type:"محاضرات",format:ext.toUpperCase()};
+              if(ext==="txt")return{display_type:"ملخصات",format:"TXT"};
+              if(["zip","rar","7z"].includes(ext))return{display_type:"ملفات",format:ext.toUpperCase()};
+              return{display_type:({link:"ملخصات",other:"ملفات"})[r.resource_type]||"ملفات",format:({link:"LINK",other:"FILE"})[r.resource_type]||(ext?ext.toUpperCase():"FILE")};
+            })(),size_label:fmtSize(r.file_size)};
         });
       }
-      const sel = $("#subSubject");
-      if (sel) sel.innerHTML = '<option value="">غير محدد / عام</option>' + subjects.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-    } catch (e) {
-      console.error(e);
-    }
-    updateSavedBadge();
-    refresh();
+      const sel=$("#subSubject");if(sel)sel.innerHTML='<option value="">غير محدد / عام</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
+    }catch(e){resources=[];console.error("library load failed:",e);if($("#emptyTitle"))$("#emptyTitle").textContent="تعذر تحميل المكتبة";if($("#emptyDesc"))$("#emptyDesc").textContent="تحقق من الاتصال ثم أعد تحميل الصفحة. تفاصيل الخطأ في سجل المتصفح.";if($("#emptyState"))$("#emptyState").hidden=false;toast("تعذر تحميل المكتبة: "+(e?.message||e));}
+    window.__NILEIN_LOAD_STATE__=state;updateSavedBadge();refresh();
   }
   yearsGrid?.addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
@@ -830,39 +775,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 // === STAGE1_UNIFIED_DATA_LAYER ===
 (() => {
   window.resolveResourceUrl = async function(item, opts = {}) {
-    if (!item || typeof item !== "object") return "";
-    const rawExt = String(item.external_url || "").trim();
-    if (rawExt && !item.file_path) {
-      return /^https?:\/\//i.test(rawExt) ? rawExt : "https://" + rawExt.replace(/^\/+/, "");
-    }
-
-    const rawDirect = String(item.file_url || item.url || "").trim();
-    if (rawDirect && /^https?:\/\//i.test(rawDirect)) {
-      return rawDirect;
-    }
-
-    const cleanPath = String(item.file_path || "").replace(/^\/+/, "");
-    if (!cleanPath) return "";
-
-    const client = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
-    if (!client?.storage) return "";
-
-    const expiresIn = Number(opts.expiresIn) || 120;
-    const downloadOpt = opts.asDownload !== false ? (item.file_name || true) : false;
-
-    try {
-      const { data, error } = await client.storage
-        .from("academic-resources")
-        .createSignedUrl(cleanPath, expiresIn, downloadOpt ? { download: downloadOpt } : undefined);
-      if (!error && data?.signedUrl) return data.signedUrl;
-    } catch (_) {}
-
-    try {
-      const { data: pub } = client.storage.from("academic-resources").getPublicUrl(cleanPath);
-      if (pub?.publicUrl) return pub.publicUrl;
-    } catch (_) {}
-
+    if(!item||typeof item!=="object")return "";
+    const external=String(item.external_url||"").trim();
+    if(external&&!item.file_path)return /^https?:\/\//i.test(external)?external:"https://"+external.replace(/^\/+/, "");
+    const path=String(item.file_path||"").replace(/^\/+/, "");if(!path)return "";
+    const client=window.supabaseClient||window._supabase||(typeof db!=="undefined"?db:null);
+    if(!client?.storage)return "";
+    try{const {data,error}=await client.storage.from("academic-resources").createSignedUrl(path,Number(opts.expiresIn)||300,opts.asDownload===false?undefined:{download:item.file_name||true});if(!error&&data?.signedUrl)return data.signedUrl;console.error("private resource signed URL:",error||"missing URL");}
+    catch(e){console.error("private resource signed URL exception:",e);}
     return "";
+
   };
 
   window.nileinData = Object.assign(window.nileinData || {}, {
@@ -1991,59 +1913,25 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
   }
 
-  function detectKindFromItem(item) {
-    const joined = [
-      item?.format,
-      item?.resource_type,
-      item?.display_type,
-      item?.file_name,
-      item?.file_path,
-      item?.external_url
-    ].filter(Boolean).join(" ").toLowerCase();
-
-    if (/(^|[\s._/-])pdf([\s._/?#-]|$)/i.test(joined) || /\.pdf(\?|#|$)/i.test(joined)) {
-      return "pdf";
-    }
-    if (
-      /(^|[\s._/-])(img|image|png|jpg|jpeg|webp|gif)([\s._/?#-]|$)/i.test(joined) ||
-      /\.(png|jpe?g|webp|gif|bmp|svg)(\?|#|$)/i.test(joined)
-    ) {
-      return "image";
-    }
-    if (
-      /(^|[\s._/-])(doc|docx|word)([\s._/?#-]|$)/i.test(joined) ||
-      /\.(docx?)(\?|#|$)/i.test(joined)
-    ) {
-      return "office";
-    }
+  function detectKindFromItem(item){
+    const q=[item?.format,item?.resource_type,item?.display_type,item?.file_name,item?.file_path,item?.external_url].filter(Boolean).join(" ").toLowerCase();
+    if(/(^|[\s._/-])pdf([\s._/?#-]|$)/i.test(q)||/\.pdf(\?|#|$)/i.test(q))return "pdf";
+    if(/(^|[\s._/-])(img|image|png|jpg|jpeg|webp|gif)([\s._/?#-]|$)/i.test(q)||/\.(png|jpe?g|webp|gif|bmp|svg)(\?|#|$)/i.test(q))return "image";
+    if(/(^|[\s._/-])(doc|docx|word|xls|xlsx|excel|ppt|pptx|powerpoint)([\s._/?#-]|$)/i.test(q)||/\.(docx?|xlsx?|pptx?)(\?|#|$)/i.test(q))return "office";
+    if(/(^|[\s._/-])(txt|text|csv)([\s._/?#-]|$)/i.test(q)||/\.(txt|csv)(\?|#|$)/i.test(q))return "text";
     return null;
   }
 
-  async function resolvePreviewUrl(item) {
-    if (!item) return "";
-    const cleanPath = String(item.file_path || "").replace(/^\/+/, "");
-    if (cleanPath && typeof db !== "undefined" && db?.storage) {
-      try {
-        const { data, error } = await db.storage
-          .from("academic-resources")
-          .createSignedUrl(cleanPath, 300);
-        if (!error && data?.signedUrl && isSafeHttpUrl(data.signedUrl)) {
-          return data.signedUrl;
-        }
-      } catch (_) {}
-      try {
-        const { data: pub } = db.storage.from("academic-resources").getPublicUrl(cleanPath);
-        if (pub?.publicUrl && isSafeHttpUrl(pub.publicUrl)) {
-          return pub.publicUrl;
-        }
-      } catch (_) {}
+  async function resolvePreviewUrl(item){
+    if(!item)return "";
+    const path=String(item.file_path||"").replace(/^\/+/, "");
+    if(path){
+      try{const {data,error}=await db.storage.from("academic-resources").createSignedUrl(path,300);if(!error&&data?.signedUrl&&isSafeHttpUrl(data.signedUrl))return data.signedUrl;console.error("private resource preview signed URL:",error||"missing URL");}
+      catch(e){console.error("private resource preview exception:",e);}
+      return "";
     }
-
-    const extUrl = String(item.external_url || "").trim();
-    if (extUrl) {
-      const fixed = /^https?:\/\//i.test(extUrl) ? extUrl : "https://" + extUrl.replace(/^\/+/, "");
-      if (isSafeHttpUrl(fixed)) return fixed;
-    }
+    const ext=String(item.external_url||"").trim();
+    if(ext){const u=/^https?:\/\//i.test(ext)?ext:"https://"+ext.replace(/^\/+/, "");if(isSafeHttpUrl(u))return u;}
     return "";
   }
 
@@ -2113,14 +2001,10 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       img.alt = document.getElementById("previewTitle")?.textContent || "معاينة الصورة";
       img.loading = "lazy";
       canvas.appendChild(img);
-    } else if (currentKind === "pdf" || currentKind === "office") {
-      const frame = document.createElement("iframe");
-      frame.className = "inline-viewer-pdf";
-      frame.src = buildEmbedUrlForItem(item, currentKind);
-      frame.title = document.getElementById("previewTitle")?.textContent || "معاينة الملف";
-      canvas.appendChild(frame);
+    } else if(currentKind==="pdf"||currentKind==="office"||currentKind==="text"){
+      const frame=document.createElement("iframe");frame.className="inline-viewer-pdf";frame.src=currentKind==="text"?item:buildEmbedUrlForItem(item,currentKind);
+      frame.title=document.getElementById("previewTitle")?.textContent||"معاينة الملف";frame.setAttribute("loading","lazy");canvas.appendChild(frame);
     }
-
     applyZoomAndNavUI();
   }
 
@@ -2147,20 +2031,14 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       return;
     }
 
-    const kind = detectKindFromItem(item);
-    if (!kind) {
-      resetInlineViewer();
-      return;
-    }
+    const kind=detectKindFromItem(item);
+    if(!kind){resolveSeq++;currentKind=null;currentItems=[];currentIndex=0;const viewer=document.getElementById("inlineFileViewer"),canvas=document.getElementById("inlineViewerCanvas");if(viewer&&canvas){viewer.hidden=false;canvas.innerHTML='<div role="status" style="padding:22px;text-align:center;line-height:1.9">لا تتوفر معاينة داخل الموقع لهذا النوع من الملفات. استخدم زر «تنزيل الملف» لفتحه على جهازك.</div>';}return;}
 
     const seq = ++resolveSeq;
     const resolvedUrl = await resolvePreviewUrl(item);
     if (seq !== resolveSeq) return;
 
-    if (!resolvedUrl) {
-      resetInlineViewer();
-      return;
-    }
+    if(!resolvedUrl){const viewer=document.getElementById("inlineFileViewer"),canvas=document.getElementById("inlineViewerCanvas");if(viewer&&canvas){viewer.hidden=false;canvas.innerHTML='<div role="alert" style="padding:22px;text-align:center;line-height:1.9">تعذر إنشاء رابط المعاينة الآمن. أغلق النافذة ثم جرّب التنزيل، أو أبلغ المشرف إذا تكررت المشكلة.</div>';}return;}
 
     const sig = `${item.id || ""}|${kind}|${resolvedUrl}`;
     if (sig === lastRenderedSignature) return;
