@@ -1,3 +1,23 @@
+/* === NILEIN_SAFE_OBSERVER (B7) === */
+(function(){
+  if (window.__NILEIN_SAFE_OBSERVER__) return; window.__NILEIN_SAFE_OBSERVER__ = true;
+  const Native = window.MutationObserver; if (!Native) return;
+  window.MutationObserver = function (cb) {
+    let busy = false, t = null;
+    const inner = new Native(function (m, o) {
+      if (busy) return; clearTimeout(t);
+      t = setTimeout(function () { busy = true; try { cb(m, o); } finally { setTimeout(function(){ busy = false; }, 50); } }, 120);
+    });
+    const ob = inner.observe.bind(inner);
+    inner.observe = function (target, opts) {
+      if (target === document.body || target === document.documentElement || target === document) return;
+      return ob(target, opts);
+    };
+    return inner;
+  };
+  window.MutationObserver.prototype = Native.prototype;
+})();
+
 window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين – الدفعة 33»؟", "a": "هي مساحة أكاديمية تنظيمية صممها ويديرها طلاب الدفعة 33 بكلية التجارة – جامعة النيلين، بهدف تجميع المقررات الدراسية، الشيتات، الملخصات، والامتحانات السابقة في مكان واحد يسهل الوصول إليه دون عناء البحث في القنوات المتفرقة."}, {"q": "كيف أصل إلى مواد وملفات سمستر معين؟", "a": "يمكنك التوجه إلى قسم «السنوات الدراسية» واختيار السنة ثم السمستر المطلوب، أو استخدام شريط البحث السريع في «المكتبة الدراسية» (أو اختصار Ctrl + K) للبحث باسم المقرر أو تصنيف الملف (محاضرات، شيتات، امتحانات، ملخصات)."}, {"q": "كيف تعمل ميزة «محفوظاتي»؟", "a": "تتيح لك ميزة «محفوظاتي» وضع علامة نجمة (★) على المقررات أو الملفات المهمة لديك لتتمكن من الوصول إليها بسرعة لاحقاً دون الحاجة لإعادة البحث عنها في كل مرة."}, {"q": "لديّ شيتات أو ملخصات، كيف أشاركها مع الدفعة؟", "a": "يمكنك المساهمة بسهولة من خلال الضغط على زر «رفع مستند أو مرجع دراسي» في قسم بوابة المشاركة الطلابية، ثم تحديد السنة والسمستر والمقرر وإرفاق الملف (PDF أو صورة). سيصل الملف إلى المشرفين لمراجعته واعتماده في المكتبة."}, {"q": "كم يستغرق ظهور الملف الذي قمت برفعه في المكتبة؟", "a": "تخضع جميع الملفات المرفوعة لمراجعة سريعة من قبل مشرفي المنصة للتأكد من وضوحها وصحة تصنيفها وعدم تكرارها، وتُعتمد وتُنشر في المكتبة عادةً خلال 24 ساعة."}, {"q": "وجدت ملفاً ناقصاً أو خطأً في اسم مقرر، كيف أبلغ عنه؟", "a": "من خلال نافذة «تواصل مع المشرفين»، اختر نوع المساهمة (بلاغ عن ملف ناقص أو خطأ، أو مقترح تحديث جدول)، واكتب التفاصيل وسنقوم بالتعديل فوراً."}, {"q": "هل المنصة رسمية وتابعة لإدارة الكلية؟", "a": "المنصة هي مبادرة طلابية مستقلة لخدمة وتنظيم شؤون طلاب الدفعة 33 وتسهيل دراستهم، ولا تُغني عن متابعة الإعلانات الرسمية الصادرة عن إدارة كلية التجارة أو منصة التعليم الإلكتروني للجامعة."}];
 (() => {
   "use strict";
@@ -61,7 +81,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         || (activeFilter === "محفوظاتي" && savedIds.has(r.id))
         || r.display_type === activeFilter
         || (activeFilter === "شيتات" && (r.resource_type === "document" || String(r.display_type).includes("شيت")));
-      const hay = norm([r.title, sub?.name, r.description, r.display_type, y, sn].join(" "));
+      const hay = norm([r.title, sub?.name, r.subject_name, r.description, r.display_type, y, sn].join(" "));
       return okYear && okSem && okFilter && (!q || hay.includes(q));
     });
   }
@@ -73,6 +93,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     w.hidden = false;
     w.innerHTML = `<button class="semester-chip ${!activeSemester ? "active" : ""}" data-semester="all">الكل</button>` +
       list.map(s => `<button class="semester-chip ${activeSemester === s.semester_no ? "active" : ""}" data-semester="${s.semester_no}">${esc(s.name || "السمستر " + s.semester_no)}</button>`).join("");
+  }
+
+
+  function __sectioned(items, card) {
+    const off = items.filter(r => r.content_category === "official");
+    const add = items.filter(r => r.content_category !== "official");
+    const head = t => `<h4 class="res-section-title" style="grid-column:1/-1;margin:.6rem 0 .2rem;font-size:1rem;opacity:.85">${t}</h4>`;
+    return (off.length ? head("المستندات الرسمية للجامعة") + off.map(card).join("") : "")
+         + (add.length ? head("المراجع والملفات الإضافية") + add.map(card).join("") : "");
   }
 
   function renderResources() {
@@ -89,7 +118,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     resourceGrid.innerHTML = [...groups].map(([, g]) => `
       <section class="subject-group">
         <header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تحميل</span></header>
-        <div class="subject-resources">${g.items.map(r => `
+        <div class="subject-resources">${__sectioned(g.items, r => `
           <article class="resource-card" data-type="${esc(r.display_type)}">
             <div class="file-icon">${esc(r.format)}</div>
             <div class="resource-info">
@@ -105,10 +134,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}">${savedIds.has(r.id) ? "★" : "☆"}</button>
               <button class="file-open" data-id="${esc(r.id)}">↗</button>
             </div>
-          </article>`).join("")}</div>
+          </article>`)}</div>
       </section>`).join("");
 
     const empty = $("#emptyState");
+    if (empty && list.length === 0) {
+      const none = !resources.length;
+      const t = $("#emptyTitle"), d = $("#emptyDesc");
+      if (t) t.textContent = none ? "لا توجد مواد مضافة حالياً" : "لا نتائج لهذا الفلتر";
+      if (d) d.textContent = none ? "ستظهر المستندات هنا فور اعتمادها من المشرفين." : "جرّب تغيير السنة أو السمستر أو كلمة البحث.";
+    }
     if (empty) {
       empty.hidden = list.length > 0;
       resourceGrid.hidden = list.length === 0;
@@ -182,7 +217,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const [se,sub,res,cnt]=await Promise.all([
         db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active",true).order("semester_no"),
         db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),
-        db.from("resources").select("id,subject_id,title,description,resource_type,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
+        db.from("resources").select("id,subject_id,title,description,resource_type,content_category,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
         db.rpc("get_resource_download_counts")
       ]);
       state.semesters=se.error?.message||null;state.subjects=sub.error?.message||null;state.resources=res.error?.message||null;state.downloads=cnt.error?.message||null;
@@ -194,7 +229,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         resources=(res.data||[]).map(r=>{
           const su=subjects.find(x=>String(x.id)===String(r.subject_id))||r.subjects||null,sm=semesters.find(x=>String(x.id)===String(su?.semester_id))||su?.semesters||null;
           const y=Number(sm?.level_no||sm?.academic_years?.level_no||1)||1,sn=Number(sm?.semester_no||1)||1;
-          return {...r,year:y,semester:sn,year_label:"السنة "+y,semester_label:sm?.name||("السمستر "+sn),
+          return {...r,subject_name:(su?.name||""),content_category:(r.content_category||"additional"),year:y,semester:sn,year_label:"السنة "+y,semester_label:sm?.name||("السمستر "+sn),
             ...(()=>{const n=String(r.file_name||r.file_path||r.external_url||"").toLowerCase().split("?")[0].split("#")[0],ext=(n.match(/\.([a-z0-9]{1,10})$/i)||[])[1]?.toLowerCase()||"";
               if(ext==="pdf"||r.resource_type==="pdf")return{display_type:"محاضرات",format:"PDF"};
               if(["png","jpg","jpeg","webp","gif","bmp","svg"].includes(ext)||r.resource_type==="image")return{display_type:"ملخصات",format:"IMG"};
@@ -231,10 +266,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const op = e.target.closest("[data-id]");
     if (op) { const r = resources.find(x => x.id === op.dataset.id); if (r) openPreview(r); }
   });
-  if(searchInput){searchInput.disabled=false;searchInput.readOnly=false;}searchInput?.addEventListener("keydown",e=>{if(e.key==="Escape"||e.key==="Enter")searchInput.blur();});let composing=false; let lastVal="";searchInput?.addEventListener("compositionstart",()=>{composing=true});searchInput?.addEventListener("compositionend",()=>{composing=false;if(searchClear)searchClear.hidden=!searchInput.value;refresh()});searchInput?.addEventListener("input", () => { if(composing) return; if(searchInput && searchInput.value === lastVal) return; lastVal = searchInput ? searchInput.value : "";
+  /* NILEIN_SEARCH_DEBOUNCE (B4) */
+  if (searchInput) { searchInput.disabled = false; searchInput.readOnly = false; }
+  let __searchTimer = null;
+  searchInput?.addEventListener("input", () => {
     if (searchClear) searchClear.hidden = !searchInput.value;
-    refresh();
+    clearTimeout(__searchTimer);
+    __searchTimer = setTimeout(refresh, 220);
   });
+  searchInput?.addEventListener("keydown", e => { if (e.key === "Escape") { searchInput.value = ""; if (searchClear) searchClear.hidden = true; refresh(); } });
   searchClear?.addEventListener("click", () => {
     if (!searchInput) return;
     searchInput.value = ""; if (searchClear) searchClear.hidden = true; refresh(); searchInput.focus();
@@ -3365,8 +3405,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         el.textContent = txt === "★" ? "محفوظ" : "حفظ";
       } else if (txt === "↗") {
         el.textContent = "فتح";
-      } else if (txt === "×" || txt === "مسح ×") {
-        el/* scoped to search clear button */ .textContent = "مسح";
+      } else if ((txt === "×" || txt === "مسح ×") && el.id === "searchClear") {
+        el.textContent = "×";
       }
     });
   }
@@ -3377,7 +3417,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (!desc) return;
     if (desc.children.length > 0) return;
     const t = (desc.textContent || "").trim();
-    if (!t || t.includes("لا توجد مواد") || t.includes("لم يتم العثور") || t.includes("ستظهر المقررات") || t.includes("resources=")) {
+    if (!t) {
       desc.textContent = "لم تجد مادتك؟ جرّب كلمة بحث أخرى أو ساعدنا بإضافتها من بوابة المشاركة.";
     }
   }

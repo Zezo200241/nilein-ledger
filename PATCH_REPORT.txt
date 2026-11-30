@@ -1,0 +1,26 @@
+تقرير 20261130_092943
+الإصدار: v33-20261130_092943
+
+[B7] أُضيف مراقب آمن
+[B1] تم
+[B4] تم
+[B2-map] تم
+[B2-search] تم
+[P3-select] تم
+[P3-open] تم
+[P3-close] تم
+[P3] أُضيفت دالة التقسيم
+[B3] تم
+[P2] js/nilein-contrib.js
+[P2] رُبطت الوحدة
+[P4] استُبدل بـ RPC
+[P4-select] تم
+[P4-meta] تم
+[P4-size] تم
+[P4-cat] تم
+[P4] حقل التصنيف في admin.html
+[B8] .gitignore
+[CHECK] js/app.js: سليم
+[CHECK] js/admin.js: سليم
+[CHECK] js/nilein-contrib.js: سليم
+[INFO] كتل STAGE القديمة (B6) لم تُحذف آلياً
