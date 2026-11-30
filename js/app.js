@@ -3063,6 +3063,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function applyTaskMode() {
+    return; /* v33: معطّل - يتعارض مع نموذج المساهمة الجديد */
     const ctx = findFormContext();
     if (!ctx) return;
 
