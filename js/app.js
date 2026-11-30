@@ -360,8 +360,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       sp.classList.add("is-leaving", "is-done");
       sp.style.pointerEvents = "none";
       setTimeout(() => sp.parentNode && sp.remove(), 450);
-    }, 4300);
-    setTimeout(() => sp.parentNode && sp.remove(), 5200);
+    }, 5600);
+    setTimeout(() => sp.parentNode && sp.remove(), 6500);
   }
   document.querySelectorAll("[data-count]").forEach(el => {
     const v = Number(el.getAttribute("data-count"));
@@ -379,20 +379,22 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const fullText = (target.textContent || "").trim() || "منصة محاسبة النيلين – الدفعة 33";
   target.textContent = "";
   let i = 0;
-  const step = setInterval(() => {
-    target.textContent += fullText.charAt(i);
-    i += 1;
-    if (i >= fullText.length) clearInterval(step);
-  }, 60);
+  setTimeout(() => { /* بعد ظهور النص بالحركة، كي تُرى الكتابة كاملة */
+    const step = setInterval(() => {
+      target.textContent += fullText.charAt(i);
+      i += 1;
+      if (i >= fullText.length) clearInterval(step);
+    }, 60);
+  }, 700);
   setTimeout(() => {
     sp.classList.add("splash-go-up", "swipe-up-exit", "is-leaving");
     setTimeout(() => {
       if (sp && sp.parentNode) sp.remove();
     }, 950);
-  }, 4200);
+  }, 5300);
   setTimeout(() => {
     if (sp && sp.parentNode) sp.remove();
-  }, 5300);
+  }, 6300);
 })();
 // === PHASE_0_APP_LOGIC ===
 (() => {
@@ -418,9 +420,10 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       sp.remove();
     } else {
       if (skipBtn) skipBtn.addEventListener("click", window.triggerSmoothSplashExit);
+      sp.addEventListener("click", window.triggerSmoothSplashExit); /* اضغط لتخطي */
       const typedEl = document.getElementById("splashTypedText");
       const text = (typedEl?.textContent || "").trim() || "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
-      let exitDelay = 2800;
+      let exitDelay = 5200;
       if (typedEl) {
         typedEl.textContent = "";
         let idx = 0;
