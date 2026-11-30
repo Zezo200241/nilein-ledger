@@ -67,7 +67,7 @@
         var ok=$("uploadSuccessBox"); if(ok) ok.hidden=false; toast("تم الرفع للمراجعة بنجاح");
         setTimeout(function(){ if(dlg.open) dlg.close(); if(ok) ok.hidden=true; if(box) box.hidden=true; },1400);
       }catch(err){
-        toast(err.message==="upload" ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، لم يُرفع أي ملف");
+        toast(err.message==="upload" ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، أعد المحاولة");
       }finally{ if(btn) btn.disabled=false; if(box&&!($("uploadSuccessBox")&&!$("uploadSuccessBox").hidden)) box.hidden=true; }
     }, true);
   }
