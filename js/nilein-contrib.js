@@ -1,4 +1,4 @@
-/* nilein-contrib.js - المرحلة 2 */
+/* nilein-contrib.js v2 - مساهمة بملف (resource) أو ملاحظة/اقتراح بلا ملف */
 (function () {
   "use strict";
   var MAX = 20 * 1024 * 1024;
@@ -11,18 +11,30 @@
   function db(){ return window.supabaseClient || window._supabase; }
   function toast(m){ var t=$("toast"); if(t){ t.textContent=m; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},3500);} else alert(m); }
   function opt(sel, items, ph){ sel.innerHTML = '<option value="">'+ph+'</option>' + items.map(function(x){ return '<option value="'+x.id+'">'+String(x.name||"").replace(/</g,"&lt;")+'</option>'; }).join(""); }
+
   function init(){
     var form=$("feedbackForm"), dlg=$("feedbackDialog"); if(!form||!dlg||form.dataset.nileinContrib) return;
     form.dataset.nileinContrib="1";
-    var type=$("subType"), yr=$("subYear"), sem=$("subSemesterSelect"), subj=$("subSubject"), file=$("subFile");
-    if(type){ type.innerHTML='<option value="resource">مساهمة بملف أو مرجع دراسي</option>'; type.value="resource"; }
+    var type=$("subType"), yr=$("subYear"), sem=$("subSemesterSelect"), subj=$("subSubject"), file=$("subFile"), grp=$("subResourceFields"), content=$("subContent");
     var legacy=$("contribFileGroup"); if(legacy&&legacy.parentNode) legacy.parentNode.removeChild(legacy);
-    var grp=$("subResourceFields"); if(grp) grp.hidden=false;
+    var stage=$("stage53PlacementBox"); if(stage&&stage.parentNode) stage.parentNode.removeChild(stage);
     ["subSemesterGroup","subSubjectGroup"].forEach(function(i){ var g=$(i); if(g) g.setAttribute("data-open","1"); });
-    if(file){ file.setAttribute("accept", EXT.map(function(e){return "."+e;}).concat(MIME).join(",")); file.required=true; }
-    [yr,sem,subj].forEach(function(s){ if(s) s.required=true; });
+    if(file) file.setAttribute("accept", EXT.map(function(e){return "."+e;}).concat(MIME).join(","));
     var lbl=document.querySelector('label[for="subSubject"]'); if(lbl) lbl.textContent="3. المقرر الدراسي";
-    [yr,sem,subj].forEach(function(s){ if(s) s.style.fontSize="16px"; });
+    var note=document.querySelector('label[for="subContent"]');
+
+    function sync(){
+      if(type && !type.value) type.value="resource";
+      var isRes = !type || type.value==="resource";
+      if(grp) grp.hidden=!isRes;
+      [yr,sem,subj,file].forEach(function(el){ if(el) el.required=isRes; });
+      if(content){ content.required=!isRes; }
+      if(note) note.textContent = isRes ? "ملاحظة إضافية للمشرفين (اختياري)" : "التفاصيل أو الملاحظة";
+    }
+    type && type.addEventListener("change", sync);
+    document.addEventListener("click", function(e){ if(e.target.closest("[data-open-feedback]")) setTimeout(sync,0); });
+    dlg.addEventListener("toggle", sync); sync();
+
     yr && yr.addEventListener("change", async function(){
       opt(sem,[], "اختر السمستر"); opt(subj,[], "اختر المقرر"); if(!yr.value) return;
       var c=db(); if(!c) return;
@@ -38,18 +50,38 @@
       if(r.error){ toast("تعذر تحميل المقررات"); return; }
       opt(subj, r.data||[], "اختر المقرر");
     });
+
+    function done(){
+      form.reset(); if(sem) opt(sem,[], "اختر السمستر"); if(subj) opt(subj,[], "اختر المقرر"); sync();
+      var ok=$("uploadSuccessBox"); if(ok) ok.hidden=false; toast("تم الإرسال للمراجعة بنجاح");
+      setTimeout(function(){ if(dlg.open) dlg.close(); if(ok) ok.hidden=true; },1400);
+    }
+
     dlg.addEventListener("submit", async function(e){
       if(e.target!==form) return;
       e.preventDefault(); e.stopImmediatePropagation();
       var btn=$("feedbackSubmitBtn"); if(btn&&btn.disabled) return;
-      var fd=new FormData(form), title=String(fd.get("title")||"").trim(), content=String(fd.get("content")||"").trim();
+      var fd=new FormData(form), title=String(fd.get("title")||"").trim(), body=String(fd.get("content")||"").trim();
+      var st=type?type.value:"resource", name=String(fd.get("submitter_name")||"").trim()||null;
+      var c=db(); if(!c) return toast("لا يوجد اتصال بالخدمة");
+
+      if(st!=="resource"){
+        if(!title||!body) return toast("يرجى تعبئة العنوان والتفاصيل");
+        if(btn) btn.disabled=true;
+        try{
+          var r=await c.from("submissions").insert([{ title:title, submission_type:st, content:body, submitter_name:name, status:"pending" }]);
+          if(r.error) throw r.error; done();
+        }catch(err){ toast("تعذر إرسال الملاحظة، أعد المحاولة"); }
+        finally{ if(btn) btn.disabled=false; }
+        return;
+      }
+
       var f=file&&file.files&&file.files[0];
       if(!yr.value||!sem.value||!subj.value||!f||!title) return toast("السنة والسمستر والمقرر والملف والعنوان إلزامية");
       var ext=((f.name.match(/\.([A-Za-z0-9]{1,10})$/)||[])[1]||"").toLowerCase();
       if(EXT.indexOf(ext)<0 || (f.type && MIME.indexOf(f.type)<0 && f.type!=="application/octet-stream")) return toast("نوع الملف غير مدعوم (PDF أو Office أو صورة أو TXT أو CSV)");
       if(f.size>MAX) return toast("حجم الملف يتجاوز 20MB");
       if(f.size===0) return toast("الملف فارغ");
-      var c=db(); if(!c) return toast("لا يوجد اتصال بالخدمة");
       if(btn) btn.disabled=true;
       var path="submissions/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"."+ext;
       var box=$("uploadProgressBox"); if(box) box.hidden=false;
@@ -57,18 +89,15 @@
         var up=await c.storage.from("academic-resources").upload(path,f,{contentType:f.type||undefined,upsert:false});
         if(up.error) throw new Error("upload");
         var ins=await c.from("submissions").insert([{
-          title:title, submission_type:"resource", content:content||title,
-          submitter_name:String(fd.get("submitter_name")||"").trim()||null,
+          title:title, submission_type:"resource", content:body||title, submitter_name:name,
           semester_id:sem.value, subject_id:subj.value,
           file_path:path, file_name:f.name, file_size:f.size, status:"pending"
         }]);
         if(ins.error){ await c.storage.from("academic-resources").remove([path]).catch(function(){}); throw new Error("insert"); }
-        form.reset(); opt(sem,[], "اختر السمستر"); opt(subj,[], "اختر المقرر");
-        var ok=$("uploadSuccessBox"); if(ok) ok.hidden=false; toast("تم الرفع للمراجعة بنجاح");
-        setTimeout(function(){ if(dlg.open) dlg.close(); if(ok) ok.hidden=true; if(box) box.hidden=true; },1400);
+        done();
       }catch(err){
         toast(err.message==="upload" ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، أعد المحاولة");
-      }finally{ if(btn) btn.disabled=false; if(box&&!($("uploadSuccessBox")&&!$("uploadSuccessBox").hidden)) box.hidden=true; }
+      }finally{ if(btn) btn.disabled=false; if(box) box.hidden=true; }
     }, true);
   }
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded", init); else init();
