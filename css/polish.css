@@ -49,3 +49,67 @@ p { text-wrap: pretty; }
 
 /* ===== زر البحث العائم: أيقونة SVG موحّدة بدل الإيموجي ===== */
 .mobile-search-fab svg { width: 18px; height: 18px; flex: none; }
+
+/* ===== NL-VIEWER-V2 ===== */
+/* ----- تقليل الفواصل بين المقررات والموارد ----- */
+.resource-grid { row-gap: 6px; }
+.subject-group { margin-block: 4px 8px; }
+.subject-heading { margin: 4px 0 8px; padding-bottom: 8px; }
+.subject-resources { gap: 10px; }
+.resource-card { padding: 14px; }
+.subject-resources > h4.res-section-title {
+  grid-column: 1 / -1;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+
+/* ----- المعاينة المدمجة ----- */
+.nl-viewer-head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 10px 12px; background: var(--surface); border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.nl-viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.inline-file-viewer .inline-viewer-btn { min-height: 36px; padding: 6px 12px; }
+.inline-viewer-btn.nl-primary { color: #fff; border-color: transparent; background: linear-gradient(120deg, #2563eb, #0f9f83); }
+.inline-file-viewer.nl-collapsed .nl-viewer-head { border-bottom: 0; }
+.inline-file-viewer.nl-collapsed .inline-viewer-toolbar,
+.inline-file-viewer.nl-collapsed .inline-viewer-canvas { display: none; }
+.inline-viewer-canvas { max-height: 46vh; }
+.inline-viewer-pdf { min-height: 32vh; }
+
+/* ----- المعاينة بالحجم الكامل ----- */
+dialog.nl-full {
+  width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0;
+  background: var(--bg); color: var(--text); overflow: hidden;
+}
+dialog.nl-full[open] { display: flex; flex-direction: column; }
+dialog.nl-full::backdrop { background: rgba(3, 12, 25, .85); }
+.nl-full-bar {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.nl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; }
+.nl-btn {
+  min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+  background: var(--surface-2); color: var(--text); font-size: 20px; line-height: 1; font-weight: 700; cursor: pointer;
+}
+.nl-btn:active { transform: scale(.94); }
+.nl-zoom { display: flex; align-items: center; gap: 6px; }
+.nl-zoom-label { min-width: 46px; text-align: center; font-size: 12px; font-weight: 700; }
+.nl-full-body { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px; background: var(--surface-2); }
+.nl-pages { width: calc(var(--nl-zoom, 100) * 1%); margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
+.nl-page { position: relative; width: 100%; background: #fff; border-radius: 6px; box-shadow: var(--shadow); }
+.nl-page canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+.nl-img { display: block; width: calc(var(--nl-zoom, 100) * 1%); max-width: none; height: auto; margin-inline: auto; }
+.nl-frame { width: 100%; height: 100%; min-height: 70vh; border: 0; background: #fff; }
+.nl-msg { padding: 40px 16px; text-align: center; color: var(--muted); }
+.nl-full-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px;
+  padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--surface); border-top: 1px solid var(--line); font-size: 12px;
+}
+.nl-open { color: var(--cyan); font-weight: 700; text-decoration: none; }

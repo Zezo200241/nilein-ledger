@@ -99,9 +99,10 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   function __sectioned(items, card) {
     const off = items.filter(r => r.content_category === "official");
     const add = items.filter(r => r.content_category !== "official");
-    const head = t => `<h4 class="res-section-title" style="grid-column:1/-1;margin:.6rem 0 .2rem;font-size:1rem;opacity:.85">${t}</h4>`;
+    const head = t => `<h4 class="res-section-title">${t}</h4>`;
+    const both = off.length > 0 && add.length > 0; /* العنوان الثاني لا يظهر إلا مع وجود قسم رسمي */
     return (off.length ? head("المستندات الرسمية للجامعة") + off.map(card).join("") : "")
-         + (add.length ? head("المراجع والملفات الإضافية") + add.map(card).join("") : "");
+         + (add.length ? (both ? head("المراجع والملفات الإضافية") : "") + add.map(card).join("") : "");
   }
 
   function renderResources() {
