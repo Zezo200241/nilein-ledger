@@ -63,17 +63,33 @@
       opt(subj, r.data||[], "اختر المقرر");
     });
 
-    function done(){
-      var shell=dlg.querySelector(".feedback-shell"), success=$("nileinContributionSuccess");
-      if(!success){
-        success=document.createElement("section");success.id="nileinContributionSuccess";
-        success.className="nilein-contrib-success";success.setAttribute("role","status");success.setAttribute("aria-live","polite");
-        success.innerHTML='<span class="nilein-contrib-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><strong>تم تحميل ملفك للمراجعة</strong><p>وصلت مساهمتك بنجاح، وستظهر بعد مراجعتها واعتمادها.</p>';
-        shell.appendChild(success);
+    function done(message){
+      var successDlg=document.getElementById("nileinContributionSuccessDialog");
+      if(!successDlg){
+        successDlg=document.createElement("dialog");
+        successDlg.id="nileinContributionSuccessDialog";
+        successDlg.className="nilein-contrib-success-dialog";
+        successDlg.setAttribute("aria-labelledby","nileinContributionSuccessTitle");
+        successDlg.innerHTML='<div class="nilein-contrib-success-card"><span class="nilein-contrib-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><strong id="nileinContributionSuccessTitle"></strong><p>وصلت مساهمتك بنجاح، وستظهر بعد مراجعتها واعتمادها.</p></div>';
+        document.body.appendChild(successDlg);
       }
-      Array.prototype.forEach.call(shell.children,function(n){if(n!==success)n.classList.add("nilein-contrib-hide-after-success");});
-      success.hidden=false;requestAnimationFrame(function(){success.classList.add("is-visible");});
-      setTimeout(function(){dlg.classList.add("nilein-contrib-closing");setTimeout(function(){if(dlg.open)dlg.close();},520);},1850);
+      var title=successDlg.querySelector("#nileinContributionSuccessTitle");
+      if(title) title.textContent=message||"تم إرسال مساهمتك للمراجعة";
+      successDlg.classList.remove("is-closing");
+      if(dlg && dlg.open) dlg.close();
+      if(!successDlg.open){
+        try{ successDlg.showModal(); }
+        catch(e){ successDlg.setAttribute("open",""); }
+      }
+      requestAnimationFrame(function(){successDlg.classList.add("is-visible");});
+      window.setTimeout(function(){
+        successDlg.classList.add("is-closing");
+        window.setTimeout(function(){
+          if(successDlg.open && typeof successDlg.close==="function") successDlg.close();
+          else successDlg.removeAttribute("open");
+          successDlg.classList.remove("is-visible","is-closing");
+        },420);
+      },2200);
     }
     function uploadWithProgress(client,bucket,objectPath,file,onProgress){
       return new Promise(async function(resolve,reject){
@@ -106,7 +122,7 @@
         if(btn) btn.disabled=true;
         try{
           var r=await c.from("submissions").insert([{ title:title, submission_type:st, content:body, submitter_name:name, status:"pending" }]);
-          if(r.error) throw r.error; done();
+          if(r.error) throw r.error; done("تم إرسال مساهمتك للمراجعة");
         }catch(err){ toast("تعذر إرسال الملاحظة، أعد المحاولة"); }
         finally{ if(btn) btn.disabled=false; }
         return;
@@ -134,7 +150,7 @@
           file_path:path, file_name:f.name, file_size:f.size, status:"pending"
         }]);
         if(ins.error){ await c.storage.from("academic-resources").remove([path]).catch(function(){}); throw new Error("insert"); }
-        done();
+        done("تم تحميل ملفك للمراجعة");
       }catch(err){
         toast(String(err.message||"").indexOf("upload")===0 ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، أعد المحاولة");
       }finally{ if(btn) btn.disabled=false; if(box) box.hidden=true; }
@@ -167,3 +183,78 @@
   else setTimeout(loadLeaderboard, 300);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) loadLeaderboard(); });
 })();
+
+// NILEIN_SUCCESS_CLEAN_FIX_START
+(() => {
+  const SVG_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`;
+
+  function isDarkThemeActive() {
+    const html = document.documentElement;
+    const body = document.body;
+    const themeAttr = ((html && html.getAttribute("data-theme")) || (body && body.getAttribute("data-theme")) || "").toLowerCase();
+    if (themeAttr === "dark") return true;
+    if (themeAttr === "light") return false;
+    const cls = `${html ? html.className : ""} ${body ? body.className : ""}`.toLowerCase();
+    if (/(?:^|\s)(dark|dark-mode|theme-dark)(?:\s|$)/.test(cls)) return true;
+    if (/(?:^|\s)(light|light-mode|theme-light)(?:\s|$)/.test(cls)) return false;
+    try {
+      if (body) {
+        const bg = getComputedStyle(body).backgroundColor || "";
+        const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
+        if (m) {
+          const lum = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
+          if (lum < 95) return true;
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function applySuccessDialogContrast() {
+    const dlg = document.getElementById("nileinContributionSuccessDialog");
+    if (!dlg) return;
+    const dark = isDarkThemeActive();
+    const card = dlg.querySelector(".nilein-contrib-success-card");
+    const title = dlg.querySelector("#nileinContributionSuccessTitle, strong");
+    const desc = dlg.querySelector("p");
+    const mark = dlg.querySelector(".nilein-contrib-success-mark");
+
+    if (mark && !mark.querySelector("svg")) {
+      mark.innerHTML = SVG_CHECK;
+    }
+
+    if (card) {
+      card.style.setProperty("background-color", dark ? "#111827" : "#ffffff", "important");
+      card.style.setProperty("color", dark ? "#f8fafc" : "#000000", "important");
+      card.style.setProperty("opacity", "1", "important");
+    }
+    if (title) {
+      title.style.setProperty("color", dark ? "#f8fafc" : "#000000", "important");
+      title.style.setProperty("opacity", "1", "important");
+    }
+    if (desc) {
+      desc.style.setProperty("color", dark ? "#cbd5e1" : "#1e293b", "important");
+      desc.style.setProperty("opacity", "1", "important");
+    }
+    if (mark) {
+      mark.style.setProperty("background-color", dark ? "rgba(16, 185, 129, 0.18)" : "rgba(21, 128, 61, 0.14)", "important");
+      mark.style.setProperty("color", dark ? "#34d399" : "#15803d", "important");
+    }
+  }
+
+  const origDone = typeof window.done === "function" ? window.done : null;
+  if (origDone && !origDone.__nileinCleanWrapped) {
+    const wrappedDone = function(message) {
+      const ret = origDone.apply(this, arguments);
+      applySuccessDialogContrast();
+      requestAnimationFrame(applySuccessDialogContrast);
+      return ret;
+    };
+    wrappedDone.__nileinCleanWrapped = true;
+    window.done = wrappedDone;
+  }
+
+  document.addEventListener("DOMContentLoaded", applySuccessDialogContrast);
+  window.addEventListener("load", applySuccessDialogContrast);
+})();
+// NILEIN_SUCCESS_CLEAN_FIX_END

@@ -1094,3 +1094,163 @@ small,
 .nilein-contrib-success strong{display:block;color:var(--text);font-size:clamp(19px,4vw,23px);line-height:1.5;font-weight:800}
 .nilein-contrib-success p{max-width:34ch;margin:0;color:var(--muted);font-size:13px;line-height:1.9}
 @media(prefers-reduced-motion:reduce){#feedbackDialog .feedback-shell,#feedbackDialog .nilein-contrib-hide-after-success,.nilein-contrib-success,.upload-progress-bar{transition:none!important}}
+\n
+/* Nilein contribution success modal */
+.nilein-contrib-success-dialog {
+  width: min(calc(100% - 32px), 420px);
+  max-width: 420px;
+  padding: 0; border: 0; border-radius: 22px;
+  background: transparent; color: inherit; overflow: visible;
+  opacity: 0; transform: translateY(12px) scale(.97);
+  transition: opacity .28s ease, transform .28s ease;
+}
+.nilein-contrib-success-dialog[open] { display: block; }
+.nilein-contrib-success-dialog.is-visible { opacity: 1; transform: translateY(0) scale(1); }
+.nilein-contrib-success-dialog.is-closing { opacity: 0; transform: translateY(8px) scale(.98); }
+.nilein-contrib-success-dialog::backdrop { background: rgba(12,20,32,.38); backdrop-filter: blur(3px); }
+.nilein-contrib-success-card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 30px 24px 26px; border: 1px solid rgba(0,0,0,.06);
+  border-radius: 22px; background: var(--card,#fff); color: var(--text,#202938);
+  box-shadow: 0 18px 55px rgba(0,0,0,.18); text-align: center;
+}
+.nilein-contrib-success-dialog .nilein-contrib-success-mark {
+  display: grid; place-items: center; width: 54px; height: 54px; flex: 0 0 54px;
+  border-radius: 50%; background: rgba(34,197,94,.12); color: #16a34a;
+}
+.nilein-contrib-success-dialog .nilein-contrib-success-mark svg { display: block; width: 27px; height: 27px; }
+.nilein-contrib-success-card strong { display: block; font-size: 17px; line-height: 1.6; font-weight: 700; }
+.nilein-contrib-success-card p { margin: 0; font-size: 13px; line-height: 1.8; opacity: .78; }
+@media (prefers-reduced-motion: reduce) {
+  .nilein-contrib-success-dialog { transition: none; transform: none; }
+}
+
+/* NILEIN_SUCCESS_CLEAN_FIX_START */
+#nileinContributionSuccessDialog.nilein-contrib-success-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  padding: 16px;
+  max-width: min(92vw, 360px);
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  direction: rtl;
+  opacity: 0;
+  transform: translateY(8px) scale(0.98);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+  overflow: visible;
+}
+
+#nileinContributionSuccessDialog.nilein-contrib-success-dialog[open],
+#nileinContributionSuccessDialog.nilein-contrib-success-dialog.is-visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+#nileinContributionSuccessDialog.nilein-contrib-success-dialog.is-closing {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.98);
+}
+
+#nileinContributionSuccessDialog.nilein-contrib-success-dialog::backdrop {
+  background: rgba(2, 6, 23, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+#nileinContributionSuccessDialog .nilein-contrib-success-card {
+  background-color: #ffffff;
+  color: #000000;
+  border: 1px solid rgba(15, 23, 42, 0.14);
+  border-radius: 18px;
+  padding: 24px 20px;
+  text-align: center;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.25);
+}
+
+#nileinContributionSuccessDialog .nilein-contrib-success-mark {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background-color: rgba(21, 128, 61, 0.14);
+  color: #15803d;
+  border: 1px solid rgba(21, 128, 61, 0.28);
+}
+
+#nileinContributionSuccessDialog .nilein-contrib-success-mark svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+#nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+#nileinContributionSuccessDialog #nileinContributionSuccessTitle {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  line-height: 1.45;
+  color: #000000;
+  opacity: 1;
+}
+
+#nileinContributionSuccessDialog .nilein-contrib-success-card p {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 500;
+  line-height: 1.55;
+  color: #1e293b;
+  opacity: 1;
+}
+
+html[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card,
+body[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card,
+[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card,
+html.dark #nileinContributionSuccessDialog .nilein-contrib-success-card,
+body.dark #nileinContributionSuccessDialog .nilein-contrib-success-card,
+.dark #nileinContributionSuccessDialog .nilein-contrib-success-card,
+.dark-mode #nileinContributionSuccessDialog .nilein-contrib-success-card {
+  background-color: #111827;
+  color: #f8fafc;
+  border-color: rgba(148, 163, 184, 0.25);
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.65);
+}
+
+html[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+body[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+[data-theme="dark"] #nileinContributionSuccessDialog #nileinContributionSuccessTitle,
+html.dark #nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+body.dark #nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+.dark #nileinContributionSuccessDialog .nilein-contrib-success-card strong,
+.dark-mode #nileinContributionSuccessDialog .nilein-contrib-success-card strong {
+  color: #f8fafc;
+  opacity: 1;
+}
+
+html[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+body[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+html.dark #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+body.dark #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+.dark #nileinContributionSuccessDialog .nilein-contrib-success-card p,
+.dark-mode #nileinContributionSuccessDialog .nilein-contrib-success-card p {
+  color: #cbd5e1;
+  opacity: 1;
+}
+
+html[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+body[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+[data-theme="dark"] #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+html.dark #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+body.dark #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+.dark #nileinContributionSuccessDialog .nilein-contrib-success-mark,
+.dark-mode #nileinContributionSuccessDialog .nilein-contrib-success-mark {
+  background-color: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(52, 211, 153, 0.35);
+}
+/* NILEIN_SUCCESS_CLEAN_FIX_END */
