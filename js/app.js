@@ -117,7 +117,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
     resourceGrid.innerHTML = [...groups].map(([, g]) => `
       <section class="subject-group">
-        <header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تحميل</span></header>
+        <header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تنزيل</span></header>
         <div class="subject-resources">${__sectioned(g.items, r => `
           <article class="resource-card" data-type="${esc(r.display_type)}">
             <div class="file-icon">${esc(r.format)}</div>
@@ -127,7 +127,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               <div class="resource-meta">
                 <span class="badge type">${esc(r.display_type)}</span>
                 <span class="badge">${esc(r.format)} · ${esc(r.size_label)}</span>
-                <span class="badge">↓ ${Number(downloadCounts[r.id] || 0)} تحميل</span>
+                <span class="badge">↓ ${Number(downloadCounts[r.id] || 0)} تنزيل</span>
               </div>
             </div>
             <div class="card-actions">
@@ -1838,7 +1838,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       fab.id = "mobileSearchFab";
       fab.className = "mobile-search-fab";
       fab.setAttribute("aria-label", "بحث سريع في المكتبة");
-      fab.innerHTML = `<span>🔍</span><span>بحث</span>`;
+      fab.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg><span>بحث</span>`;
       fab.addEventListener("click", () => {
         input.scrollIntoView({ behavior: "smooth", block: "center" });
         setTimeout(() => input.focus(), 200);
@@ -2816,7 +2816,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
             لوحة صدارة المساهمين — الدفعة 33
           </h3>
           <div style="font-size:11.5px;color:var(--muted, #475569);margin-top:2px;font-family:inherit;">
-            النقاط = (عدد الملفات × ${POINTS_PER_FILE}) + إجمالي التحميلات
+            النقاط = (عدد الملفات × ${POINTS_PER_FILE}) + إجمالي التنزيلات
           </div>
         </div>
         <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg, #f1f5f9);color:var(--text, #0f172a);font-family:inherit;">
@@ -2842,7 +2842,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
             <div style="min-width:0;">
               <div style="font-size:13px;font-weight:700;color:var(--text, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;">${r.name}</div>
               <div style="font-size:11px;color:var(--muted, #475569);font-family:inherit;">
-                ${r.filesCount} ملف • ${r.downloadsCount} تحميل
+                ${r.filesCount} ملف • ${r.downloadsCount} تنزيل
               </div>
             </div>
           </div>
@@ -3803,7 +3803,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
     const brandTitle = document.createElement("span");
     brandTitle.className = "nilein-ft-brand-title";
-    brandTitle.textContent = "محاسبة النيلين - الدفعة الثالثة والثلاثون";
+    brandTitle.textContent = "محاسبة النيلين – الدفعة 33";
     brandRow.appendChild(brandTitle);
 
     const subtitle = document.createElement("p");

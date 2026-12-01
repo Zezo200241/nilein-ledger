@@ -1,0 +1,51 @@
+/* polish.css — تحسينات بصرية آمنة (لا تغيّر الهوية ولا المنطق). تُحمَّل بعد styles.css.
+   للتراجع الكامل: احذف سطر ربط هذا الملف من index.html. */
+:root {
+  --ease-out: cubic-bezier(.22, .8, .3, 1);
+  --dur-fast: .12s;
+  --dur-base: .2s;
+  --dur-slow: .28s;
+}
+
+/* ===== أساسيات الطباعة والتمرير ===== */
+html { scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  -webkit-tap-highlight-color: transparent;
+}
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+.badge, .year-index, [data-count] { font-variant-numeric: tabular-nums; }
+::selection { background: rgba(56, 189, 248, .28); }
+* { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+
+/* ===== حلقة تركيز واضحة (لوحة المفاتيح وقارئات الشاشة) ===== */
+:where(a, button, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--cyan);
+  outline-offset: 2px;
+}
+:where(input, textarea):focus-visible { outline: 2px solid var(--cyan); outline-offset: 0; }
+
+/* ===== إحساس الضغط على الجوال (transform فقط، بلا إعادة تخطيط) ===== */
+.button:active, .filter-chip:active, .top-tab-btn:active, .semester-chip:active,
+.recent-search-chip:active, .mobile-search-fab:active, .menu-toggle:active,
+.bookmark-btn:active, .preview-close:active, .search-clear:active {
+  transform: scale(.96);
+  transition-duration: var(--dur-fast);
+}
+.resource-card:active, .year-card:active {
+  transform: scale(.985);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+/* ===== قراءة أريح على الجوال ===== */
+@media (max-width: 680px) {
+  .filter-chip { font-size: 12.5px; padding: 9px 16px; }
+  .button { font-size: 14px; }
+}
+
+/* ===== زر البحث العائم: أيقونة SVG موحّدة بدل الإيموجي ===== */
+.mobile-search-fab svg { width: 18px; height: 18px; flex: none; }
