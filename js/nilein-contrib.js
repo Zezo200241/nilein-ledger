@@ -33,7 +33,19 @@
     }
     type && type.addEventListener("change", sync);
     document.addEventListener("click", function(e){ if(e.target.closest("[data-open-feedback]")) setTimeout(sync,0); });
-    dlg.addEventListener("toggle", sync); sync();
+    dlg.addEventListener("toggle",function(){
+      sync();
+      if(dlg.open){dlg.classList.remove("nilein-contrib-closing");var sh=dlg.querySelector(".feedback-shell");
+        if(sh)Array.prototype.forEach.call(sh.children,function(n){n.classList.remove("nilein-contrib-hide-after-success")});
+        var su=$("nileinContributionSuccess");if(su){su.hidden=true;su.classList.remove("is-visible")}
+      }else{
+        form.reset();if(sem)opt(sem,[],"اختر السمستر");if(subj)opt(subj,[],"اختر المقرر");
+        var bx=$("uploadProgressBox");if(bx)bx.hidden=true;var br=$("uploadProgressBar");if(br)br.style.width="0%";
+        var pc=$("uploadProgressPercent");if(pc)pc.textContent="0%";
+        var sh=dlg.querySelector(".feedback-shell");if(sh)Array.prototype.forEach.call(sh.children,function(n){n.classList.remove("nilein-contrib-hide-after-success")});
+        var su=$("nileinContributionSuccess");if(su){su.hidden=true;su.classList.remove("is-visible")}sync();
+      }
+    });sync();
 
     yr && yr.addEventListener("change", async function(){
       opt(sem,[], "اختر السمستر"); opt(subj,[], "اختر المقرر"); if(!yr.value) return;
@@ -52,9 +64,33 @@
     });
 
     function done(){
-      form.reset(); if(sem) opt(sem,[], "اختر السمستر"); if(subj) opt(subj,[], "اختر المقرر"); sync();
-      var ok=$("uploadSuccessBox"); if(ok) ok.hidden=false; toast("تم الإرسال للمراجعة بنجاح");
-      setTimeout(function(){ if(dlg.open) dlg.close(); if(ok) ok.hidden=true; },1400);
+      var shell=dlg.querySelector(".feedback-shell"), success=$("nileinContributionSuccess");
+      if(!success){
+        success=document.createElement("section");success.id="nileinContributionSuccess";
+        success.className="nilein-contrib-success";success.setAttribute("role","status");success.setAttribute("aria-live","polite");
+        success.innerHTML='<span class="nilein-contrib-success-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 4 4L19 6"/></svg></span><strong>تم تحميل ملفك للمراجعة</strong><p>وصلت مساهمتك بنجاح، وستظهر بعد مراجعتها واعتمادها.</p>';
+        shell.appendChild(success);
+      }
+      Array.prototype.forEach.call(shell.children,function(n){if(n!==success)n.classList.add("nilein-contrib-hide-after-success");});
+      success.hidden=false;requestAnimationFrame(function(){success.classList.add("is-visible");});
+      setTimeout(function(){dlg.classList.add("nilein-contrib-closing");setTimeout(function(){if(dlg.open)dlg.close();},520);},1850);
+    }
+    function uploadWithProgress(client,bucket,objectPath,file,onProgress){
+      return new Promise(async function(resolve,reject){
+        try{
+          var auth=await client.auth.getSession();if(auth.error)throw auth.error;
+          var token=auth.data&&auth.data.session?auth.data.session.access_token:client.supabaseKey;
+          var base=String(client.supabaseUrl||"").replace(/\/$/,"");
+          if(!base||!client.supabaseKey)throw new Error("storage_config");
+          var path=objectPath.split("/").map(encodeURIComponent).join("/");
+          var xhr=new XMLHttpRequest();xhr.open("POST",base+"/storage/v1/object/"+encodeURIComponent(bucket)+"/"+path,true);
+          xhr.setRequestHeader("apikey",client.supabaseKey);xhr.setRequestHeader("Authorization","Bearer "+token);
+          xhr.setRequestHeader("x-upsert","false");if(file.type)xhr.setRequestHeader("Content-Type",file.type);
+          xhr.upload.addEventListener("progress",function(e){if(e.lengthComputable)onProgress(Math.min(99,Math.round(e.loaded/e.total*100)));});
+          xhr.onload=function(){if(xhr.status>=200&&xhr.status<300){onProgress(100);resolve();}else reject(new Error("upload"));};
+          xhr.onerror=function(){reject(new Error("upload"));};xhr.onabort=function(){reject(new Error("upload"));};xhr.send(file);
+        }catch(e){reject(e);}
+      });
     }
 
     dlg.addEventListener("submit", async function(e){
@@ -84,10 +120,14 @@
       if(f.size===0) return toast("الملف فارغ");
       if(btn) btn.disabled=true;
       var path="submissions/"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2))+"."+ext;
-      var box=$("uploadProgressBox"); if(box) box.hidden=false;
+      var box=$("uploadProgressBox"),bar=$("uploadProgressBar"),pct=$("uploadProgressPercent"),label=$("uploadProgressLabel");
+      if(box)box.hidden=false;if(bar)bar.style.width="0%";if(pct)pct.textContent="0%";
+      if(label)label.textContent="جارٍ رفع ملفك للمراجعة";
       try{
-        var up=await c.storage.from("academic-resources").upload(path,f,{contentType:f.type||undefined,upsert:false});
-        if(up.error) throw new Error("upload");
+        await uploadWithProgress(c,"academic-resources",path,f,function(v){
+          if(bar)bar.style.width=v+"%";if(pct)pct.textContent=v+"%";
+          if(label)label.textContent=v>=100?"اكتمل الرفع، جارٍ حفظ طلب المراجعة...":"جارٍ رفع ملفك للمراجعة";
+        });
         var ins=await c.from("submissions").insert([{
           title:title, submission_type:"resource", content:body||title, submitter_name:name,
           semester_id:sem.value, subject_id:subj.value,
@@ -96,7 +136,7 @@
         if(ins.error){ await c.storage.from("academic-resources").remove([path]).catch(function(){}); throw new Error("insert"); }
         done();
       }catch(err){
-        toast(err.message==="upload" ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، أعد المحاولة");
+        toast(String(err.message||"").indexOf("upload")===0 ? "تعذر رفع الملف، تحقق من الاتصال وأعد المحاولة" : "تعذر حفظ المساهمة، أعد المحاولة");
       }finally{ if(btn) btn.disabled=false; if(box) box.hidden=true; }
     }, true);
   }
