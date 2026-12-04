@@ -240,7 +240,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   async function loadStats() {
     const cnt = await db.rpc("get_resource_download_counts");
     const counts = Object.fromEntries((cnt.data || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
-    const res = await db.from("resources").select("id,content_kind,status").eq("status", "published");
+    const res = await db.from("resources").select("id,title,content_kind,status").eq("status", "published");
     const rows = res.data || [];
     const totalDownloads = rows.reduce((acc, r) => acc + Number(counts[r.id] || 0), 0);
     const byKind = {};
