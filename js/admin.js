@@ -232,8 +232,34 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       loadResources(),
       loadFaqs(),
       loadAnnouncements(),
-      loadSubmissions()
+      loadSubmissions(),
+      loadStats()
     ]);
+  }
+
+  async function loadStats() {
+    const cnt = await db.rpc("get_resource_download_counts");
+    const counts = Object.fromEntries((cnt.data || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
+    const res = await db.from("resources").select("id,content_kind,status").eq("status", "published");
+    const rows = res.data || [];
+    const totalDownloads = rows.reduce((acc, r) => acc + Number(counts[r.id] || 0), 0);
+    const byKind = {};
+    rows.forEach(r => { const k = String(r.content_kind || r.status || "other"); byKind[k] = (byKind[k] || 0) + 1; });
+    const top = rows.map(r => ({ r, c: Number(counts[r.id] || 0) })).sort((a, b) => b.c - a.c).slice(0, 5);
+    const statsHtml = `
+      <div class="admin-stats">
+        <div class="stat-card"><strong>${rows.length}</strong><span>مورد منشور</span></div>
+        <div class="stat-card"><strong>${totalDownloads}</strong><span>إجمالي التنزيلات</span></div>
+        <div class="stat-card"><strong>${Object.keys(byKind).length}</strong><span>تصنيف محتوى</span></div>
+      </div>
+      <h3>أكثر الملفات تنزيلاً</h3>
+      <div id="statsTopList" class="admin-list"></div>`;
+    $("#statsGrid").innerHTML = statsHtml;
+    $("#statsTopList").innerHTML = top.map((x, i) => `
+      <div class="admin-row">
+        <div><strong>#${i + 1} ${esc(x.r.title || "بدون عنوان")}</strong><small>${esc(x.r.content_kind || x.r.status || "")}</small></div>
+        <div class="row-actions"><span class="badge">${x.c}</span></div>
+      </div>`).join("") || "لا توجد بيانات بعد.";
   }
 
   $("#loginForm").addEventListener("submit", async e => {
@@ -341,7 +367,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   $("#loginPassword")?.addEventListener("keyup", syncCapsHint);
 
   /* تبويبات اللوحة محفوظة في عنوان الصفحة */
-  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "submissions"];
+  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "submissions", "stats"];
   function showAdminTab(name, updateHash = true) {
     const tab = ADMIN_TAB_IDS.includes(name) ? name : "resources";
     $$("[data-tab]").forEach(x => {

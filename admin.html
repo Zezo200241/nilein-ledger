@@ -28,6 +28,10 @@
     .admin-tabs button,.admin-row button{border:1px solid var(--line);border-radius:10px;padding:8px 13px;background:var(--surface-2);color:var(--text);font-size:12px;cursor:pointer}
     .admin-tabs button.active{background:linear-gradient(110deg,#2563eb,#0f9f83);color:#fff;border-color:transparent}
     .admin-list{display:grid;gap:9px;margin-top:15px}
+    .admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+    .stat-card{background:var(--surface-2);border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+    .stat-card strong{display:block;font-size:26px;color:var(--emerald);margin-bottom:2px}
+    .stat-card span{font-size:12px;color:var(--muted)}
     .admin-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
     .admin-row small{display:block;color:var(--muted);margin-top:2px}
     .admin-row p{margin:6px 0 0;font-size:13px;color:var(--text);white-space:pre-line}
@@ -146,6 +150,7 @@
         <button data-tab="faqs">الأسئلة الشائعة</button>
         <button data-tab="announcements">الإعلانات</button>
         <button data-tab="submissions">المساهمات</button>
+        <button data-tab="stats">الإحصائيات</button>
       </div>
       <p id="adminMessage" class="status" role="status"></p>
       <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
@@ -265,6 +270,12 @@
     <section class="admin-panel hidden" id="submissionsTab">
       <h2>مراجعة المساهمات المعلقة</h2>
       <div id="submissionList" class="admin-list"></div>
+    </section>
+
+    <section class="admin-panel hidden" id="statsTab">
+      <h2>إحصائيات المكتبة</h2>
+      <p class="status" id="statsStatus">جارٍ تحميل الإحصائيات...</p>
+      <div id="statsGrid" class="admin-list"></div>
     </section>
   </div>
 </main>
