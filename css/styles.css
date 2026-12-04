@@ -129,8 +129,8 @@ button { cursor: pointer; }
 .badge { display:inline-flex; padding:3px 8px; border-radius:100px; background:var(--surface-2); color:var(--muted); font-size:9px; }
 .badge.type { color:#0d9488; background:#10b98116; }
 .card-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
-.bookmark-btn,.file-open { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--muted); transition:.2s; }
-.bookmark-btn:hover,.file-open:hover { border-color:var(--emerald); color:var(--emerald); }
+.bookmark-btn,.file-open,.file-print { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--muted); transition:.2s; }
+.bookmark-btn:hover,.file-open:hover,.file-print:hover { border-color:var(--emerald); color:var(--emerald); }
 .bookmark-btn.is-saved { color:#f59e0b; border-color:#f59e0b55; background:#f59e0b14; }
 .empty-state { text-align:center; padding:55px 20px; border:1px dashed var(--line); border-radius:22px; background:var(--surface); }
 .empty-icon { margin:auto; width:54px; height:54px; display:grid; place-items:center; border-radius:18px; background:var(--surface-2); color:var(--emerald); font-size:30px; }
@@ -250,7 +250,7 @@ button { cursor: pointer; }
 .preview-detail { padding:12px 8px;border:1px solid var(--line);border-radius:13px;background:var(--surface-2); }
 .preview-detail b { display:block;font-size:13px; }.preview-detail span { color:var(--muted);font-size:10px; }
 .preview-note { color:var(--muted);font-size:10px;margin-bottom:16px; }
-.preview-actions-row { display:grid;grid-template-columns:1fr auto;gap:10px; }
+.preview-actions-row { display:grid;grid-template-columns:1fr auto auto;gap:10px; }
 .preview-action { width:100%;justify-content:center;opacity:.72;cursor:not-allowed; }
 .preview-share { padding-inline:16px; }
 .feedback-shell { text-align:right; }

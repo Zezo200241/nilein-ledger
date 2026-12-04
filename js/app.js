@@ -34,6 +34,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const norm = v => String(v || "").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F]/g,"").trim();
   const fmtSize = n => !n ? "—" : n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1) + " KB" : (n/1048576).toFixed(1) + " MB";
+  const fmtDateTime = iso => { try { const d = new Date(iso); if (Number.isNaN(d.getTime())) return ""; return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); } catch (_) { return ""; } };
 
   /* WAVE2_DESIGN_FIXES: natural lecture order, duplicate collapse, single results counter */
   const AR_ORDINAL_WORDS = [
@@ -196,10 +197,12 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
                 <span class="badge type">${esc(r.display_type)}</span>
                 <span class="badge">${esc(r.size_label)}</span>
                 <span class="badge">↓ ${Number(downloadCounts[r.id] || 0)} تنزيل</span>
+                ${r.uploaded_label ? `<span class="badge">↑ رفع: ${esc(r.uploaded_label)}</span>` : ""}
               </div>
             </div>
             <div class="card-actions">
               <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}" aria-pressed="${savedIds.has(r.id) ? "true" : "false"}" aria-label="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}" title="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}">${savedIds.has(r.id) ? "★" : "☆"}</button>
+              <button class="file-print" data-id="${esc(r.id)}" aria-label="طباعة الملف" title="طباعة الملف">🖨</button>
               <button class="file-open" data-id="${esc(r.id)}" aria-label="فتح المورد" title="فتح المورد">↗</button>
             </div>
           </article>`)}</div>
@@ -235,6 +238,25 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     updateResultsCount(list.length);
   }
 
+  function printResource(r) {
+    const ext = String(r.external_url || "").trim();
+    const path = String(r.file_path || "").replace(/^\/+/, "");
+    const printable = Boolean(r.file_path || r.external_url);
+    const actPrint = $("#previewActionPrint");
+    if (actPrint) { actPrint.disabled = !printable; }
+    if (!printable) { toast("لا يوجد ملف متاح للطباعة حالياً."); return; }
+    const finishPrint = (url) => {
+      const w = window.open(url, "_blank");
+      if (!w) { toast("تعذر فتح نافذة الطباعة. اضغط «تنزيل الملف» ثم اطبع من المتصفح."); return; }
+      try { w.opener = null; } catch (_) {}
+      try { w.addEventListener("load", () => { setTimeout(() => { try { w.focus(); w.print(); } catch (_) { toast("تعذر تشغيل طباعة الملف."); } }, 700); }); } catch (_) {}
+    };
+    if (ext && !path) { finishPrint(/^https?:\/\//i.test(ext) ? ext : "https://" + ext.replace(/^\/+/, "")); return; }
+    db.storage.from("academic-resources").createSignedUrl(String(path), 300).then(({ data, error }) => {
+      if (error || !data?.signedUrl) { toast("تعذر إنشاء رابط الطباعة: " + (error?.message || "خطأ")); return; }
+      finishPrint(data.signedUrl);
+    }).catch(e => toast("تعذر فتح الملف للطباعة: " + (e?.message || e)));
+  }
   function openPreview(r) {
     currentPreviewItem = r;
     window.__CURRENT_PREVIEW_ITEM__ = r;
@@ -245,7 +267,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div>
       <div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
       <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div>
-      <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>`;
+      <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>
+      <div class="preview-detail"><b>${esc(r.uploaded_label || "—")}</b><span>تاريخ الرفع</span></div>`;
     const act=$("#previewAction");
     if(act){act.disabled=!r.file_path&&!r.external_url;act.textContent=r.file_path?"تنزيل الملف ↓":r.external_url?"فتح الرابط ↗":"غير متاح";
       act.onclick=async()=>{
@@ -266,6 +289,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         }catch(e){toast("تعذر فتح الملف: "+(e?.message||e));console.error(e);}
         finally{act.dataset.busy="0";act.disabled=!r.file_path&&!r.external_url;act.textContent=old;}
       };
+    }
+    const actPrint=$("#previewActionPrint");
+    if(actPrint){
+      actPrint.disabled=!r.file_path&&!r.external_url;
+      actPrint.onclick=()=>printResource(r);
     }
     $("#previewDialog")?.showModal();
   }
@@ -321,7 +349,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               if(ext==="txt")return{display_type:"ملخصات",format:"TXT"};
               if(["zip","rar","7z"].includes(ext))return{display_type:"ملفات",format:ext.toUpperCase()};
               return{display_type:({link:"ملخصات",other:"ملفات"})[r.resource_type]||"ملفات",format:({link:"LINK",other:"FILE"})[r.resource_type]||(ext?ext.toUpperCase():"FILE")};
-            })(),size_label:fmtSize(r.file_size),kind:(r.content_kind ? String(r.content_kind) : (KIND_BY_DISPLAY_TYPE[String(r.display_type || "").trim()] || "other"))};
+            })(),size_label:fmtSize(r.file_size),uploaded_label:fmtDateTime(r.created_at),kind:(r.content_kind ? String(r.content_kind) : (KIND_BY_DISPLAY_TYPE[String(r.display_type || "").trim()] || "other"))};
         });
         const beforeDedupe = resources.length;
         resources = collapseDuplicateResources(resources);
@@ -348,6 +376,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       localStorage.setItem("neelain-saved-courses", JSON.stringify([...savedIds]));
       updateSavedBadge(); refresh(); return;
     }
+    const pr = e.target.closest(".file-print");
+    if (pr) { const r = resources.find(x => x.id === pr.dataset.id); if (r) { printResource(r); } return; }
     const op = e.target.closest("[data-id]");
     if (op) { const r = resources.find(x => x.id === op.dataset.id); if (r) openPreview(r); }
   });
