@@ -2528,9 +2528,22 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     window.prompt("انسخ رابط المورد:", shareUrl || clipboardText);
   }
 
+  function openWhatsAppShare(item) {
+    const { title, text, shareUrl } = buildSharePayload(item);
+    const url = "https://wa.me/?text=" + encodeURIComponent(text + (shareUrl ? "\n" + shareUrl : ""));
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
   if (!window.__stage51ShareBound) {
     window.__stage51ShareBound = true;
     document.addEventListener("click", handleSmartShare, true);
+    document.addEventListener("click", (e) => {
+      const t = e.target.closest("#previewShareWhatsApp, [data-share-whatsapp], .preview-share-wa");
+      if (!t) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      openWhatsAppShare(window.__CURRENT_PREVIEW_ITEM__ || null);
+    }, true);
   }
 })();
 
