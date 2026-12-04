@@ -289,6 +289,29 @@
           <button class="button button-quiet" type="button" data-open-feedback="suggestion">اقتراح مادة أو ملاحظة</button>
         </div>
       </div>
+
+      <div class="leaderboard-panel reveal" id="leaderboardPanel">
+        <div class="leaderboard-head">
+          <div>
+            <span class="eyebrow"><i></i> صدارة الدفعة</span>
+            <h3>لوحة صدارة المساهمين</h3>
+            <p class="leaderboard-sub">النقاط = (عدد الملفات × 10) + إجمالي التنزيلات. ثبّت اسمك عند الرفع حتى تُحسب نقاطك بشكل صحيح.</p>
+          </div>
+          <div class="leaderboard-controls">
+            <div class="leaderboard-tabs" id="leaderboardTabs">
+              <button type="button" class="lb-tab active" data-lb-period="all">الكل</button>
+              <button type="button" class="lb-tab" data-lb-period="month">هذا الشهر</button>
+            </div>
+            <span class="heading-chip" id="leaderboardCount">0 مساهم</span>
+          </div>
+        </div>
+        <div class="leaderboard-status" id="leaderboardStatus">جارٍ تحميل لوحة الصدارة...</div>
+        <div class="leaderboard-list" id="leaderboardList"></div>
+        <div class="leaderboard-foot">
+          <div class="leaderboard-note" id="leaderboardNote">أسماء المساهمين تُؤخذ من المساهمات المعتمدة.</div>
+          <button class="button button-quiet button-sm" type="button" data-open-feedback="resource">ادخل الصدارة — ارفع ملفك</button>
+        </div>
+      </div>
     </section>
 
         <section class="section container" id="announcementsSection" data-empty="true" hidden>

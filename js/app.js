@@ -420,7 +420,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       $$(".filter-chip").forEach(x => x.classList.toggle("active", x.dataset.filter === activeFilter));
     }
     const loadingEl2=$("#libraryLoading"); if(loadingEl2) loadingEl2.hidden=true; resourceGrid?.classList.remove("is-loading");
-    window.__NILEIN_LOAD_STATE__=state;updateSavedBadge();refresh();
+    window.__NILEIN_LOAD_STATE__=state;window.resources=resources;window.downloadCounts=downloadCounts;window.nileinData={resources,downloadCounts};updateSavedBadge();refresh();
+    document.dispatchEvent(new CustomEvent("nilein:sections-updated"));
   }
   yearsGrid?.addEventListener("click", e => {
     const b = e.target.closest("[data-year]"); if (!b) return;
@@ -2632,6 +2633,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const POINTS_PER_FILE = 10;
   const POINTS_PER_DOWNLOAD = 1;
   const DEFAULT_NAME = "طالب من الدفعة 33";
+  let period = "all";
+  let lastRows = [];
+  let loading = false;
 
   function looksLikeUuidOrId(val) {
     const s = String(val || "").trim();
@@ -2639,231 +2643,185 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s)) return true;
     return false;
   }
-
-  function extractContributorName(item) {
-    if (!item || typeof item !== "object") return DEFAULT_NAME;
-    const candidates = [
-      item.author_name,
-      item.submitter_name,
-      item.contributor_name,
-      item.uploader_name,
-      item.student_name,
-      item.author,
-      item.submitter,
-      item.contributor,
-      item.uploaded_by
-    ];
-    for (const raw of candidates) {
-      const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
-      if (cleaned && !looksLikeUuidOrId(cleaned)) {
-        return cleaned;
-      }
-    }
-    return DEFAULT_NAME;
+  function cleanName(raw) {
+    const cleaned = String(raw || "").replace(/\s+/g, " ").trim();
+    if (!cleaned || looksLikeUuidOrId(cleaned)) return "";
+    if (cleaned === DEFAULT_NAME) return "";
+    return cleaned;
   }
-
+  function monthStart() {
+    const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1).getTime();
+  }
+  function inPeriod(dateStr) {
+    if (period !== "month") return true;
+    const t = Date.parse(dateStr || "");
+    if (Number.isNaN(t)) return false;
+    return t >= monthStart();
+  }
   function getResourceList() {
-    if (Array.isArray(window.resources) && window.resources.length) return window.resources;
+    try { if (typeof resources !== "undefined" && Array.isArray(resources)) return resources; } catch (_) {}
+    if (Array.isArray(window.resources)) return window.resources;
     if (window.nileinData && Array.isArray(window.nileinData.resources)) return window.nileinData.resources;
-    try {
-      if (typeof resources !== "undefined" && Array.isArray(resources)) return resources;
-    } catch (_) {}
     return [];
   }
-
   function getDownloadsMap() {
-    if (window.nileinData && window.nileinData.downloadCounts && typeof window.nileinData.downloadCounts === "object") {
-      return window.nileinData.downloadCounts;
-    }
-    try {
-      if (typeof downloadCounts !== "undefined" && downloadCounts && typeof downloadCounts === "object") {
-        return downloadCounts;
-      }
-    } catch (_) {}
+    try { if (typeof downloadCounts !== "undefined" && downloadCounts && typeof downloadCounts === "object") return downloadCounts; } catch (_) {}
+    if (window.nileinData && window.nileinData.downloadCounts && typeof window.nileinData.downloadCounts === "object") return window.nileinData.downloadCounts;
     return {};
   }
+  function medalFor(idx) { return idx===0?"🥇":idx===1?"🥈":idx===2?"🥉":`#${idx+1}`; }
+  function rankClass(idx){ return idx===0?"gold":idx===1?"silver":idx===2?"bronze":""; }
 
-  function computeLeaderboard() {
+  function aggregate(items) {
+    const map = new Map();
+    let anonymous = { filesCount: 0, downloadsCount: 0, points: 0 };
+    (items||[]).forEach((item) => {
+      const name = cleanName(item.name || item.submitter_name || item.author_name || item.contributor_name);
+      const files = Number(item.filesCount || item.files_count || item.count || 1) || 1;
+      const dl = Number(item.downloadsCount || item.downloads_count || item.download_count || item.downloads || 0) || 0;
+      const points = Number(item.points != null ? item.points : (files * POINTS_PER_FILE + dl * POINTS_PER_DOWNLOAD)) || 0;
+      const when = item.created_at || item.last_at || item.published_at || item.date || null;
+      if (period === "month" && !inPeriod(when)) return;
+      if (!name) { anonymous.filesCount += files; anonymous.downloadsCount += dl; anonymous.points += points; return; }
+      if (!map.has(name)) map.set(name, { name, filesCount: 0, downloadsCount: 0, points: 0 });
+      const e = map.get(name);
+      e.filesCount += files; e.downloadsCount += dl; e.points += points;
+    });
+    const rows = [...map.values()].sort((a,b)=>(b.points-a.points)||(b.downloadsCount-a.downloadsCount)||(b.filesCount-a.filesCount)||a.name.localeCompare(b.name,"ar"));
+    return { rows, anonymous };
+  }
+
+  async function fetchLeaderboardData() {
+    const sb = window.supabaseClient || window._supabase;
+    // 1) RPC aggregated (best)
+    if (sb && typeof sb.rpc === "function") {
+      try {
+        const { data, error } = await sb.rpc("get_contributor_leaderboard");
+        if (!error && Array.isArray(data)) return { items: data, source: "rpc" };
+      } catch (_) {}
+    }
+    // 2) Approved submissions (if readable)
+    if (sb && typeof sb.from === "function") {
+      try {
+        const { data, error } = await sb.from("submissions")
+          .select("submitter_name,created_at,status,submission_type")
+          .eq("submission_type", "resource")
+          .in("status", ["approved","published"])
+          .limit(500);
+        if (!error && Array.isArray(data) && data.length) {
+          return { items: data.map(x => ({ name: x.submitter_name, created_at: x.created_at, filesCount: 1, downloadsCount: 0 })), source: "submissions" };
+        }
+      } catch (_) {}
+    }
+    // 3) Fallback: resources (may lack names)
     const list = getResourceList();
     const dlMap = getDownloadsMap();
-    const map = new Map();
-
-    list.forEach((item) => {
-      const name = extractContributorName(item);
+    const items = list.map((item) => {
+      const name = cleanName(item.author_name || item.submitter_name || item.contributor_name || item.uploader_name || item.student_name || item.uploaded_by);
       const id = item?.id != null ? String(item.id) : "";
       const dl = id && dlMap[id] != null ? Number(dlMap[id]) || 0 : Number(item?.download_count || item?.downloads || 0) || 0;
-
-      if (!map.has(name)) {
-        map.set(name, { name, filesCount: 0, downloadsCount: 0, points: 0 });
-      }
-      const entry = map.get(name);
-      entry.filesCount += 1;
-      entry.downloadsCount += dl;
-      entry.points = entry.filesCount * POINTS_PER_FILE + entry.downloadsCount * POINTS_PER_DOWNLOAD;
+      return { name, filesCount: 1, downloadsCount: dl, created_at: item.created_at || item.published_at || null };
     });
-
-    return [...map.values()].sort(
-      (a, b) =>
-        (b.points - a.points) ||
-        (b.downloadsCount - a.downloadsCount) ||
-        (b.filesCount - a.filesCount) ||
-        a.name.localeCompare(b.name, "ar")
-    );
+    return { items, source: "resources" };
   }
 
-  function medalFor(idx) {
-    if (idx === 0) return "🥇";
-    if (idx === 1) return "🥈";
-    if (idx === 2) return "🥉";
-    return `#${idx + 1}`;
-  }
-
-  function ensureLeaderboardSection() {
-    const grid = document.getElementById("resourceGrid");
-    if (!grid) return null;
-
-    let section = document.getElementById("stage52LeaderboardSection");
-    if (!section) {
-      section = document.createElement("section");
-      section.id = "stage52LeaderboardSection";
-      section.setAttribute("aria-label", "لوحة صدارة المساهمين");
-      section.style.cssText = [
-        "margin:22px 0 12px",
-        "padding:14px",
-        "border:1px solid var(--line, #e2e8f0)",
-        "border-radius:16px",
-        "background:var(--surface, #fff)",
-        "font-family:inherit"
-      ].join(";");
-
-      const anchorParent = grid.parentElement;
-      if (anchorParent) {
-        anchorParent.insertBefore(section, grid.nextSibling);
-      }
-    }
-    return section;
-  }
-
-  function renderLeaderboard() {
-    const section = ensureLeaderboardSection();
-    if (!section) return;
-
-    const rows = computeLeaderboard();
-    const topRows = rows.slice(0, 8);
-
-    const headerHtml = `
-      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;">
-        <div>
-          <h3 style="margin:0;font-size:15px;font-weight:800;color:var(--text, #0f172a);font-family:inherit;">
-            لوحة صدارة المساهمين — الدفعة 33
-          </h3>
-          <div style="font-size:11.5px;color:var(--muted, #475569);margin-top:2px;font-family:inherit;">
-            النقاط = (عدد الملفات × ${POINTS_PER_FILE}) + إجمالي التنزيلات
-          </div>
-        </div>
-        <span style="font-size:11.5px;font-weight:700;padding:4px 10px;border-radius:999px;background:var(--bg, #f1f5f9);color:var(--text, #0f172a);font-family:inherit;">
-          ${rows.length} مساهم
-        </span>
-      </div>
-    `;
-
-    if (!topRows.length) {
-      section.innerHTML = headerHtml + `
-        <div style="padding:14px;text-align:center;font-size:12.5px;color:var(--muted, #475569);border:1px dashed var(--line, #e2e8f0);border-radius:12px;font-family:inherit;">
-          لا توجد مساهمات منشورة بعد لإظهار لوحة الصدارة.
-        </div>
-      `;
+  function render() {
+    const listEl = document.getElementById("leaderboardList");
+    const statusEl = document.getElementById("leaderboardStatus");
+    const countEl = document.getElementById("leaderboardCount");
+    const noteEl = document.getElementById("leaderboardNote");
+    if (!listEl || !statusEl) return;
+    if (loading) { statusEl.hidden = false; statusEl.textContent = "جارٍ تحميل لوحة الصدارة..."; listEl.innerHTML = ""; return; }
+    const { rows, anonymous } = aggregate(lastRows);
+    if (countEl) countEl.textContent = `${rows.length} مساهم`;
+    if (!rows.length && !(anonymous.points || anonymous.filesCount)) {
+      statusEl.hidden = false;
+      statusEl.textContent = "لا توجد مساهمات معتمدة بالأسماء بعد. كن أول من يرفع ملفاً ويظهر اسمه هنا.";
+      listEl.innerHTML = "";
+      if (noteEl) noteEl.textContent = "تظهر الصدارة عندما تحتوي المساهمات المعتمدة على اسم المساهم.";
       return;
     }
-
-    const itemsHtml = topRows
-      .map((r, idx) => `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--line, #e2e8f0);background:${idx === 0 ? "rgba(16,185,129,0.06)" : "var(--bg, #f8fafc)"};">
-          <div style="display:flex;align-items:center;gap:9px;min-width:0;">
-            <span style="min-width:26px;text-align:center;font-weight:800;font-size:13px;color:var(--text, #0f172a);font-family:inherit;">${medalFor(idx)}</span>
-            <div style="min-width:0;">
-              <div style="font-size:13px;font-weight:700;color:var(--text, #0f172a);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit;">${r.name}</div>
-              <div style="font-size:11px;color:var(--muted, #475569);font-family:inherit;">
-                ${r.filesCount} ملف • ${r.downloadsCount} تنزيل
-              </div>
-            </div>
-          </div>
-          <div style="text-align:left;flex:0 0 auto;">
-            <span style="display:inline-block;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:800;background:var(--surface, #fff);border:1px solid var(--line, #cbd5e1);color:var(--text, #0f172a);font-family:inherit;">
-              ${r.points} نقطة
-            </span>
+    statusEl.hidden = true;
+    const top = rows.slice(0, 10);
+    const anonRow = (anonymous.filesCount || anonymous.downloadsCount) ? `
+      <div class="lb-row">
+        <div class="lb-main">
+          <span class="lb-rank">•</span>
+          <div style="min-width:0">
+            <div class="lb-name">مساهمون بدون اسم ظاهر</div>
+            <div class="lb-meta">${anonymous.filesCount} ملف • ${anonymous.downloadsCount} تنزيل</div>
           </div>
         </div>
-      `)
-      .join("");
-
-    section.innerHTML = headerHtml + `<div style="display:flex;flex-direction:column;gap:8px;">${itemsHtml}</div>`;
+        <div class="lb-points">${anonymous.points} نقطة</div>
+      </div>` : "";
+    listEl.innerHTML = top.map((r, idx) => `
+      <div class="lb-row ${idx===0?"is-top1":""}">
+        <div class="lb-main">
+          <span class="lb-rank ${rankClass(idx)}">${medalFor(idx)}</span>
+          <div style="min-width:0">
+            <div class="lb-name">${escapeHtml(r.name)}</div>
+            <div class="lb-meta">${r.filesCount} ملف • ${r.downloadsCount} تنزيل</div>
+          </div>
+        </div>
+        <div class="lb-points">${r.points} نقطة</div>
+      </div>`).join("") + anonRow;
+    if (noteEl) noteEl.textContent = period === "month" ? "عرض مساهمات هذا الشهر (حسب تاريخ الإضافة المتاح)." : "أسماء المساهمين تُؤخذ من المساهمات المعتمدة. ثبّت اسمك عند كل رفع.";
   }
 
-  function injectNameConsistencyNotice() {
-    const inputs = document.querySelectorAll(
-      'input[name="submitter_name"], input[name="author"], input[name="name"], #contribName, #subName'
-    );
+  function escapeHtml(v){ return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c])); }
+
+  async function loadAndRender() {
+    loading = true; render();
+    try {
+      const res = await fetchLeaderboardData();
+      lastRows = Array.isArray(res.items) ? res.items : [];
+      loading = false;
+      render();
+      if ((!lastRows.length || aggregate(lastRows).rows.length === 0) && res.source === "resources") {
+        const noteEl = document.getElementById("leaderboardNote");
+        if (noteEl) noteEl.textContent = "ملاحظة: لعرض الأسماء بدقة يلزم مصدر أسماء المساهمين (RPC/حقل contributor). حالياً لا توجد أسماء مساهمين في بيانات الموارد العامة.";
+      }
+    } catch (_) {
+      loading = false;
+      const statusEl = document.getElementById("leaderboardStatus");
+      if (statusEl) { statusEl.hidden = false; statusEl.textContent = "تعذر تحميل لوحة الصدارة حالياً."; }
+    }
+  }
+
+  function bind() {
+    const tabs = document.getElementById("leaderboardTabs");
+    if (tabs && !tabs.dataset.bound) {
+      tabs.dataset.bound = "1";
+      tabs.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-lb-period]");
+        if (!btn) return;
+        period = btn.dataset.lbPeriod === "month" ? "month" : "all";
+        tabs.querySelectorAll("[data-lb-period]").forEach(b => b.classList.toggle("active", b === btn));
+        render();
+      });
+    }
+    // name consistency hint (kept)
+    const inputs = document.querySelectorAll('input[name="submitter_name"], input[name="author"], input[name="name"], #contribName, #subName');
     inputs.forEach((inp) => {
       const container = inp.closest(".field, .form-group, .input-group, label") || inp.parentElement;
-      if (!container) return;
-      if (container.querySelector(".stage52-name-hint")) return;
-
+      if (!container || container.querySelector(".stage52-name-hint")) return;
       const hint = document.createElement("div");
       hint.className = "stage52-name-hint";
-      hint.style.cssText = [
-        "margin-top:5px",
-        "font-size:11.5px",
-        "line-height:1.45",
-        "color:var(--muted, #475569)",
-        "font-family:inherit"
-      ].join(";");
-      hint.textContent = "تنبيه: يُستخدم اسمك في إحصاءات لوحة الصدارة؛ ثبّت نفس الاسم في كل رفع حتى لا تتوزع أو تضيع نقاطك.";
+      hint.style.cssText = "margin-top:5px;font-size:11.5px;line-height:1.45;color:var(--muted,#475569);font-family:inherit";
+      hint.textContent = "تنبيه: يُستخدم اسمك في لوحة الصدارة؛ ثبّت نفس الاسم في كل رفع حتى لا تتوزع نقاطك.";
       container.appendChild(hint);
     });
   }
 
-  function bindLeaderboard() {
-    window.__nileinRenderLB = renderLeaderboard;
-    renderLeaderboard();
-    injectNameConsistencyNotice();
-
-    const grid = document.getElementById("resourceGrid");
-    if (grid && grid.dataset.lbObsBound !== "true") {
-      grid.dataset.lbObsBound = "true";
-      const obs = new MutationObserver(() => {
-        clearTimeout(window.__stage52LbTimer);
-        window.__stage52LbTimer = setTimeout(() => {
-          renderLeaderboard();
-          injectNameConsistencyNotice();
-        }, 120);
-      });
-      obs.observe(grid, { childList: true });
-    }
-
-    document.addEventListener("click", (e) => {
-      if (e.target.closest("[data-open-preview], .file-open, #previewAction, [data-download], .download-btn, button, a")) {
-        setTimeout(() => {
-          renderLeaderboard();
-          injectNameConsistencyNotice();
-        }, 250);
-      }
-    }, true);
-
-    document.addEventListener("focusin", () => {
-      injectNameConsistencyNotice();
-    }, true);
+  function init() {
+    bind();
+    loadAndRender();
+    document.addEventListener("nilein:sections-updated", () => { bind(); loadAndRender(); });
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindLeaderboard, { once: true });
-  } else {
-    bindLeaderboard();
-  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init, { once: true });
+  else init();
 })();
-
-
-
 
 // === STAGE5_3_CONTRIBUTION_LOGIC ===
 (() => {
