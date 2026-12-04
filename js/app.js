@@ -29,7 +29,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const yearNames = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
   let semesters = [], subjects = [], resources = [], downloadCounts = {};
   let savedIds = (() => { try { const v = JSON.parse(localStorage.getItem("neelain-saved-courses") || "[]"); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (_) { return new Set(); } })();
-  let activeFilter = "الكل", activeYear = null, activeSemester = null, currentPreviewItem = null;
+  let activeFilter = "الكل", activeYear = null, activeSemester = null, subjectId = null, currentPreviewItem = null;
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const norm = v => String(v || "").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F]/g,"").trim();
@@ -148,7 +148,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         || (activeFilter === "محفوضاتي" && savedIds.has(r.id))
         || (activeKind ? kindOf(r) === activeKind : false);
       const hay = norm([r.title, sub?.name, r.subject_name, r.description, r.display_type, y, sn].join(" "));
-      return okYear && okSem && okFilter && (!q || hay.includes(q));
+      const okSubject = !subjectId || String(r.subject_id) === String(subjectId);
+      return okYear && okSem && okSubject && okFilter && (!q || hay.includes(q));
     });
   }
 
@@ -3203,12 +3204,25 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function initUnifiedStage1() {
     ensureTopTabsBar();
+    const initHash = String(window.location.hash || "").toLowerCase();
+    if (initHash.startsWith("#subject:")) {
+      subjectId = initHash.slice("#subject:".length).trim() || null;
+    }
     activateTab(tabFromHash() || "library", false);
     bindStableSearch();
     bindHashAndNavLinks();
     scrollToHashTarget();
 
     window.addEventListener("hashchange", () => {
+      const hash = String(window.location.hash || "").toLowerCase();
+      if (hash.startsWith("#subject:")) {
+        subjectId = hash.slice("#subject:".length).trim() || null;
+        if (!subjectId) { subjectId = null; refresh(); return; }
+        activateTab("library", false);
+        setTimeout(() => document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" }), 150);
+        return;
+      }
+      if (subjectId) { subjectId = null; refresh(); }
       const tab = tabFromHash();
       if (!tab) return;
       activateTab(tab, false);
