@@ -478,6 +478,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         description: f.get("description") || null,
         resource_type: f.get("resource_type"),
         content_category: f.get("content_category") === "official" ? "official" : "additional",
+        content_kind: ["lecture", "sheet", "exam", "summary"].includes(String(f.get("content_kind") || "")) ? f.get("content_kind") : null,
         status: f.get("status"),
         file_path: path,
         external_url: f.get("external_url") || null,
@@ -504,13 +505,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   });
 
   async function loadResources() {
-    const { data, error } = await db.from("resources").select("id,title,resource_type,status,file_path,created_at,subjects(name)").order("created_at", { ascending: false }).limit(50);
+    const { data, error } = await db.from("resources").select("id,title,resource_type,content_kind,status,file_path,created_at,subjects(name)").order("created_at", { ascending: false }).limit(50);
     if (error) { $("#resourceList").innerHTML = esc(error.message); return; }
     $("#resourceList").innerHTML = (data || []).map(r => `
       <div class="admin-row">
         <div>
           <strong>${esc(r.title)}</strong>
-          <small>${esc(r.subjects?.name || "بدون مادة")} · ${esc(r.resource_type)} · ${r.status === "published" ? "منشور" : "مسودة"}</small>
+          <small>${esc(r.subjects?.name || "بدون مادة")} · ${esc(r.content_kind || r.resource_type)} · ${r.status === "published" ? "منشور" : "مسودة"}</small>
         </div>
         <div class="row-actions">
           <button data-toggle-status="resources" data-id="${r.id}" data-next="${r.status === "published" ? "draft" : "published"}">${r.status === "published" ? "تحويل لمسودة" : "نشر"}</button>

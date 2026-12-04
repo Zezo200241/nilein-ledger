@@ -155,6 +155,15 @@
         <label>المادة<select name="subject_id" id="subjectSelect" required></select></label>
         <label>عنوان المورد<input name="title" required maxlength="180"></label>
         <label>التصنيف<select name="content_category"><option value="additional" selected>المراجع والملفات الإضافية</option><option value="official">المستندات الرسمية للجامعة</option></select></label>
+        <label>نوع المحتوى
+          <select name="content_kind">
+            <option value="">— الافتراضي (يحسب من النوع) —</option>
+            <option value="lecture">محاضرة</option>
+            <option value="sheet">شيت / ورقة</option>
+            <option value="exam">امتحان</option>
+            <option value="summary">ملخص</option>
+          </select>
+        </label>
         <label>النوع
           <select name="resource_type">
             <option value="pdf">PDF (محاضرات)</option>
@@ -270,7 +279,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-<script src="js/supabase-config.js?v=wave1-final"></script>
-<script src="js/admin.js?v=wave1-final"></script>
+<script src="js/supabase-config.js?v=v33g-wave2-design"></script>
+<script src="js/admin.js?v=v33g-wave2-design"></script>
 </body>
 </html>

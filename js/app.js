@@ -117,6 +117,23 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       </button>`).join("");
   }
 
+  /* WAVE2: content_kind (lecture|sheet|exam|summary) with backward-compatible fallback */
+  const KIND_BY_DISPLAY_TYPE = {
+    "محاضرات": "lecture", lecture: "lecture",
+    "شيتات": "sheet", sheet: "sheet",
+    "امتحانات": "exam", exam: "exam",
+    "ملخصات": "summary", summary: "summary",
+    "ملفات": "other", other: "other", file: "file", link: "link", LINK: "link"
+  };
+  const KIND_FILTER_LABELS = { "محاضرات": "lecture", "شيتات": "sheet", "امتحانات": "exam", "ملخصات": "summary" };
+
+  function kindOf(r) {
+    const k = String(r?.content_kind || "").trim().toLowerCase();
+    if (["lecture", "sheet", "exam", "summary", "other", "file", "link"].includes(k)) return k;
+    const dk = KIND_BY_DISPLAY_TYPE[String(r?.display_type || "").trim()];
+    return dk || "other";
+  }
+
   function currentList() {
     const q = typeof norm === "function" ? norm(document.getElementById("searchInput")?.value || "") : String(document.getElementById("searchInput")?.value || "").trim().toLowerCase();
     return resources.filter(r => {
@@ -126,10 +143,10 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const sn = sem?.semester_no || r.semester;
       const okYear = !activeYear || y === activeYear;
       const okSem = !activeSemester || sn === activeSemester;
+      const activeKind = KIND_FILTER_LABELS[activeFilter] || null;
       const okFilter = activeFilter === "الكل"
-        || (activeFilter === "محفوظاتي" && savedIds.has(r.id))
-        || r.display_type === activeFilter
-        || (activeFilter === "شيتات" && (r.resource_type === "document" || String(r.display_type).includes("شيت")));
+        || (activeFilter === "محفوضاتي" && savedIds.has(r.id))
+        || (activeKind ? kindOf(r) === activeKind : false);
       const hay = norm([r.title, sub?.name, r.subject_name, r.description, r.display_type, y, sn].join(" "));
       return okYear && okSem && okFilter && (!q || hay.includes(q));
     });
@@ -274,7 +291,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const [se,sub,res,cnt]=await Promise.all([
         db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active",true).order("semester_no"),
         db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),
-        db.from("resources").select("id,subject_id,title,description,resource_type,content_category,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
+        db.from("resources").select("id,subject_id,title,description,resource_type,content_category,content_kind,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
         db.rpc("get_resource_download_counts")
       ]);
       state.semesters=se.error?.message||null;state.subjects=sub.error?.message||null;state.resources=res.error?.message||null;state.downloads=cnt.error?.message||null;
@@ -286,7 +303,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         resources=(res.data||[]).map(r=>{
           const su=subjects.find(x=>String(x.id)===String(r.subject_id))||r.subjects||null,sm=semesters.find(x=>String(x.id)===String(su?.semester_id))||su?.semesters||null;
           const y=Number(sm?.level_no||sm?.academic_years?.level_no||1)||1,sn=Number(sm?.semester_no||1)||1;
-          return {...r,subject_name:(su?.name||""),content_category:(r.content_category||"additional"),year:y,semester:sn,year_label:"السنة "+y,semester_label:sm?.name||("السمستر "+sn),
+          return {...r,subject_name:(su?.name||""),content_category:(r.content_category||"additional"),content_kind:(r.content_kind||"lect"),year:y,semester:sn,year_label:"السنة "+y,semester_label:sm?.name||("السمستر "+sn),
             ...(()=>{const n=String(r.file_name||r.file_path||r.external_url||"").toLowerCase().split("?")[0].split("#")[0],ext=(n.match(/\.([a-z0-9]{1,10})$/i)||[])[1]?.toLowerCase()||"";
               if(ext==="pdf"||r.resource_type==="pdf")return{display_type:"محاضرات",format:"PDF"};
               if(["png","jpg","jpeg","webp","gif","bmp","svg"].includes(ext)||r.resource_type==="image")return{display_type:"ملخصات",format:"IMG"};
@@ -296,7 +313,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               if(ext==="txt")return{display_type:"ملخصات",format:"TXT"};
               if(["zip","rar","7z"].includes(ext))return{display_type:"ملفات",format:ext.toUpperCase()};
               return{display_type:({link:"ملخصات",other:"ملفات"})[r.resource_type]||"ملفات",format:({link:"LINK",other:"FILE"})[r.resource_type]||(ext?ext.toUpperCase():"FILE")};
-            })(),size_label:fmtSize(r.file_size)};
+            })(),size_label:fmtSize(r.file_size),kind:(r.content_kind ? String(r.content_kind) : (KIND_BY_DISPLAY_TYPE[String(r.display_type || "").trim()] || "other"))};
         });
         const beforeDedupe = resources.length;
         resources = collapseDuplicateResources(resources);
