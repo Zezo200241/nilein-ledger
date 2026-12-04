@@ -250,7 +250,17 @@
           </div>
         </div>
         <div class="semester-controls" id="semesterControls" aria-label="اختيار السمستر" hidden></div>
-        <div class="active-path" id="activePath"><span>المكتبة العامة</span><span>›</span><span>جميع السنوات</span></div>
+        <div class="library-prefs">
+          <div class="active-path" id="activePath"><span>المكتبة العامة</span><span>›</span><span>جميع السنوات</span></div>
+          <div class="library-pref-actions">
+            <button class="button button-quiet button-sm" id="saveMySemesterBtn" type="button" title="حفظ السنة والسمستر الحالي كاختيارك">حفظ كسمستري</button>
+            <button class="button button-quiet button-sm" id="goMySemesterBtn" type="button" hidden>سمستري</button>
+          </div>
+        </div>
+        <div class="library-loading" id="libraryLoading" hidden>
+          <div class="library-loading-spinner" aria-hidden="true"></div>
+          <p id="libraryLoadingText">جارٍ تحميل المكتبة...</p>
+        </div>
         <div class="resource-grid" id="resourceGrid"></div>
         <div class="show-all-wrap" id="showAllResourcesWrap" hidden>
           <button class="button button-quiet" id="showAllResourcesBtn" type="button">عرض كل الملفات</button>

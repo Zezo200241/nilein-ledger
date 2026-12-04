@@ -30,6 +30,33 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   let semesters = [], subjects = [], resources = [], downloadCounts = {};
   let savedIds = (() => { try { const v = JSON.parse(localStorage.getItem("neelain-saved-courses") || "[]"); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (_) { return new Set(); } })();
   let activeFilter = "الكل", activeYear = null, activeSemester = null, subjectId = null, currentPreviewItem = null, showAllResources = false;
+  const LAST_SEL_KEY = "neelain-last-selection";
+  const MY_SEM_KEY = "neelain-my-semester";
+  function readJson(key){ try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (_) { return null; } }
+  function saveLastSelection(){
+    try { localStorage.setItem(LAST_SEL_KEY, JSON.stringify({ year: activeYear, semester: activeSemester, filter: activeFilter })); } catch (_) {}
+  }
+  function readMySemester(){ const v = readJson(MY_SEM_KEY); if (!v) return null; const y=Number(v.year), s=Number(v.semester); if (!(y>=1&&y<=4) || !(s>=1&&s<=8)) return null; return {year:y, semester:s}; }
+  function saveMySemester(){
+    if (!activeYear || !activeSemester) { toast("اختر السنة والسمستر أولاً ثم احفظه كسمسترك."); return; }
+    try { localStorage.setItem(MY_SEM_KEY, JSON.stringify({ year: activeYear, semester: activeSemester })); } catch (_) {}
+    syncMySemesterButtons();
+    toast("تم حفظ السمستر كاختيارك.");
+  }
+  function applySelection(sel){
+    if (!sel) return;
+    const y = Number(sel.year); const sem = Number(sel.semester);
+    if (y>=1 && y<=4) activeYear = y; else activeYear = null;
+    if (sem>=1 && sem<=8) activeSemester = sem; else activeSemester = null;
+    if (typeof sel.filter === "string" && sel.filter) activeFilter = sel.filter;
+  }
+  function syncMySemesterButtons(){
+    const my = readMySemester();
+    const go = document.getElementById("goMySemesterBtn");
+    const save = document.getElementById("saveMySemesterBtn");
+    if (go) { go.hidden = !my; go.textContent = my ? `سمستري (س${my.year}/ف${my.semester})` : "سمستري"; }
+    if (save) save.textContent = (activeYear && activeSemester) ? "حفظ كسمستري" : "حفظ كسمستري";
+  }
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const norm = v => String(v || "").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F]/g,"").trim();
@@ -246,6 +273,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       pathEl.innerHTML = bits.map((x, i) => (i ? "<span>›</span>" : "") + "<span>" + esc(x) + "</span>").join("") + `<span class="result-count-pill"></span>`;
     }
     updateResultsCount(list.length);
+    saveLastSelection();
+    syncMySemesterButtons();
   }
 
   async function downloadResource(r, act) {
@@ -334,6 +363,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     el.textContent = String(Math.max(1, n));
   }
   async function loadData(){
+    const loadingEl = $("#libraryLoading");
+    const loadingText = $("#libraryLoadingText");
+    if (loadingText) loadingText.textContent = "جارٍ تحميل المكتبة...";
+    if (loadingEl) loadingEl.hidden = false;
+    resourceGrid?.classList.add("is-loading");
     renderYears();const state={semesters:null,subjects:null,resources:null,downloads:null};
     try{
       const [se,sub,cnt]=await Promise.all([
@@ -376,6 +410,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       }
       const sel=$("#subSubject");if(sel)sel.innerHTML='<option value="">غير محدد / عام</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
     }catch(e){resources=[];console.error("library load failed:",e);if($("#emptyTitle"))$("#emptyTitle").textContent="تعذر تحميل المكتبة";if($("#emptyDesc"))$("#emptyDesc").textContent="تحقق من الاتصال ثم أعد تحميل الصفحة. تفاصيل الخطأ في سجل المتصفح.";if($("#emptyState"))$("#emptyState").hidden=false;toast("تعذر تحميل المكتبة: "+(e?.message||e));}
+    const hasSubjectHash = String(window.location.hash||"").toLowerCase().startsWith("#subject:");
+    if (!subjectId && !hasSubjectHash) {
+      const my = readMySemester();
+      const last = readJson(LAST_SEL_KEY);
+      applySelection(my || last);
+      const valid = new Set(["الكل","محفوظاتي","محاضرات","شيتات","امتحانات","ملخصات"]);
+      if (!valid.has(activeFilter)) activeFilter = "الكل";
+      $$(".filter-chip").forEach(x => x.classList.toggle("active", x.dataset.filter === activeFilter));
+    }
+    const loadingEl2=$("#libraryLoading"); if(loadingEl2) loadingEl2.hidden=true; resourceGrid?.classList.remove("is-loading");
     window.__NILEIN_LOAD_STATE__=state;updateSavedBadge();refresh();
   }
   yearsGrid?.addEventListener("click", e => {
@@ -427,6 +471,14 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     refresh();
   });
   $("#showAllResourcesBtn")?.addEventListener("click", () => { showAllResources = true; refresh(); document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
+  $("#saveMySemesterBtn")?.addEventListener("click", saveMySemester);
+  $("#goMySemesterBtn")?.addEventListener("click", () => {
+    const my = readMySemester();
+    if (!my) { toast("لم تحفظ سمسترك بعد. اختر السنة والسمستر ثم اضغط حفظ كسمستري."); return; }
+    activeYear = my.year; activeSemester = my.semester; showAllResources = false;
+    refresh();
+    document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  });
   $("#previewClose")?.addEventListener("click", () => $("#previewDialog")?.close());
   const THEME_KEY = "neelain-theme";
   const themeToggle = $("#themeToggle");
