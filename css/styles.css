@@ -251,6 +251,7 @@ button { cursor: pointer; }
 .preview-detail b { display:block;font-size:13px; }.preview-detail span { color:var(--muted);font-size:10px; }
 .preview-note { color:var(--muted);font-size:10px;margin-bottom:16px; }
 .preview-actions-row { display:grid;grid-template-columns:1fr auto auto;gap:10px; }
+.preview-action-print { grid-column: 2; grid-row: 1; }
 .preview-action { width:100%;justify-content:center;opacity:.72;cursor:not-allowed; }
 .preview-share { padding-inline:16px; }
 .feedback-shell { text-align:right; }
