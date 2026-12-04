@@ -675,10 +675,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         || null;
     }
   });
-})();
-
-// === STAGE1_SUBMISSION_STABILITY ===
-(() => {
   const inflightForms = new WeakSet();
 
   function attachSubmissionGuards(formEl) {
@@ -743,10 +739,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", initGuards);
   }
-})();
-
-// === STAGE1_COUNTERS_SAFETY ===
-(() => {
   const recentDownloadLocks = new Set();
 
   function renderPreviewMeta(item) {
@@ -804,10 +796,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       guardVisitsCounter();
     });
   }
-})();
-
-// === STAGE1_CLEANUP_BOOTSTRAP ===
-(() => {
   function runStage1Bootstrap() {
     if (window.__STAGE1_BOOTSTRAP_DONE__) return;
     window.__STAGE1_BOOTSTRAP_DONE__ = true;
@@ -880,10 +868,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   } else {
     wireEnhancedSearch();
   }
-})();
-
-// === STAGE2_PREVIEW_CARDS_UPGRADE ===
-(() => {
   function resolveSubjectName(item) {
     if (!item || !item.subject_id) return "";
     const list = window.nileinData?.subjects || (typeof subjects !== "undefined" ? subjects : []);
@@ -960,10 +944,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   if (window.__CURRENT_PREVIEW_ITEM__) {
     syncPreviewAcademicContext(window.__CURRENT_PREVIEW_ITEM__);
   }
-})();
-
-// === STAGE2_SAVED_AND_CONTRIBUTIONS_UX ===
-(() => {
   function notifyUser(msg) {
     if (typeof toast === "function") {
       toast(msg);
@@ -1041,10 +1021,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   } else {
     initStage2Ux();
   }
-})();
-
-// === STAGE2_UI_PERFORMANCE_POLISH ===
-(() => {
   function syncNavAriaAndAutoClose() {
     const toggleBtn = document.getElementById("menuToggle");
     const nav = document.getElementById("navLinks");
