@@ -29,7 +29,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const yearNames = ["السنة الأولى", "السنة الثانية", "السنة الثالثة", "السنة الرابعة"];
   let semesters = [], subjects = [], resources = [], downloadCounts = {};
   let savedIds = (() => { try { const v = JSON.parse(localStorage.getItem("neelain-saved-courses") || "[]"); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (_) { return new Set(); } })();
-  let activeFilter = "الكل", activeYear = null, activeSemester = null, subjectId = null, currentPreviewItem = null;
+  let activeFilter = "الكل", activeYear = null, activeSemester = null, subjectId = null, currentPreviewItem = null, showAllResources = false;
 
   const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
   const norm = v => String(v || "").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F]/g,"").trim();
@@ -175,7 +175,14 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function renderResources() {
     if (!resourceGrid) return;
-    const list = currentList();
+    const fullList = currentList();
+    const q = String(document.getElementById("searchInput")?.value || "").trim();
+    const compactHome = !showAllResources && !activeYear && !activeSemester && activeFilter === "الكل" && !q;
+    const list = compactHome ? fullList.slice(0, 6) : fullList;
+    const showAllWrap = $("#showAllResourcesWrap");
+    const showAllBtn = $("#showAllResourcesBtn");
+    if (showAllWrap) showAllWrap.hidden = !(compactHome && fullList.length > 6);
+    if (showAllBtn) showAllBtn.textContent = `عرض كل الملفات (${fullList.length})`;
     const groups = new Map();
     list.forEach(r => {
       const sub = subjects.find(s => s.id === r.subject_id);
@@ -192,18 +199,21 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
             <div class="file-icon">${esc(r.format)}</div>
             <div class="resource-info">
               <h3>${esc(r.title)}</h3>
-              <p>${esc(r.year_label)} · ${esc(r.semester_label)}</p>
-              <div class="resource-meta">
-                <span class="badge type">${esc(r.display_type)}</span>
-                <span class="badge">${esc(r.size_label)}</span>
-                <span class="badge">↓ ${Number(downloadCounts[r.id] || 0)} تنزيل</span>
-                ${r.uploaded_label ? `<span class="badge">↑ رفع: ${esc(r.uploaded_label)}</span>` : ""}
+              <p class="resource-sub">${esc(r.year_label)} · ${esc(r.semester_label)}</p>
+              <div class="resource-meta resource-meta-compact">
+                <span>${esc(r.format || r.display_type)}</span>
+                <span class="meta-dot">•</span>
+                <span>${esc(r.size_label)}</span>
+                ${r.uploaded_label ? `<span class="meta-dot">•</span><span>${esc(r.uploaded_label)}</span>` : ""}
+                <span class="meta-dot">•</span>
+                <span>↓ ${Number(downloadCounts[r.id] || 0)}</span>
               </div>
             </div>
             <div class="card-actions">
-              <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}" aria-pressed="${savedIds.has(r.id) ? "true" : "false"}" aria-label="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}" title="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}">${savedIds.has(r.id) ? "★" : "☆"}</button>
-              <button class="file-print" data-id="${esc(r.id)}" aria-label="طباعة الملف" title="طباعة الملف">🖨</button>
-              <button class="file-open" data-id="${esc(r.id)}" aria-label="فتح المورد" title="فتح المورد">↗</button>
+              <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}" aria-pressed="${savedIds.has(r.id) ? "true" : "false"}" aria-label="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ" }" title="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ"}">${savedIds.has(r.id) ? "★" : "☆"}</button>
+              <button class="file-download" data-id="${esc(r.id)}" aria-label="تحميل الملف" title="تحميل"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg></button>
+              <button class="file-print" data-id="${esc(r.id)}" aria-label="طباعة الملف" title="طباعة">🖨</button>
+              <button class="file-open file-preview" data-id="${esc(r.id)}" aria-label="معاينة الملف" title="معاينة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button>
             </div>
           </article>`)}</div>
       </section>`).join("");
@@ -238,6 +248,32 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     updateResultsCount(list.length);
   }
 
+  async function downloadResource(r, act) {
+    if (!r) return;
+    if (act?.dataset?.busy === "1") return;
+    const old = act ? act.textContent : "";
+    if (act) { act.dataset.busy = "1"; act.disabled = true; act.textContent = "جارٍ تجهيز الملف…"; }
+    try {
+      const ext = String(r.external_url || "").trim();
+      if (ext && !r.file_path) { window.open(/^https?:\/\//i.test(ext) ? ext : "https://" + ext.replace(/^\/+/, ""), "_blank", "noopener,noreferrer"); return; }
+      const path = String(r.file_path || "").replace(/^\/+/, ""); if (!path) throw Error("لا يوجد مسار ملف لهذا المورد.");
+      const { data, error } = await db.storage.from("academic-resources").createSignedUrl(path, 300, { download: r.file_name || true });
+      if (error || !data?.signedUrl) throw Error(error?.message || "تعذر إنشاء رابط آمن للملف الخاص.");
+      const a = document.createElement("a"); a.href = data.signedUrl; a.target = "_blank"; a.rel = "noopener noreferrer"; a.download = r.file_name || r.title || "file"; document.body.appendChild(a); a.click(); a.remove();
+      if (r.id) {
+        const { data: count, error: rpcError } = await db.rpc("register_resource_download", { p_resource_id: r.id });
+        if (rpcError) { toast("تم طلب الملف، لكن تعذر تحديث عداد التنزيلات."); console.error(rpcError); }
+        else {
+          downloadCounts[r.id] = Number(count ?? (Number(downloadCounts[r.id] || 0) + 1));
+          const d = $("#previewDetails"); if (d) d.innerHTML = `
+              <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div><div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
+              <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div><div class="preview-detail"><b>${downloadCounts[r.id]}</b><span>التنزيلات</span></div><div class="preview-detail"><b>${esc(r.uploaded_label || "—")}</b><span>تاريخ الرفع</span></div>`;
+          renderResources();
+        }
+      }
+    } catch (e) { toast("تعذر فتح الملف: " + (e?.message || e)); console.error(e); }
+    finally { if (act) { act.dataset.busy = "0"; act.disabled = !r.file_path && !r.external_url; act.textContent = old; } }
+  }
   function printResource(r) {
     const ext = String(r.external_url || "").trim();
     const path = String(r.file_path || "").replace(/^\/+/, "");
@@ -269,26 +305,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div>
       <div class="preview-detail"><b>${Number(downloadCounts[r.id] || 0)}</b><span>التنزيلات</span></div>
       <div class="preview-detail"><b>${esc(r.uploaded_label || "—")}</b><span>تاريخ الرفع</span></div>`;
-    const act=$("#previewAction");
-    if(act){act.disabled=!r.file_path&&!r.external_url;act.textContent=r.file_path?"تنزيل الملف ↓":r.external_url?"فتح الرابط ↗":"غير متاح";
-      act.onclick=async()=>{
-        if(act.dataset.busy==="1")return;act.dataset.busy="1";act.disabled=true;const old=act.textContent;act.textContent="جارٍ تجهيز الملف…";
-        try{
-          const ext=String(r.external_url||"").trim();
-          if(ext&&!r.file_path){window.open(/^https?:\/\//i.test(ext)?ext:"https://"+ext.replace(/^\/+/, ""),"_blank","noopener,noreferrer");return;}
-          const path=String(r.file_path||"").replace(/^\/+/, "");if(!path)throw Error("لا يوجد مسار ملف لهذا المورد.");
-          const {data,error}=await db.storage.from("academic-resources").createSignedUrl(path,300,{download:r.file_name||true});
-          if(error||!data?.signedUrl)throw Error(error?.message||"تعذر إنشاء رابط آمن للملف الخاص.");
-          const a=document.createElement("a");a.href=data.signedUrl;a.target="_blank";a.rel="noopener noreferrer";a.download=r.file_name||r.title||"file";document.body.appendChild(a);a.click();a.remove();
-          if(r.id){const {data:count,error:rpcError}=await db.rpc("register_resource_download",{p_resource_id:r.id});
-            if(rpcError){toast("تم طلب الملف، لكن تعذر تحديث عداد التنزيلات.");console.error(rpcError);}
-            else{downloadCounts[r.id]=Number(count??(Number(downloadCounts[r.id]||0)+1));const d=$("#previewDetails");if(d)d.innerHTML=`
-              <div class="preview-detail"><b>${esc(r.year_label)}</b><span>السنة</span></div><div class="preview-detail"><b>${esc(r.semester_label)}</b><span>السمستر</span></div>
-              <div class="preview-detail"><b>${esc(r.size_label)}</b><span>الحجم</span></div><div class="preview-detail"><b>${downloadCounts[r.id]}</b><span>التنزيلات</span></div>`;renderResources();}
-          }
-        }catch(e){toast("تعذر فتح الملف: "+(e?.message||e));console.error(e);}
-        finally{act.dataset.busy="0";act.disabled=!r.file_path&&!r.external_url;act.textContent=old;}
-      };
+        const act=$("#previewAction");
+    if(act){act.disabled=!r.file_path&&!r.external_url;act.textContent=r.file_path?"تحميل الملف ↓":r.external_url?"فتح الرابط ↗":"غير متاح";
+      act.onclick=()=>downloadResource(r, act);
     }
     const actPrint=$("#previewActionPrint");
     if(actPrint){
@@ -376,6 +395,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       localStorage.setItem("neelain-saved-courses", JSON.stringify([...savedIds]));
       updateSavedBadge(); refresh(); return;
     }
+    const dl = e.target.closest(".file-download");
+    if (dl) { const r = resources.find(x => x.id === dl.dataset.id); if (r) { downloadResource(r, dl); } return; }
     const pr = e.target.closest(".file-print");
     if (pr) { const r = resources.find(x => x.id === pr.dataset.id); if (r) { printResource(r); } return; }
     const op = e.target.closest("[data-id]");
@@ -401,10 +422,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }));
   $("#resetSearch")?.addEventListener("click", () => {
     if (searchInput) searchInput.value = ""; if (searchClear) searchClear.hidden = true;
-    activeYear = null; activeSemester = null; activeFilter = "الكل";
+    activeYear = null; activeSemester = null; activeFilter = "الكل"; showAllResources = false;
     $$(".filter-chip").forEach(x => x.classList.toggle("active", x.dataset.filter === "الكل"));
     refresh();
   });
+  $("#showAllResourcesBtn")?.addEventListener("click", () => { showAllResources = true; refresh(); document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" }); });
   $("#previewClose")?.addEventListener("click", () => $("#previewDialog")?.close());
   const THEME_KEY = "neelain-theme";
   const themeToggle = $("#themeToggle");
@@ -3037,7 +3059,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function ensureTopTabsBar() {
     const libraryEl = document.getElementById("library");
-    if (!libraryEl || !libraryEl.parentElement) return null;
+    const anchor = document.getElementById("college") || document.getElementById("official") || libraryEl;
+    if (!anchor || !anchor.parentElement) return null;
 
     let bar = document.getElementById("topSectionTabs");
     if (!bar) {
@@ -3061,7 +3084,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         bar.appendChild(btn);
       });
 
-      libraryEl.parentElement.insertBefore(bar, libraryEl);
+      anchor.parentElement.insertBefore(bar, anchor);
     }
     return bar;
   }
@@ -3098,7 +3121,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     styleTabButtons(currentTab);
 
     if (currentTab === "exams") {
-      activeFilter = "امحتانات";
+      activeFilter = "امتحانات";
       refresh();
     }
 
@@ -3404,8 +3427,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
     root.querySelectorAll("button, a").forEach((el) => {
       const txt = (el.textContent || "").trim();
-      if (txt === "تنزيل الملف ↓" || txt === "تنزيل الملف") {
-        el.textContent = "تنزيل الملف";
+      if (txt === "تنزيل الملف ↓" || txt === "تنزيل الملف" || txt === "تحميل الملف ↓" || txt === "تحميل الملف") {
+        el.textContent = "تحميل الملف";
       } else if (txt === "فتح الرابط ↗" || txt === "فتح الرابط") {
         el.textContent = "فتح الرابط";
       }

@@ -143,11 +143,18 @@ button { cursor: pointer; }
 .resource-info h3 { margin:0 0 4px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .resource-info p { margin:0; color:var(--muted); font-size:10px; }
 .resource-meta { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-top:9px; }
+.resource-meta-compact { gap:6px; color:#5f7188; font-size:11px; line-height:1.7; }
+.resource-meta-compact .meta-dot { color:#94a3b8; }
+:root[data-theme="dark"] .resource-meta-compact { color:#c7d6e8; }
+:root[data-theme="dark"] .resource-meta-compact .meta-dot { color:#8ea3ba; }
+.show-all-wrap { margin-top:18px; display:flex; justify-content:center; }
+.show-all-wrap .button { min-width: 220px; }
 .badge { display:inline-flex; padding:3px 8px; border-radius:100px; background:var(--surface-2); color:var(--muted); font-size:9px; }
 .badge.type { color:#0d9488; background:#10b98116; }
 .card-actions { display:flex; align-items:center; gap:6px; flex-shrink:0; }
-.bookmark-btn,.file-open,.file-print { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--muted); transition:.2s; }
-.bookmark-btn:hover,.file-open:hover,.file-print:hover { border-color:var(--emerald); color:var(--emerald); }
+.bookmark-btn,.file-open,.file-print,.file-download { flex:0 0 32px; width:32px; height:32px; display:grid; place-items:center; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--muted); transition:.2s; }
+.bookmark-btn:hover,.file-open:hover,.file-print:hover,.file-download:hover { border-color:var(--emerald); color:var(--emerald); }
+.file-download { color: var(--emerald); border-color: rgba(16,185,129,.28); background: rgba(16,185,129,.06); }
 .bookmark-btn.is-saved { color:#f59e0b; border-color:#f59e0b55; background:#f59e0b14; }
 .empty-state { text-align:center; padding:55px 20px; border:1px dashed var(--line); border-radius:22px; background:var(--surface); }
 .empty-icon { margin:auto; width:54px; height:54px; display:grid; place-items:center; border-radius:18px; background:var(--surface-2); color:var(--emerald); font-size:30px; }
@@ -269,7 +276,8 @@ button { cursor: pointer; }
 .preview-note { color:var(--muted);font-size:10px;margin-bottom:16px; }
 .preview-actions-row { display:grid;grid-template-columns:1fr auto auto;gap:10px; }
 .preview-action-print { grid-column: 2; grid-row: 1; }
-.preview-action { width:100%;justify-content:center;opacity:.72;cursor:not-allowed; }
+.preview-action { width:100%;justify-content:center; }
+.preview-action:disabled { opacity:.72; cursor:not-allowed; }
 .preview-share { padding-inline:16px; }
 .feedback-shell { text-align:right; }
 .feedback-shell h2,.feedback-shell .preview-subtitle,.feedback-shell .preview-kicker { display:block;text-align:center; }
@@ -283,7 +291,7 @@ button { cursor: pointer; }
 @media (hover:none) { .year-card:active,.resource-card:active{border-color:#10b98188}.hero-panel{transform:none!important} }
 @media (prefers-reduced-motion:reduce) { .hero-panel::after,.resource-card.stagger-in,.ripple-wave{animation:none!important}.hero-panel{transform:none!important}.filter-row::before{transition:none} }
 
-.button,.filter-chip,.semester-chip,.icon-button,.menu-toggle,.file-open,.bookmark-btn,.back-to-top,.preview-close { position:relative;overflow:hidden; }
+.button,.filter-chip,.semester-chip,.icon-button,.menu-toggle,.file-open,.bookmark-btn,.file-print,.file-download,.back-to-top,.preview-close { position:relative;overflow:hidden; }
 
 /* تجميع الموارد حسب المادة */
 .subject-group { grid-column: 1 / -1; min-width: 0; margin-block: 8px 18px; }
@@ -768,7 +776,7 @@ mark.smart-hit {
   border-radius: 11px;
   border: 1px solid var(--line);
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font-size: 12.5px;
   font-weight: 800;
   font-family: inherit;
