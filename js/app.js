@@ -35,6 +35,55 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   const norm = v => String(v || "").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[\u064B-\u065F]/g,"").trim();
   const fmtSize = n => !n ? "—" : n < 1024 ? n + " B" : n < 1048576 ? (n/1024).toFixed(1) + " KB" : (n/1048576).toFixed(1) + " MB";
 
+  /* WAVE2_DESIGN_FIXES: natural lecture order, duplicate collapse, single results counter */
+  const AR_ORDINAL_WORDS = [
+    ["الحاديه عشره", "11"], ["الثانيه عشره", "12"], ["الثالثه عشره", "13"],
+    ["العاشره", "10"], ["التاسعه", "9"], ["الثامنه", "8"], ["السابعه", "7"],
+    ["السادسه", "6"], ["الخامسه", "5"], ["الرابعه", "4"], ["الثالثه", "3"],
+    ["الثانيه", "2"], ["الاولي", "1"]
+  ];
+  const toWesternDigits = v => String(v || "").replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+
+  function resourceOrderNo(r) {
+    let t = norm(toWesternDigits(r && r.title));
+    for (const [word, num] of AR_ORDINAL_WORDS) t = t.split(word).join(" " + num + " ");
+    const m = t.match(/(\d{1,3})/);
+    return m ? Number(m[1]) : null;
+  }
+
+  function sortByLectureNumber(items) {
+    return items
+      .map((r, i) => ({ r, i, k: resourceOrderNo(r) }))
+      .sort((a, b) => {
+        const ak = a.k == null ? Infinity : a.k, bk = b.k == null ? Infinity : b.k;
+        if (ak !== bk) return ak - bk;
+        return a.i - b.i;
+      })
+      .map(x => x.r);
+  }
+
+  function collapseDuplicateResources(list) {
+    const best = new Map();
+    list.forEach(r => {
+      const key = [r.subject_id, norm(r.title), r.display_type, r.format].join("|");
+      const score = (r.file_path || r.external_url ? 2 : 0) + Number(downloadCounts[r.id] || 0) / 1e6;
+      const prev = best.get(key);
+      if (!prev || score > prev.score) best.set(key, { r, score });
+    });
+    const keep = new Set([...best.values()].map(x => String(x.r.id)));
+    return list.filter(r => keep.has(String(r.id)));
+  }
+
+  function updateResultsCount(n) {
+    const total = Math.max(0, Number(n) || 0);
+    const label = total === 0 ? "لا نتائج" : total === 1 ? "نتيجة واحدة" : total + " نتيجة";
+    const pathPill = document.querySelector("#activePath .result-count-pill");
+    if (pathPill) pathPill.textContent = label;
+    const legacyCount = document.getElementById("stage44ResultCount");
+    if (legacyCount) legacyCount.textContent = "النتائج: " + total;
+    document.querySelectorAll("[data-results-count]").forEach(el => { el.textContent = label; });
+  }
+
   function toast(msg) {
     const el = $("#toast"); if (!el) return;
     el.textContent = msg; el.classList.add("show");
@@ -119,15 +168,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     resourceGrid.innerHTML = [...groups].map(([, g]) => `
       <section class="subject-group">
         <header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تنزيل</span></header>
-        <div class="subject-resources">${__sectioned(g.items, r => `
-          <article class="resource-card" data-type="${esc(r.display_type)}">
+        <div class="subject-resources">${__sectioned(sortByLectureNumber(g.items), r => `
+          <article class="resource-card" data-resource-card data-id="${esc(r.id)}" data-type="${esc(r.display_type)}">
             <div class="file-icon">${esc(r.format)}</div>
             <div class="resource-info">
               <h3>${esc(r.title)}</h3>
               <p>${esc(r.year_label)} · ${esc(r.semester_label)}</p>
               <div class="resource-meta">
                 <span class="badge type">${esc(r.display_type)}</span>
-                <span class="badge">${esc(r.format)} · ${esc(r.size_label)}</span>
+                <span class="badge">${esc(r.size_label)}</span>
                 <span class="badge">↓ ${Number(downloadCounts[r.id] || 0)} تنزيل</span>
               </div>
             </div>
@@ -137,6 +186,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
             </div>
           </article>`)}</div>
       </section>`).join("");
+
+    /* WAVE2_DESIGN_FIXES: remember the natural (lecture-number) order so sorting can restore it */
+    [...resourceGrid.querySelectorAll(".resource-card[data-resource-card]")].forEach((card, i) => {
+      card.dataset.naturalOrder = String(i);
+    });
 
     const empty = $("#emptyState");
     if (empty && list.length === 0) {
@@ -154,11 +208,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   function refresh() {
     renderSemesters();
     renderResources();
+    const list = currentList();
     const pathEl = $("#activePath");
     if (pathEl) {
       const bits = ["المكتبة العامة", activeFilter !== "الكل" ? activeFilter : "", activeYear ? yearNames[activeYear - 1] : "جميع السنوات", activeSemester ? "السمستر " + activeSemester : ""].filter(Boolean);
-      pathEl.innerHTML = bits.map((x, i) => (i ? "<span>›</span>" : "") + "<span>" + esc(x) + "</span>").join("") + `<span class="result-count-pill">${currentList().length} نتيجة</span>`;
+      pathEl.innerHTML = bits.map((x, i) => (i ? "<span>›</span>" : "") + "<span>" + esc(x) + "</span>").join("") + `<span class="result-count-pill"></span>`;
     }
+    updateResultsCount(list.length);
   }
 
   function openPreview(r) {
@@ -242,6 +298,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               return{display_type:({link:"ملخصات",other:"ملفات"})[r.resource_type]||"ملفات",format:({link:"LINK",other:"FILE"})[r.resource_type]||(ext?ext.toUpperCase():"FILE")};
             })(),size_label:fmtSize(r.file_size)};
         });
+        const beforeDedupe = resources.length;
+        resources = collapseDuplicateResources(resources);
+        if (resources.length !== beforeDedupe) console.info("NILEIN: hidden duplicate resources:", beforeDedupe - resources.length);
       }
       const sel=$("#subSubject");if(sel)sel.innerHTML='<option value="">غير محدد / عام</option>'+subjects.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join("");
     }catch(e){resources=[];console.error("library load failed:",e);if($("#emptyTitle"))$("#emptyTitle").textContent="تعذر تحميل المكتبة";if($("#emptyDesc"))$("#emptyDesc").textContent="تحقق من الاتصال ثم أعد تحميل الصفحة. تفاصيل الخطأ في سجل المتصفح.";if($("#emptyState"))$("#emptyState").hidden=false;toast("تعذر تحميل المكتبة: "+(e?.message||e));}
@@ -754,15 +813,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (clearBtn && input) {
       clearBtn.hidden = !String(input.value || "").trim();
     }
-    const list = typeof currentList === "function" ? currentList() : [];
-    const pathEl = document.getElementById("activePath");
-    if (pathEl) {
-      const qRaw = String(input?.value || "").trim();
-      const baseText = String(pathEl.dataset.baseLabel || pathEl.textContent || "").split(" · ")[0].trim();
-      if (baseText && !pathEl.dataset.baseLabel) pathEl.dataset.baseLabel = baseText;
-      const countText = `${list.length} مورد`;
-      pathEl.textContent = qRaw ? `${baseText || "النتائج"} · بحث: "${qRaw}" · ${countText}` : (baseText ? `${baseText} · ${countText}` : countText);
-    }
+    /* WAVE2_DESIGN_FIXES: never rewrite the library path; only keep the result count honest */
+    const grid = document.getElementById("resourceGrid");
+    const pill = document.querySelector("#activePath .result-count-pill");
+    if (!grid || !pill) return;
+    const visible = [...grid.querySelectorAll(".resource-card[data-resource-card]")]
+      .filter((card) => card.style.display !== "none" && !card.hidden).length;
+    pill.textContent = visible === 0 ? "لا نتائج" : visible === 1 ? "نتيجة واحدة" : visible + " نتيجة";
+    const legacyCount = document.getElementById("stage44ResultCount");
+    if (legacyCount) legacyCount.textContent = "النتائج: " + visible;
   }
 
   function wireEnhancedSearch() {
@@ -1467,33 +1526,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     renderRecentSearchesUI();
   }
 
-  function syncVisibleResourceCounter(visibleCount, queryRaw) {
-    const candidates = Array.from(
-      document.querySelectorAll("#resultsCount, #libraryCount, .results-count, .library-status, [data-results-count]")
-    );
-    const label = `${visibleCount} ${visibleCount === 1 ? "مورد" : "موارد"}`;
-
-    if (candidates.length) {
-      candidates.forEach((el) => {
-        const txt = String(el.textContent || "");
-        if (/\d+\s*(مورد|موارد|نتيجة|نتائج)/.test(txt)) {
-          el.textContent = txt.replace(/\d+\s*(مورد|موارد|نتيجة|نتائج)/, label);
-        }
-      });
-    }
-
-    // Fallback: update any status line in library header/section containing "مورد" or "موارد"
-    const libSection = document.getElementById("resourceGrid")?.closest("section") || document.body;
-    const walker = document.createTreeWalker(libSection, NodeFilter.SHOW_TEXT);
-    let node;
-    while ((node = walker.nextNode())) {
-      const parent = node.parentElement;
-      if (!parent || parent.closest("#resourceGrid, script, style, button, input")) continue;
-      const val = node.nodeValue || "";
-      if (/\d+\s*(مورد|موارد)/.test(val)) {
-        node.nodeValue = val.replace(/\d+\s*(مورد|موارد)/, label);
-      }
-    }
+  function syncVisibleResourceCounter(visibleCount) {
+    /* WAVE2_DESIGN_FIXES: one counter, same wording everywhere (no more 9 vs 35) */
+    updateResultsCount(visibleCount);
   }
 
   function applySmartFilterNow() {
@@ -1503,13 +1538,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const q = input.value || "";
     clearHighlights(grid);
 
-    const resourceCards = Array.from(
-      grid.querySelectorAll(".resource-card, .file-card, .material-card, article, [data-resource-id]")
-    );
+    const resourceCards = Array.from(grid.querySelectorAll(".resource-card[data-resource-card]"));
 
     const targets = resourceCards.length
       ? resourceCards
-      : Array.from(grid.children).filter((el) => el.nodeType === 1);
+      : Array.from(grid.children).filter((el) => el.nodeType === 1 && !el.classList.contains("subject-group"));
 
     let visibleCount = 0;
 
@@ -1528,13 +1561,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
 
     // Hide subject group wrappers if all nested resource cards inside them are hidden
-    const groupWrappers = Array.from(grid.children).filter(
-      (el) => el.nodeType === 1 && !targets.includes(el)
-    );
-    groupWrappers.forEach((grp) => {
-      const innerCards = Array.from(
-        grp.querySelectorAll(".resource-card, .file-card, .material-card, article, [data-resource-id]")
-      );
+    grid.querySelectorAll(".subject-group").forEach((grp) => {
+      const innerCards = Array.from(grp.querySelectorAll(".resource-card[data-resource-card]"));
       if (innerCards.length > 0) {
         const anyShown = innerCards.some((c) => c.style.display !== "none");
         grp.style.display = anyShown ? "" : "none";
@@ -1546,7 +1574,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       emptyEl.hidden = visibleCount > 0;
     }
 
-    syncVisibleResourceCounter(visibleCount, q);
+    syncVisibleResourceCounter(visibleCount);
   }
 
   function renderRecentSearchesUI() {
@@ -1616,6 +1644,29 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         setTimeout(() => input.focus(), 200);
       });
       document.body.appendChild(fab);
+
+      const updateFabVisibility = () => {
+        const vh = window.innerHeight || 800;
+        const inView = (el) => {
+          if (!el) return false;
+          const r = el.getBoundingClientRect();
+          return r.bottom > 80 && r.top < vh - 40;
+        };
+        const zones = [
+          ...document.querySelectorAll("main > section:not(#home)"),
+          document.getElementById("footer")
+        ].filter(Boolean);
+        const hide = zones.some(inView);
+        fab.classList.toggle("is-hidden", hide);
+      };
+      updateFabVisibility();
+      window.addEventListener("scroll", updateFabVisibility, { passive: true });
+      window.addEventListener("resize", updateFabVisibility);
+      document.addEventListener("click", (e) => {
+        if (e.target.closest("[data-top-tab], .filter-chip, [data-year], [data-semester], .year-card")) {
+          setTimeout(updateFabVisibility, 120);
+        }
+      }, true);
     }
 
     if (document.documentElement.dataset.stage41ShortcutBound !== "true") {
@@ -2294,36 +2345,36 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const grid = document.getElementById("resourceGrid");
     if (!grid) return;
 
-    const cards = [...grid.children].filter(
-      (el) => el.id !== "emptySavedNotice" && !el.classList.contains("empty-state")
-    );
-
-    if (sortMode !== "newest" && cards.length > 1) {
+    /* WAVE2_DESIGN_FIXES: sort the cards inside each subject group, never the group headers themselves */
+    grid.querySelectorAll(".subject-resources").forEach((container) => {
+      const cards = [...container.querySelectorAll(".resource-card[data-resource-card]")];
+      if (cards.length < 2) return;
       const indexed = cards.map((card, idx) => ({
         card,
         idx,
         downloads: getDownloadCountFor(card),
-        title: getCardTitle(card)
+        title: getCardTitle(card),
+        natural: Number(card.dataset.naturalOrder ?? idx)
       }));
 
       indexed.sort((a, b) => {
         if (sortMode === "downloads") {
-          return (b.downloads - a.downloads) || (a.idx - b.idx);
+          return (b.downloads - a.downloads) || (a.natural - b.natural);
         }
         if (sortMode === "title") {
-          return a.title.localeCompare(b.title, "ar") || (a.idx - b.idx);
+          return a.title.localeCompare(b.title, "ar") || (a.natural - b.natural);
         }
-        return a.idx - b.idx;
+        return a.natural - b.natural;
       });
 
-      if (!indexed.every((x, i) => x.card === cards[i])) indexed.forEach(({ card }) => grid.appendChild(card));
-    }
+      if (!indexed.every((x, i) => x.card === cards[i])) {
+        indexed.forEach(({ card }) => container.appendChild(card));
+      }
+    });
 
-    const visibleCards = cards.filter((c) => c.style.display !== "none" && !c.hidden);
-    const countEl = document.getElementById("stage44ResultCount");
-    if (countEl) {
-      countEl.textContent = `النتائج: ${visibleCards.length}`;
-    }
+    const visibleCards = [...grid.querySelectorAll(".resource-card[data-resource-card]")]
+      .filter((c) => c.style.display !== "none" && !c.hidden);
+    updateResultsCount(visibleCards.length);
   }
 
   function bindSortEnhancements() {
