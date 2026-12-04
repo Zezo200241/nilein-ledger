@@ -2,7 +2,7 @@
 const VERSION = "nilein-shell-v2";
 const CACHE = "nilein-shell-" + VERSION;
 
-const SHELL = ["/", "/index.html", "/css/styles.css", "/css/polish.css", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg"];
+const SHELL = ["/", "/index.html", "/college.html", "/css/styles.css", "/css/polish.css", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg", "/assets/college-commerce.jpg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
