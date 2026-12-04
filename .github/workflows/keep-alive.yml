@@ -1,0 +1,26 @@
+name: NILEIN keep-alive
+
+# Prevents the Supabase free-tier project from pausing (7 days of inactivity)
+on:
+  schedule:
+    - cron: "0 3 */3 * *"
+  workflow_dispatch:
+
+jobs:
+  keep-alive:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST (public anon key) to refresh activity
+        run: |
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "apikey: sb_publishable_UwatUVxfUGNKKSNNcY8A-Q_FR1Y5-FC" \
+            -H "Authorization: Bearer sb_publishable_UwatUVxfUGNKKSNNcY8A-Q_FR1Y5-FC" \
+            https://jihvhxdqoufqwrryotgf.supabase.co/rest/v1/)
+          echo "Supabase REST ping status: $CODE"
+          if [ "$CODE" != "200" ]; then exit 1; fi
+
+      - name: Ping site (Render static)
+        run: |
+          CODE=$(curl -s -o /dev/null -w "%{http_code}" https://acc-batch33.onrender.com/)
+          echo "Site ping status: $CODE"
+          if [ "$CODE" != "200" ]; then exit 1; fi

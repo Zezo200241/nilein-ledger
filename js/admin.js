@@ -8,6 +8,26 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   let user = null;
   let activeSubjectsCache = [];
   const message = s => { $("#adminMessage").textContent = s; };
+
+  /* WAVE2 OPS: export backup JSON of the core tables (admin session, RLS applies) */
+  async function exportBackupJson() {
+    const tables = ["semesters", "subjects", "resources", "announcements", "faqs", "submissions"];
+    const out = {};
+    for (const t of tables) {
+      const { data, error } = await db.from(t).select("*");
+      out[t] = error ? { error: error.message } : (Array.isArray(data) ? data : []);
+    }
+    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "nilein-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    message("تم تصدير نسخة احتياطية JSON.");
+  }
   const AUTH_ERROR_TEXT = {
     invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد ألا تكون هناك مسافة زائدة في البريد، وأن كلمة المرور هي الكلمة الجديدة بعد آخر استعادة (لا القديمة المحفوظة في المتصفح).",
     email_not_confirmed: "لم يتم تأكيد هذا البريد بعد. افتح رسالة التأكيد في بريدك ثم أعد المحاولة.",
@@ -341,6 +361,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
   $$("[data-tab]").forEach(b => b.addEventListener("click", () => showAdminTab(b.dataset.tab)));
   window.addEventListener("hashchange", restoreAdminTab);
+
+  /* WAVE2 OPS: backup export button */
+  $("#exportBackupBtn")?.addEventListener("click", exportBackupJson);
 
   /* رسالة نجاح بعد العودة من صفحة تعيين كلمة المرور */
   (function handleResetReturn() {
