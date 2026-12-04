@@ -3048,40 +3048,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   let activeTabId = "library";
 
-  /* EXAM COUNTDOWN: عدّ تنازلي للامتحانات */
-  const EXAM_COUNTDOWN_DEFAULT_MS = Date.parse("2026-12-25T09:00:00+03:00");
-  function examCountdownTarget() {
-    const raw = window.NILEIN_EXAM_COUNTDOWN_TARGET;
-    let ms = 0;
-    if (typeof raw === "number") ms = raw;
-    else if (typeof raw === "string" && raw.trim()) ms = Date.parse(raw);
-    return ms || EXAM_COUNTDOWN_DEFAULT_MS;
-  }
-  function renderExamCountdown() {
-    const el = document.getElementById("examCountdown");
-    if (!el) return;
-    const show = (typeof activeTabId === "string" && activeTabId === "exams") || String(activeFilter || "") === "امحتانات";
-    if (!show) { el.hidden = true; return; }
-    el.hidden = false;
-    const target = examCountdownTarget();
-    const diff = Math.max(0, target - Date.now());
-    const days = Math.floor(diff / 86400000);
-    const hours = Math.floor(diff / 3600000) % 24;
-    const minutes = Math.floor(diff / 60000) % 60;
-    const seconds = Math.floor(diff / 1000) % 60;
-    if (diff <= 0) {
-      el.innerHTML = `<div class="exam-countdown-box is-expired"><span class="exam-countdown-label">انتهى وقت الامتحان</span><span class="exam-countdown-time">🎓</span></div>`;
-      return;
-    }
-    el.innerHTML = `<div class="exam-countdown-box"><span class="exam-countdown-label">الامتحان القادم</span><span class="exam-countdown-time">${String(days).padStart(2, "0")}:${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}</span><span class="exam-countdown-sub">الامتحان بعد ${days} يوم و ${hours} ساعة و ${minutes} دقيقة و ${seconds} ثانية</span></div>`;
-  }
-  let examCountdownTimer = null;
-  function startExamCountdown() {
-    if (examCountdownTimer) clearInterval(examCountdownTimer);
-    examCountdownTimer = setInterval(renderExamCountdown, 30000);
-    renderExamCountdown();
-  }
-
   function activateTab(tabId, shouldScroll = false) {
     const validIds = new Set(TABS.map((t) => t.id));
     const currentTab = validIds.has(tabId) ? tabId : "library";
@@ -3103,7 +3069,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
     if (currentTab === "exams") {
       activeFilter = "امحتانات";
-      renderExamCountdown();
       refresh();
     }
 
@@ -3257,8 +3222,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       activateTab(activeTabId, false);
       scrollToHashTarget();
     });
-
-    startExamCountdown();
   }
 
   if (document.readyState === "loading") {

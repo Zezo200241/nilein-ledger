@@ -99,14 +99,6 @@ button { cursor: pointer; }
 .year-bottom { display:flex; justify-content:space-between; align-items:center; margin-top:22px; color:var(--muted); font-size:11px; }
 .year-arrow { width:30px; height:30px; display:grid; place-items:center; border-radius:10px; background:var(--surface-2); color:var(--emerald); }
 .library-section { background:var(--surface-2); border-block:1px solid var(--line); }
-.exam-countdown { display:grid; gap:10px; margin-bottom:22px; padding:18px 20px; border:1px solid color-mix(in srgb, var(--emerald) 35%, transparent); border-radius:20px; background:linear-gradient(120deg, rgba(37,99,235,.10), rgba(15,185,131,.10)); }
-.exam-countdown[hidden] { display:none; }
-.exam-countdown-box { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; }
-.exam-countdown-label { color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.04em; }
-.exam-countdown-time { font:800 30px Manrope, sans-serif; color:var(--emerald); direction:ltr; font-variant-numeric: tabular-nums; }
-.exam-countdown-sub { color:var(--muted); font-size:12px; }
-.exam-countdown-box.is-expired { border-color:var(--line); background:var(--surface); }
-.exam-countdown-box.is-expired .exam-countdown-time { color:var(--muted); }
 .library-toolbar { display:grid; gap:17px; margin-bottom:22px; }
 .search-box { display:flex; align-items:center; gap:10px; height:58px; padding:0 17px; border:1px solid var(--line); border-radius:17px; background:var(--surface); box-shadow:0 8px 24px rgba(15,45,70,.04); transition:border-color .2s, box-shadow .2s; }
 .search-box:focus-within { border-color:var(--emerald); box-shadow:0 8px 26px rgba(16,185,129,.12); }
