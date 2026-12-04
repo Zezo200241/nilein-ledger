@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#071426">
   <meta name="description" content="منصة محاسبة النيلين – الدفعة 33، مساحة منظمة للمواد والمحاضرات والملفات الدراسية.">
+  <script src="js/auth-recovery-guard.js?v=wave1-final"></script>
   <meta property="og:type" content="website">
   <meta property="og:title" content="محاسبة النيلين – الدفعة 33">
   <meta property="og:description" content="معرفة مرتبة.. ووصول أسهل">
-  <meta property="og:image" content="https://acc-batch33.onrender.com/assets/og-banner.png?v=v33g-20261201072511" />
+  <meta property="og:image" content="https://acc-batch33.onrender.com/assets/og-banner.png?v=v33g-wave1-final" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:image" content="https://acc-batch33.onrender.com/assets/og-banner.png?v=v33g-20261201072511" />
+  <meta name="twitter:image" content="https://acc-batch33.onrender.com/assets/og-banner.png?v=v33g-wave1-final" />
   <meta property="og:locale" content="ar_SD">
   <title>محاسبة النيلين – الدفعة 33</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
@@ -19,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=v33g-20261201072511">
-  <link rel="stylesheet" href="css/polish.css?v=v33g-20261201072511">
+  <link rel="stylesheet" href="css/styles.css?v=v33g-wave1-final">
+  <link rel="stylesheet" href="css/polish.css?v=v33g-wave1-final">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -202,7 +203,7 @@
       </div>
     </section>
 
-        <section class="section container" id="announcementsSection">
+        <section class="section container" id="announcementsSection" data-empty="true" hidden>
       <div class="section-heading reveal">
         <div><span class="eyebrow">تنبيهات الدفعة</span><h2>الإعلانات والتنبيهات</h2><p>آخر المستجدات والمواعيد المهمة للطلاب.</p></div>
         <span class="heading-chip" id="announcementsChip">إعلانات نشطة</span>
@@ -210,7 +211,7 @@
       <div class="announcements-grid" id="announcementsGrid"></div>
     </section>
 
-    <section class="section container" id="faqsSection" hidden>
+    <section class="section container" id="faqsSection" data-empty="true" hidden>
       <div class="section-heading reveal">
         <div><span class="eyebrow">دليل سريع</span><h2>الأسئلة الشائعة</h2><p>إجابات مختصرة عن أكثر الاستفسارات تداولاً بين الطلاب.</p></div>
         <span class="heading-chip" id="faqsCountChip">7 أسئلة</span>
@@ -363,33 +364,15 @@
         </div>
 
         <button class="button button-primary" type="submit" id="feedbackSubmitBtn">إرسال إلى المشرفين</button>
-      
-<div id="contribFileGroup" class="contrib-conditional contrib-file-group" data-open="true">
-  <label for="contribFile" style="display:block;margin-bottom:6px;font-weight:700;">إرفاق ملف (PDF، صورة، مستند)</label>
-  <input
-    type="file"
-    id="contribFile"
-    name="file"
-    accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,application/pdf,image/*"
-    style="display:block;width:100%;font-size:16px;padding:10px;border-radius:10px;background:#0f172a;color:#f8fafc;border:1px solid rgba(148,163,184,0.35);"
-  />
-  <div id="contribProgressWrap" class="contrib-progress-wrap" hidden>
-    <div style="width:100%;height:8px;border-radius:999px;background:rgba(148,163,184,0.2);overflow:hidden;">
-      <span id="contribProgressFill" style="display:block;height:100%;width:0%;background:#10b981;"></span>
-    </div>
-    <small id="contribProgressText"></small>
-  </div>
-</div>
-
-</form>
+      </form>
     </div>
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="js/supabase-config.js?v=v33g-20261201072511"></script>
-  <script src="js/app.js?v=v33g-20261201072511"></script>
-  <script src="js/nilein-contrib.js?v=v33g-20261201072511"></script>
-  <script src="js/nilein-viewer.js?v=v33g-20261201072511"></script>
+  <script src="js/supabase-config.js?v=v33g-wave1-final"></script>
+  <script src="js/app.js?v=v33g-wave1-final"></script>
+  <script src="js/nilein-contrib.js?v=v33g-wave1-final"></script>
+  <script src="js/nilein-viewer.js?v=v33g-wave1-final"></script>
 <script>
 (() => {
   const KEY = "nilein_memorial_dismissed_v1";

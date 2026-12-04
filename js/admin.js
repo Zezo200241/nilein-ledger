@@ -8,6 +8,71 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   let user = null;
   let activeSubjectsCache = [];
   const message = s => { $("#adminMessage").textContent = s; };
+  const AUTH_ERROR_TEXT = {
+    invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد ألا تكون هناك مسافة زائدة في البريد، وأن كلمة المرور هي الكلمة الجديدة بعد آخر استعادة (لا القديمة المحفوظة في المتصفح).",
+    email_not_confirmed: "لم يتم تأكيد هذا البريد بعد. افتح رسالة التأكيد في بريدك ثم أعد المحاولة.",
+    user_not_found: "لا يوجد حساب بهذا البريد. تأكد من كتابته كاملًا كما سُجّل.",
+    weak_password: "كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام أو رموز.",
+    same_password: "كلمة المرور الجديدة مطابقة للقديمة. اختر كلمة مختلفة.",
+    over_email_send_rate_limit: "تم إرسال روابط كثيرة خلال وقت قصير. انتظر بضع دقائق ثم أعد المحاولة، أو استخدم بريدًا آخر.",
+    over_request_rate_limit: "محاولات كثيرة خلال وقت قصير. انتظر دقيقة ثم أعد المحاولة.",
+    email_address_invalid: "صيغة البريد الإلكتروني غير صحيحة.",
+    session_not_found: "انتهت الجلسة. سجّل الدخول من جديد.",
+    refresh_token_not_found: "انتهت الجلسة. سجّل الدخول من جديد.",
+    invalid_api_key: "إعداد الاتصال بقاعدة البيانات غير صحيح (مفتاح المشروع). راجع مشرف المنصة."
+  };
+
+  function authErrorCode(error) {
+    if (!error) return "";
+    return String(error.code || error.error_code || error.name || "").toLowerCase();
+  }
+
+  function authErrorMessage(error) {
+    const code = authErrorCode(error);
+    if (AUTH_ERROR_TEXT[code]) return AUTH_ERROR_TEXT[code];
+    const raw = String(error?.message || error || "").trim();
+    const low = raw.toLowerCase();
+    if (low.includes("invalid login credentials")) return AUTH_ERROR_TEXT.invalid_credentials;
+    if (low.includes("email not confirmed")) return AUTH_ERROR_TEXT.email_not_confirmed;
+    if (low.includes("rate limit") || low.includes("too many")) return AUTH_ERROR_TEXT.over_email_send_rate_limit;
+    if (low.includes("failed to fetch") || low.includes("network") || low.includes("load failed")) return "تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.";
+    if (low.includes("api key")) return AUTH_ERROR_TEXT.invalid_api_key;
+    return raw ? "تعذر إكمال العملية: " + raw : "تعذر إكمال العملية. أعد المحاولة.";
+  }
+
+  function setLoginMessage(text, kind) {
+    const el = $("#loginMessage");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "status" + (kind ? " is-" + kind : "");
+    el.hidden = !text;
+  }
+
+  function setLoginNotice(text, kind) {
+    const el = $("#loginNotice");
+    if (!el) return;
+    el.textContent = text || "";
+    el.className = "admin-notice" + (kind ? " is-" + kind : "");
+    el.hidden = !text;
+  }
+
+  function resetRedirectUrl() {
+    const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, "");
+    return base + "reset-password.html";
+  }
+
+  function setBusy(button, busy, label) {
+    if (!button) return;
+    if (busy) {
+      button.dataset.idleLabel = button.dataset.idleLabel || button.textContent;
+      button.disabled = true;
+      button.textContent = label || "جارٍ التنفيذ...";
+    } else {
+      button.disabled = false;
+      if (button.dataset.idleLabel) button.textContent = button.dataset.idleLabel;
+    }
+  }
+
   const subTypeLabels = {
     suggestion: "مقترح",
     resource: "مورد دراسي",
@@ -19,6 +84,20 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function resolveAdminIdentity(currentUser, rolesList) {
     const email = String(currentUser?.email || "").trim().toLowerCase();
+    const meta = currentUser?.user_metadata || {};
+    const profiles = {
+      "zullkifl8@gmail.com": {
+        name: "ذوالكفل حسن", title: "مصمم الموقع",
+        badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)", emblem: "ذ",
+        quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
+      },
+      "ahmdabraralamin@gmail.com": {
+        name: "أبرار الأمين", title: "ليدر الدفعة",
+        badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)", emblem: "أ",
+        quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
+      }
+    };
+    const profile = profiles[email] || {};
     const roleNames = (rolesList || []).map(x => x.role);
     const defaultTitle = roleNames.includes("leader")
       ? "ليدر الدفعة"
@@ -26,37 +105,19 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         ? "مشرف عام المنصة"
         : "مشرف المنصة";
 
-    if (email === "zullkifl8@gmail.com") {
-      return {
-        name: "ذوالكفل حسن",
-        title: "مصمم الموقع",
-        badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)",
-        emblem: "ذ",
-        quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
-      };
-    }
-
-    if (email === "ahmdabraralamin@gmail.com") {
-      return {
-        name: "أبرار الأمين",
-        title: "ليدر الدفعة",
-        badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)",
-        emblem: "أ",
-        quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
-      };
-    }
-
-    const metaName = String(currentUser?.user_metadata?.full_name || currentUser?.user_metadata?.name || "").trim();
+    const metaName = String(meta.full_name || meta.name || "").trim();
+    const metaTitle = String(meta.admin_title || "").trim();
     const fallbackName = email.split("@")[0] || "عضو الإدارة";
-    const displayName = metaName || fallbackName;
-    const initials = displayName.trim().slice(0, 1).toUpperCase() || "33";
+    const displayName = metaName || profile.name || fallbackName;
+    const title = metaTitle || profile.title || defaultTitle;
+    const initials = String(meta.admin_emblem || profile.emblem || displayName.trim().slice(0, 1)).toUpperCase() || "33";
 
     return {
       name: displayName,
-      title: defaultTitle,
-      badge: defaultTitle + " • محاسبة النيلين (الدفعة 33)",
+      title,
+      badge: String(meta.admin_badge || "").trim() || profile.badge || (title + " • محاسبة النيلين (الدفعة 33)"),
       emblem: initials,
-      quote: "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
+      quote: String(meta.admin_quote || "").trim() || profile.quote || "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
     };
   }
 
@@ -84,30 +145,65 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     modal.addEventListener("click", ev => { if (ev.target === modal) closeFn(); }, { once: true });
   }
 
-  function showLogin() {
+  function showLogin(options = {}) {
     $("#loginPanel").classList.remove("hidden");
     $("#dashboard").classList.add("hidden");
     $("#logout").hidden = true;
     $("#welcomeModal")?.classList.add("hidden");
+    if (options.focus !== false) {
+      setTimeout(() => $("#loginEmail")?.focus({ preventScroll: true }), 60);
+    }
+  }
+
+  function showDashboard(roles) {
+    $("#loginPanel").classList.add("hidden");
+    $("#dashboard").classList.remove("hidden");
+    $("#logout").hidden = false;
+    renderAdminIdentity(user, roles);
+  }
+
+  const ADMIN_ROLES = ["admin", "leader", "moderator"];
+
+  async function loadRoles(userId) {
+    try {
+      const { data, error } = await db.from("user_roles").select("role").eq("user_id", userId);
+      if (error) return { roles: null, error };
+      return { roles: Array.isArray(data) ? data : [], error: null };
+    } catch (err) {
+      return { roles: null, error: err };
+    }
   }
 
   async function start() {
     const { data: { session } } = await db.auth.getSession();
     if (!session) { showLogin(); return; }
     user = session.user;
-    const { data: roles, error } = await db.from("user_roles").select("role").eq("user_id", user.id);
-    if (error || !roles?.some(x => ["admin", "leader", "moderator"].includes(x.role))) {
-      await db.auth.signOut();
-      $("#loginMessage").textContent = "الحساب لا يملك صلاحية الإدارة.";
-      showLogin();
+
+    setLoginNotice("جارٍ التحقق من صلاحيات الحساب...", "info");
+    const { roles, error } = await loadRoles(user.id);
+
+    if (error) {
+      /* خطأ شبكة أو سياسة قراءة لا يعني أن كلمة المرور خاطئة: لا نسجّل الخروج. */
+      showLogin({ focus: false });
+      setLoginNotice("", "");
+      setLoginMessage("تم قبول البريد وكلمة المرور، لكن تعذّر التحقق من صلاحيات الحساب (" + String(error.message || error) + "). تحقق من الاتصال ثم اضغط «تسجيل الدخول» مرة أخرى — لا حاجة لإعادة تعيين كلمة المرور.", "error");
       return;
     }
-    $("#loginPanel").classList.add("hidden");
-    $("#dashboard").classList.remove("hidden");
-    $("#logout").hidden = false;
-    renderAdminIdentity(user, roles);
+
+    if (!roles.some(x => ADMIN_ROLES.includes(x.role))) {
+      await db.auth.signOut();
+      user = null;
+      showLogin({ focus: false });
+      setLoginMessage("تم قبول البريد وكلمة المرور، لكن هذا الحساب لا يملك صلاحية الإدارة. اطلب من مشرف المنصة إضافة دور admin أو leader لحسابك.", "error");
+      return;
+    }
+
+    setLoginNotice("", "");
+    setLoginMessage("", "");
+    showDashboard(roles);
     await loadAll();
     showWelcomeModal(user, roles);
+    restoreAdminTab();
   }
 
   async function loadAll() {
@@ -122,39 +218,151 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   $("#loginForm").addEventListener("submit", async e => {
     e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    $("#loginMessage").textContent = "جارٍ التحقق...";
-    const { error } = await db.auth.signInWithPassword({ email: f.get("email"), password: f.get("password") });
-    if (error) { $("#loginMessage").textContent = "تعذر الدخول: " + error.message; return; }
-    await start();
-  });
+    const form = e.currentTarget;
+    const fd = new FormData(form);
+    const email = String(fd.get("email") || "").trim().toLowerCase();
+    const password = String(fd.get("password") || "");
+    const btn = $("#loginSubmit");
 
-  $("#logout").addEventListener("click", async () => { await db.auth.signOut(); showLogin(); });
-  $("#showForgot").addEventListener("click", () => { $("#forgotForm").classList.remove("hidden"); $("#showForgot").classList.add("hidden"); $("#loginMessage").textContent = ""; });
-  $("#cancelForgot").addEventListener("click", () => { $("#forgotForm").classList.add("hidden"); $("#showForgot").classList.remove("hidden"); $("#loginMessage").textContent = ""; });
+    setLoginNotice("", "");
+    if (!email || !password) {
+      setLoginMessage("أدخل البريد الإلكتروني وكلمة المرور أولًا.", "error");
+      return;
+    }
 
-  $("#forgotForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const email = new FormData(e.currentTarget).get("email").trim();
-    const btn = e.submitter;
-    btn.disabled = true;
-    $("#loginMessage").textContent = "جارٍ إرسال رابط الاستعادة...";
+    setLoginMessage("جارٍ التحقق من البريد وكلمة المرور...", "info");
+    setBusy(btn, true, "جارٍ التحقق...");
     try {
-      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/reset-password.html" });
-      $("#loginMessage").textContent = error ? "تعذر إرسال الرابط: " + error.message : "إذا كان البريد مسجلاً، فستصلك رسالة استعادة كلمة المرور.";
+      const { error } = await db.auth.signInWithPassword({ email, password });
+      if (error) {
+        setLoginMessage(authErrorMessage(error), "error");
+        const pw = $("#loginPassword");
+        if (pw) { pw.value = ""; pw.focus(); }
+        return;
+      }
+      setLoginMessage("تم قبول البيانات، جارٍ فتح لوحة التحكم...", "success");
+      await start();
     } catch (err) {
-      $("#loginMessage").textContent = "حدث خطأ أثناء الإرسال: " + err.message;
+      setLoginMessage(authErrorMessage(err), "error");
     } finally {
-      btn.disabled = false;
+      setBusy(btn, false);
     }
   });
 
-  $$("[data-tab]").forEach(b => b.addEventListener("click", () => {
-    $$("[data-tab]").forEach(x => x.classList.remove("active"));
-    b.classList.add("active");
+  $("#logout").addEventListener("click", async () => {
+    await db.auth.signOut();
+    user = null;
+    showLogin();
+    setLoginMessage("تم تسجيل الخروج.", "info");
+  });
+
+  $("#showForgot").addEventListener("click", () => {
+    $("#forgotForm").classList.remove("hidden");
+    $("#showForgot").classList.add("hidden");
+    setLoginMessage("", "");
+    setLoginNotice("", "");
+    const email = String($("#loginEmail")?.value || "").trim().toLowerCase();
+    const forgotEmail = $("#forgotForm input[name='email']");
+    if (forgotEmail && email && !forgotEmail.value) forgotEmail.value = email;
+    setTimeout(() => forgotEmail?.focus({ preventScroll: true }), 60);
+  });
+
+  $("#cancelForgot").addEventListener("click", () => {
+    $("#forgotForm").classList.add("hidden");
+    $("#showForgot").classList.remove("hidden");
+    setLoginMessage("", "");
+  });
+
+  $("#forgotForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const form = e.currentTarget;
+    const email = String(new FormData(form).get("email") || "").trim().toLowerCase();
+    if (!email) { setLoginMessage("أدخل بريد الحساب أولًا.", "error"); return; }
+
+    const btn = $("#forgotSubmit");
+    setBusy(btn, true, "جارٍ الإرسال...");
+    setLoginMessage("جارٍ إرسال رابط الاستعادة إلى " + email + " ...", "info");
+    try {
+      const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: resetRedirectUrl() });
+      if (error) {
+        setLoginMessage("تعذر إرسال الرابط: " + authErrorMessage(error), "error");
+        return;
+      }
+      setLoginMessage("إن كان البريد مسجّلًا فستصلك رسالة استعادة خلال دقائق. افتح الرابط من نفس الجهاز أو من أي جهاز، وستنقلك الصفحة إلى تعيين كلمة مرور جديدة.", "success");
+      setLoginNotice("لم تصلك الرسالة؟ تحقق من مجلد الرسائل غير المرغوبة (Spam) ثم أعد المحاولة بعد بضع دقائق.", "info");
+    } catch (err) {
+      setLoginMessage("تعذر إرسال الرابط: " + authErrorMessage(err), "error");
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+
+  /* إظهار/إخفاء كلمة المرور وتنبيه Caps Lock */
+  $("#toggleLoginPassword")?.addEventListener("click", () => {
+    const input = $("#loginPassword");
+    const btn = $("#toggleLoginPassword");
+    if (!input || !btn) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.textContent = show ? "إخفاء" : "إظهار";
+    btn.setAttribute("aria-label", show ? "إخفاء كلمة المرور" : "إظهار كلمة المرور");
+    btn.setAttribute("aria-pressed", String(show));
+    input.focus({ preventScroll: true });
+  });
+
+  const capsHintEl = $("#capsHint");
+  function syncCapsHint(e) {
+    if (!capsHintEl) return;
+    let on = false;
+    try { on = Boolean(e.getModifierState && e.getModifierState("CapsLock")); } catch (_) {}
+    capsHintEl.hidden = !on;
+  }
+  $("#loginPassword")?.addEventListener("keydown", syncCapsHint);
+  $("#loginPassword")?.addEventListener("keyup", syncCapsHint);
+
+  /* تبويبات اللوحة محفوظة في عنوان الصفحة */
+  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "submissions"];
+  function showAdminTab(name, updateHash = true) {
+    const tab = ADMIN_TAB_IDS.includes(name) ? name : "resources";
+    $$("[data-tab]").forEach(x => {
+      const active = x.dataset.tab === tab;
+      x.classList.toggle("active", active);
+      x.setAttribute("aria-selected", active ? "true" : "false");
+    });
     $$("#dashboard section[id$='Tab']").forEach(x => x.classList.add("hidden"));
-    $("#" + b.dataset.tab + "Tab").classList.remove("hidden");
-  }));
+    document.getElementById(tab + "Tab")?.classList.remove("hidden");
+    if (updateHash) {
+      try { history.replaceState(null, "", "#" + tab); } catch (_) {}
+    }
+  }
+  function restoreAdminTab() {
+    const hash = String(window.location.hash || "").replace(/^#/, "");
+    if (ADMIN_TAB_IDS.includes(hash)) showAdminTab(hash, false);
+  }
+  $$("[data-tab]").forEach(b => b.addEventListener("click", () => showAdminTab(b.dataset.tab)));
+  window.addEventListener("hashchange", restoreAdminTab);
+
+  /* رسالة نجاح بعد العودة من صفحة تعيين كلمة المرور */
+  (function handleResetReturn() {
+    let params;
+    try { params = new URLSearchParams(window.location.search); } catch (_) { return; }
+    if (params.get("reset") !== "1") return;
+    const email = String(params.get("email") || "").trim().toLowerCase();
+    const emailInput = $("#loginEmail");
+    if (emailInput && email) emailInput.value = email;
+    const pw = $("#loginPassword");
+    if (pw) pw.value = "";
+    setLoginMessage("تم تحديث كلمة المرور بنجاح. سجّل الدخول بالكلمة الجديدة الآن — وإن اقترح المتصفح الكلمة القديمة فاختر «استخدام كلمة مرور أخرى».", "success");
+    try { history.replaceState(null, "", window.location.pathname + window.location.hash); } catch (_) {}
+  })();
+
+  /* مزامنة الواجهة مع حالة الجلسة (انتهاء، خروج من جهاز آخر) */
+  db.auth.onAuthStateChange((event, session) => {
+    if (event === "SIGNED_OUT" && !session) {
+      user = null;
+      showLogin({ focus: false });
+    }
+  });
 
   async function loadStructure() {
     const [yrRes, semRes, subRes] = await Promise.all([
@@ -219,14 +427,17 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const semesterNo = Number(f.get("semester_no"));
     const { data: yearRow, error: yearLookupError } = await db.from("academic_years").select("level_no").eq("id",f.get("academic_year_id")).maybeSingle();
     if (yearLookupError || !yearRow) { message("تعذر التحقق من السنة الدراسية."); return; }
-    if (yearRow.level_no < 1 || yearRow.level_no > 4 || !Number.isInteger(semesterNo) || semesterNo < 1 || semesterNo > 2) { message("المسموح سمستران فقط داخل إحدى السنوات الأربع."); return; }
+    if (yearRow.level_no < 1 || yearRow.level_no > 4 || !Number.isInteger(semesterNo) || semesterNo < 1 || semesterNo > 8) { message("رقم السمستر يجب أن يكون بين 1 و8 (سمستران لكل سنة)."); return; }
+    const expectedPair = [yearRow.level_no * 2 - 1, yearRow.level_no * 2];
     const { count: existingSemesterCount, error: semesterCheckError } = await db.from("semesters").select("id",{count:"exact",head:true}).eq("academic_year_id",f.get("academic_year_id")).eq("semester_no",semesterNo);
     if (semesterCheckError) { message("تعذر التحقق من السمستر: "+semesterCheckError.message); return; }
-    if (existingSemesterCount) { message("هذا السمستر موجود بالفعل."); return; }
+    if (existingSemesterCount) { message("هذا الرقم مستخدم بالفعل داخل السنة المختارة."); return; }
     const { error } = await db.from("semesters").insert({ academic_year_id: f.get("academic_year_id"), semester_no: semesterNo, name: String(f.get("name")).trim(), is_active: true });
     if (error) { message("فشل إضافة السمستر: " + error.message); return; }
     e.currentTarget.reset();
-    message("تمت إضافة السمستر.");
+    message(expectedPair.includes(semesterNo)
+      ? "تمت إضافة السمستر."
+      : "تمت إضافة السمستر. تنبيه: رقم " + semesterNo + " لا يطابق المعتاد لهذه السنة (" + expectedPair.join(" و") + ") — راجع الترقيم إن أردت توحيده.");
     await loadStructure();
   });
 
@@ -364,7 +575,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         </div>
         <div class="row-actions">
           ${x.file_path ? `<button data-preview-file="${esc(x.file_path)}" data-fname="${esc(x.file_name || "file")}">معاينة الملف</button>` : ""}
-          ${x.submission_type === "resource" ? `<button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects?.id || x.subject_id || "")}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : `<button class="ok" data-review="${x.id}" data-state="approved">تمت المراجعة</button>`}
+          ${x.submission_type === "resource" ? `<button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects?.id || x.subject_id || "")}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : `<button class="ok" data-review="${x.id}" data-state="approved">تمت المراجعة</button>${x.submission_type === "schedule" ? `<button class="ok" data-publish-announcement="${x.id}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كإعلان</button>` : ""}${x.submission_type === "faq" ? `<button class="ok" data-publish-faq="${x.id}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كسؤال شائع</button>` : ""}`}
           <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button>
         </div>
       </div>`).join("") || "لا توجد مساهمات معلقة.";
@@ -478,6 +689,52 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         message("فشل الاعتماد والنشر: " + (err?.message || "خطأ غير متوقع"));
       } finally {
         pubSub.disabled = false;
+      }
+      return;
+    }
+
+    const pubAnn = e.target.closest("[data-publish-announcement]");
+    if (pubAnn) {
+      pubAnn.disabled = true;
+      try {
+        const annex = {
+          title: String(pubAnn.dataset.title || "جدول أو موعد جديد").trim(),
+          content: String(pubAnn.dataset.content || pubAnn.dataset.title || "").trim(),
+          priority: "normal",
+          status: "published",
+          created_by: user.id
+        };
+        const { error } = await db.from("announcements").insert(annex);
+        if (error) throw error;
+        await db.from("submissions").update({ status: "approved", reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", pubAnn.dataset.publishAnnouncement);
+        message("نُشر الجدول في الإعلانات وتم اعتماد المساهمة.");
+        await Promise.all([loadSubmissions(), loadAnnouncements()]);
+      } catch (err) {
+        message("تعذر نشر الجدول: " + (err?.message || "خطأ غير متوقع"));
+        pubAnn.disabled = false;
+      }
+      return;
+    }
+
+    const pubFaq = e.target.closest("[data-publish-faq]");
+    if (pubFaq) {
+      pubFaq.disabled = true;
+      try {
+        const item = {
+          question: String(pubFaq.dataset.title || "").trim(),
+          answer: String(pubFaq.dataset.content || "").trim(),
+          status: "published",
+          created_by: user.id
+        };
+        if (!item.question || !item.answer) throw new Error("السؤال أو الإجابة فارغ.");
+        const { error } = await db.from("faqs").insert(item);
+        if (error) throw error;
+        await db.from("submissions").update({ status: "approved", reviewed_by: user.id, reviewed_at: new Date().toISOString() }).eq("id", pubFaq.dataset.publishFaq);
+        message("نُشر السؤال في الأسئلة الشائعة وتم اعتماد المساهمة.");
+        await Promise.all([loadSubmissions(), loadFaqs()]);
+      } catch (err) {
+        message("تعذر نشر السؤال: " + (err?.message || "خطأ غير متوقع"));
+        pubFaq.disabled = false;
       }
       return;
     }

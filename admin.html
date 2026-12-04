@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#071426">
+  <script src="js/auth-recovery-guard.js?v=wave1-final"></script>
   <title>إدارة محاسبة النيلين</title>
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/styles.css?v=wave1-final">
   <style>
     .admin-wrap{width:min(1080px,calc(100% - 28px));margin:28px auto 60px}
     .admin-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
@@ -35,6 +36,28 @@
     .status{color:var(--muted);font-size:13px}
     .status-pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;background:var(--surface-2);margin-inline-start:6px}
     .hidden{display:none!important}
+    .login-panel{max-width:640px;margin-inline:auto}
+    .login-head{display:grid;gap:6px;margin-bottom:14px}
+    .login-badge{justify-self:start;padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.02em;background:rgba(16,185,129,.14);color:#0f766e;border:1px solid rgba(16,185,129,.3)}
+    .login-head h1{margin:0;font-size:clamp(22px,5vw,28px)}
+    .login-head .status{margin:0}
+    .admin-notice{padding:11px 14px;border-radius:12px;font-size:13px;line-height:1.7;margin-bottom:12px;border:1px solid transparent}
+    .admin-notice.is-error{background:rgba(220,38,38,.1);color:#b91c1c;border-color:rgba(220,38,38,.32)}
+    .admin-notice.is-success{background:rgba(5,150,105,.12);color:#047857;border-color:rgba(5,150,105,.32)}
+    .admin-notice.is-info{background:rgba(2,132,199,.12);color:#0369a1;border-color:rgba(2,132,199,.32)}
+    #loginMessage{line-height:1.75}
+    #loginMessage.is-error{color:#b91c1c}
+    #loginMessage.is-success{color:#047857}
+    #loginMessage.is-info{color:#0369a1}
+    .pw-field{position:relative;display:block}
+    .pw-field input{padding-inline-end:84px}
+    .pw-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer;line-height:1.6}
+    .pw-toggle:hover{color:var(--text)}
+    .pw-toggle:focus-visible,.link-btn:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+    .login-hint{margin:0;grid-column:1/-1;font-size:12px;color:#b45309}
+    .login-help{display:flex;justify-content:center;margin-top:6px}
+    .link-btn{background:none;border:0;padding:7px 10px;color:#2563eb;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;text-decoration:underline;text-underline-offset:3px;border-radius:8px}
+    .row-actions button:focus-visible,.admin-tabs button:focus-visible{outline:2px solid #2563eb;outline-offset:2px}
     .welcome-modal{position:fixed;inset:0;z-index:999;display:grid;place-items:center;padding:20px;background:rgba(4,12,24,.76);backdrop-filter:blur(10px);animation:fadeInWelcome .35s ease}
     .welcome-card{width:min(520px,100%);border-radius:26px;padding:30px 26px;background:linear-gradient(155deg,#0b1d36 0%,#071426 60%,#092626 100%);color:#f8fafc;border:1px solid rgba(255,255,255,.16);box-shadow:0 28px 70px rgba(0,0,0,.58);text-align:center;position:relative;overflow:hidden}
     .welcome-card::before{content:"";position:absolute;inset:-40% -20%;background:radial-gradient(circle at 50% 20%,rgba(16,185,129,.24),transparent 55%),radial-gradient(circle at 80% 80%,rgba(37,99,235,.24),transparent 55%);pointer-events:none}
@@ -73,21 +96,33 @@
     <button class="button button-quiet" id="logout" hidden>تسجيل الخروج</button>
   </div>
 
-  <section class="admin-panel" id="loginPanel">
-    <h1>دخول الإدارة</h1>
-    <p class="status">الدخول متاح لحسابات الإدارة المعتمدة فقط.</p>
+  <section class="admin-panel login-panel" id="loginPanel">
+    <div class="login-head">
+      <span class="login-badge">دخول آمن</span>
+      <h1>دخول الإدارة</h1>
+      <p class="status">مخصص لحسابات الإدارة المعتمدة فقط.</p>
+    </div>
+    <div id="loginNotice" class="admin-notice" role="status" aria-live="polite" hidden></div>
     <form id="loginForm" class="admin-form">
-      <label class="wide">البريد الإلكتروني<input name="email" type="email" required autocomplete="username"></label>
-      <label class="wide">كلمة المرور<input name="password" type="password" required autocomplete="current-password"></label>
-      <button class="button button-primary wide">تسجيل الدخول</button>
+      <label class="wide">البريد الإلكتروني<input name="email" id="loginEmail" type="email" inputmode="email" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label class="wide">كلمة المرور
+        <span class="pw-field">
+          <input name="password" id="loginPassword" type="password" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" id="toggleLoginPassword" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+        </span>
+      </label>
+      <p class="login-hint" id="capsHint" hidden>تنبيه: Caps Lock مفعّل، وقد تُكتب كلمة المرور بحروف كبيرة.</p>
+      <button class="button button-primary wide" type="submit" id="loginSubmit">تسجيل الدخول</button>
     </form>
-    <button type="button" class="button button-quiet wide" id="showForgot" style="margin-top:10px">نسيت كلمة المرور؟</button>
+    <div class="login-help">
+      <button type="button" class="link-btn" id="showForgot">نسيت كلمة المرور؟</button>
+    </div>
     <form id="forgotForm" class="admin-form hidden" style="margin-top:12px">
-      <label class="wide">البريد الإلكتروني لاستعادة كلمة المرور<input name="email" type="email" required autocomplete="email"></label>
-      <button class="button button-primary wide">إرسال رابط الاستعادة</button>
+      <label class="wide">البريد الإلكتروني لاستعادة كلمة المرور<input name="email" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
+      <button class="button button-primary wide" type="submit" id="forgotSubmit">إرسال رابط الاستعادة</button>
       <button type="button" class="button button-quiet wide" id="cancelForgot">العودة لتسجيل الدخول</button>
     </form>
-    <p id="loginMessage" class="status" role="status"></p>
+    <p id="loginMessage" class="status" role="status" aria-live="polite"></p>
   </section>
 
   <div id="dashboard" class="hidden">
@@ -158,7 +193,8 @@
       <h3>2. السمسترات</h3>
       <form id="semesterForm" class="admin-form">
         <label>السنة الدراسية<select name="academic_year_id" id="yearSelect" required></select></label>
-        <label>رقم السمستر (1 - 8)<input name="semester_no" type="number" min="1" max="2" required></label>
+        <label>رقم السمستر (1 - 8)<input name="semester_no" type="number" min="1" max="8" step="1" required></label>
+        <p class="wide status" style="margin:0">الترقيم متصل: السنة الأولى 1 و2، الثانية 3 و4، الثالثة 5 و6، الرابعة 7 و8.</p>
         <label class="wide">اسم السمستر<input name="name" placeholder="مثال: السمستر الأول" required></label>
         <button class="button button-primary wide" type="submit">إضافة سمستر</button>
       </form>
@@ -233,8 +269,8 @@
   </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="js/supabase-config.js"></script>
-<script src="js/admin.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+<script src="js/supabase-config.js?v=wave1-final"></script>
+<script src="js/admin.js?v=wave1-final"></script>
 </body>
 </html>

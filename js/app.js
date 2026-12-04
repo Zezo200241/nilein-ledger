@@ -132,8 +132,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               </div>
             </div>
             <div class="card-actions">
-              <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}">${savedIds.has(r.id) ? "★" : "☆"}</button>
-              <button class="file-open" data-id="${esc(r.id)}">↗</button>
+              <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}" aria-pressed="${savedIds.has(r.id) ? "true" : "false"}" aria-label="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}" title="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ في المحفوظات"}">${savedIds.has(r.id) ? "★" : "☆"}</button>
+              <button class="file-open" data-id="${esc(r.id)}" aria-label="فتح المورد" title="فتح المورد">↗</button>
             </div>
           </article>`)}</div>
       </section>`).join("");
@@ -292,11 +292,34 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     refresh();
   });
   $("#previewClose")?.addEventListener("click", () => $("#previewDialog")?.close());
-  $("#themeToggle")?.addEventListener("click", () => {
-    const t = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = t; localStorage.setItem("neelain-theme", t);
+  const THEME_KEY = "neelain-theme";
+  const themeToggle = $("#themeToggle");
+  const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  function applyTheme(theme, persist) {
+    const t = theme === "dark" ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+    document.documentElement.style.colorScheme = t;
+    if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (_) {} }
+    if (themeToggle) {
+      themeToggle.setAttribute("aria-pressed", String(t === "dark"));
+      themeToggle.setAttribute("aria-label", t === "dark" ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي");
+      themeToggle.setAttribute("title", t === "dark" ? "الوضع النهاري" : "الوضع الليلي");
+    }
+    if (themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#071426" : "#f6f8fb");
+  }
+  let storedTheme = null;
+  try { storedTheme = localStorage.getItem(THEME_KEY); } catch (_) {}
+  applyTheme(storedTheme || (systemDark && systemDark.matches ? "dark" : "light"), false);
+  themeToggle?.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    applyTheme(next, true);
   });
-  if (localStorage.getItem("neelain-theme")) document.documentElement.dataset.theme = localStorage.getItem("neelain-theme");
+  systemDark?.addEventListener?.("change", (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+    if (!saved) applyTheme(e.matches ? "dark" : "light", false);
+  });
   $("#menuToggle")?.addEventListener("click", () => $("#navLinks")?.classList.toggle("open"));
   const dlg = $("#feedbackDialog"), frm = $("#feedbackForm"), typeSel = $("#subType"), resFields = $("#subResourceFields");
   const syncFields = () => { if (resFields && typeSel) resFields.hidden = typeSel.value !== "resource"; };
@@ -307,32 +330,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     syncFields(); dlg.showModal();
   });
   $("#feedbackClose")?.addEventListener("click", () => dlg?.close());
-  frm?.addEventListener("submit", async e => {
-    e.preventDefault();
-    const fd = new FormData(frm);
-    const title = String(fd.get("title") || "").trim(), content = String(fd.get("content") || "").trim();
-    if (!title || !content) return toast("يرجى تعبئة العنوان والتفاصيل");
-    const submission_type = String(fd.get("submission_type") || "suggestion");
-    let file_path = null, file_name = null, file_size = null;
-    const file = submission_type === "resource" ? fd.get("file") : null;
-    if (file && file.size > 0) {
-      const ext = (file.name.match(/\.([A-Za-z0-9]{1,10})$/) || [])[1]?.toLowerCase() || "bin";
-      file_path = "submissions/" + crypto.randomUUID() + "." + ext;
-      const up = await db.storage.from("academic-resources").upload(file_path, file);
-      if (up.error) return toast("تعذر رفع الملف");
-      file_name = file.name; file_size = file.size;
-    }
-    const { error } = await db.from("submissions").insert([{
-      title, submission_type, content,
-      submitter_name: String(fd.get("submitter_name") || "").trim() || null,
-      file_path, file_name, file_size, status: "pending"
-    }]);
-    if (error) return toast("تعذر إرسال المساهمة");
-    frm.reset(); syncFields();
-    const ok = $("#uploadSuccessBox"); if (ok) ok.hidden = false;
-    toast("تم الرفع للمراجعة بنجاح");
-    setTimeout(() => { dlg?.close(); if (ok) ok.hidden = true; }, 1400);
-  });
+  // إرسال نموذج المساهمة يديره js/nilein-contrib.js وحده (معالج واحد فقط).
   const banner = $("#memorialBanner");
   if (banner) {
     setTimeout(() => banner.classList.add("is-visible"), 1700);
@@ -440,18 +438,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
   // 2. توحيد إظهار حقول المساهمة + القوائم المتتالية (السنة -> السمستر -> المقرر)
   const typeSel = document.getElementById("contribType") || document.querySelector('#contribForm select[name="type"]');
-  const fileGroup = document.getElementById("contribFileGroup");
   const academicGroup = document.getElementById("contribAcademicFields");
   const yearSel = document.getElementById("contribYear");
   const semSel = document.getElementById("contribSemester");
   const courseSel = document.getElementById("contribCourse");
   function syncContribVisibility() {
-    const val = (typeSel?.value || "").toLowerCase();
-    const isFileMode = !val || val.includes("file") || val.includes("ملف") || val.includes("مرجع") || val.includes("مادة");
-    if (fileGroup) {
-      fileGroup.removeAttribute("hidden");
-      fileGroup.setAttribute("data-open", isFileMode ? "true" : "false");
-    }
     if (academicGroup) {
       academicGroup.removeAttribute("hidden");
       academicGroup.setAttribute("data-open", "true");
@@ -525,110 +516,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       courseSel.disabled = false;
     });
   }
-  // 3. حفظ الطلب أولاً ثم رفع الملف وتحديث شريط التقدم
-  const contribForm = document.getElementById("contribForm");
-  if (contribForm && !contribForm.dataset.phase0Bound) {
-    contribForm.dataset.phase0Bound = "true";
-    contribForm.addEventListener("submit", async (e) => {
-      const sb = window.supabaseClient || window._supabase;
-      if (!sb) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const submitBtn = contribForm.querySelector('button[type="submit"]');
-      const progressWrap = document.getElementById("contribProgressWrap");
-      const progressFill = document.getElementById("contribProgressFill");
-      const progressText = document.getElementById("contribProgressText");
-      const fileInput = document.getElementById("contribFile");
-      const file = fileInput?.files?.[0] || null;
-      const setProgress = (pct, msg) => {
-        if (progressWrap) progressWrap.hidden = false;
-        if (progressFill) progressFill.style.width = pct + "%";
-        if (progressText) progressText.textContent = msg;
-      };
-      const title = (contribForm.querySelector('[name="title"], #contribTitle')?.value || "").trim();
-      const author = (contribForm.querySelector('[name="author"], [name="name"], #contribName')?.value || "").trim();
-      const details = (contribForm.querySelector('[name="details"], [name="notes"], #contribDetails')?.value || "").trim();
-      const type = typeSel?.value || "file";
-      const year = yearSel?.value || null;
-      const semester = semSel?.value || null;
-      const course = courseSel?.value || null;
-      if (!title) {
-        alert("يرجى كتابة العنوان المختصر أولاً.");
-        return;
-      }
-      if (submitBtn) submitBtn.disabled = true;
-      try {
-        setProgress(25, "جاري حفظ بيانات المساهمة...");
-        const payload = {
-          type,
-          title,
-          author_name: author || null,
-          details: [
-            year ? "السنة: " + year : "",
-            semester ? "السمستر: " + semester : "",
-            course ? "المقرر: " + course : "",
-            details
-          ].filter(Boolean).join(" | "),
-          year,
-          semester,
-          course,
-          status: "pending"
-        };
-        let { data: inserted, error: insertErr } = await sb
-          .from("contributions")
-          .insert([payload])
-          .select()
-          .single();
-        if (insertErr) {
-          const fallbackPayload = {
-            type,
-            title,
-            author_name: author || null,
-            details: payload.details,
-            status: "pending"
-          };
-          const retry = await sb.from("contributions").insert([fallbackPayload]).select().single();
-          inserted = retry.data;
-          insertErr = retry.error;
-        }
-        if (insertErr) throw insertErr;
-        if (file) {
-          setProgress(60, "جاري رفع الملف المرفق...");
-          const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-          const storagePath = "pending/" + (inserted?.id || "item") + "/" + safeName;
-          const { error: upErr } = await sb.storage
-            .from("contributions")
-            .upload(storagePath, file, { contentType: file.type || "application/octet-stream", upsert: false });
-          if (upErr) {
-            if (inserted?.id) {
-              await sb.from("contributions").delete().eq("id", inserted.id);
-            }
-            throw upErr;
-          }
-          setProgress(88, "جاري ربط الملف بالطلب...");
-          const { data: pub } = sb.storage.from("contributions").getPublicUrl(storagePath);
-          if (inserted?.id) {
-            await sb.from("contributions").update({ file_url: pub?.publicUrl || storagePath }).eq("id", inserted.id);
-          }
-        }
-        setProgress(100, "تم إرسال مساهمتك بنجاح!");
-        contribForm.reset();
-        syncContribVisibility();
-      } catch (err) {
-        console.error("Contribution error:", err);
-        setProgress(0, "تعذر إرسال المساهمة: " + (err?.message || "خطأ غير متوقع"));
-      } finally {
-      window.nileinData = {
-        get semesters() { return semesters; },
-        get subjects() { return subjects; },
-        get resources() { return resources; },
-        get downloadCounts() { return downloadCounts; },
-        get activeItem() { return currentPreviewItem; }
-      };
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    }, true);
-  }
   // 4. بحث محلي بسيط وسلس بدون معالجة composition
   const searchInput = document.getElementById("librarySearch") || document.querySelector(".search-input");
   if (searchInput) {
@@ -644,148 +531,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       }, 150);
     });
   }
-  // 5. تحميل الإعلانات والأسئلة الشائعة في الصفحة العامة
-  async function loadPublicAnnouncementsAndFaqs() {
-    const sb = window.supabaseClient || window._supabase;
-    if (!sb) return;
-    const annList = document.getElementById("announcementsList");
-    const annSec = document.getElementById("announcementsSection");
-    if (annList) {
-      const { data: anns } = await sb.from("announcements").select("*").order("created_at", { ascending: false }).limit(6);
-      if (Array.isArray(anns) && anns.length > 0) {
-        if (annSec) annSec.hidden = false;
-        annList.innerHTML = anns.map(a => `
-          <article class="announcement-card">
-            <h3>${a.title || "إعلان للدفعة"}</h3>
-            <p>${a.body || a.content || ""}</p>
-          </article>
-        `).join("");
-      }
-    }
-    const faqList = document.getElementById("faqList");
-    const faqSec = document.getElementById("faqSection");
-    if (faqList) {
-      const { data: faqs } = await sb.from("faqs").select("*").order("created_at", { ascending: true }).limit(20);
-      if (Array.isArray(faqs) && faqs.length > 0) {
-        if (faqSec) faqSec.hidden = false;
-        faqList.innerHTML = faqs.map(f => `
-          <details class="faq-item">
-            <summary>${f.question || ""}</summary>
-            <p>${f.answer || ""}</p>
-          </details>
-        `).join("");
-      }
-    }
-  }
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", loadPublicAnnouncementsAndFaqs);
-  } else {
-    loadPublicAnnouncementsAndFaqs();
-  }
-})();
-// === FEEDBACK_FORM_FILE_HOOK ===
-(() => {
-  const form = document.getElementById("feedbackForm");
-  const subType = document.getElementById("subType");
-  const fileGroup = document.getElementById("contribFileGroup");
-  const fileInput = document.getElementById("contribFile");
-  const progressWrap = document.getElementById("contribProgressWrap");
-  const progressFill = document.getElementById("contribProgressFill");
-  const progressText = document.getElementById("contribProgressText");
-  function syncFileGroup() {
-    if (!fileGroup) return;
-    const isResource = !subType || subType.value === "resource";
-    fileGroup.style.display = isResource ? "block" : "none";
-    fileGroup.setAttribute("data-open", isResource ? "true" : "false");
-    fileGroup.removeAttribute("hidden");
-  }
-  if (subType) {
-    subType.addEventListener("change", syncFileGroup);
-  }
-  syncFileGroup();
-  if (form && fileInput && !form.dataset.fileUploadBound) {
-    form.dataset.fileUploadBound = "true";
-    form.addEventListener("submit", async (e) => {
-      const file = fileInput.files && fileInput.files[0];
-      if (!file) return;
-      const sb = window.supabaseClient || window._supabase;
-      if (!sb || !sb.storage) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
-      if (progressWrap) progressWrap.hidden = false;
-      if (progressFill) progressFill.style.width = "35%";
-      if (progressText) progressText.textContent = "جاري رفع الملف المرفق...";
-      try {
-        const safeName = Date.now() + "_" + file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const path = "submissions/" + safeName;
-        const { error: upErr } = await sb.storage
-          .from("contributions")
-          .upload(path, file, { contentType: file.type || "application/octet-stream", upsert: false });
-        if (upErr) throw upErr;
-        if (progressFill) progressFill.style.width = "75%";
-        if (progressText) progressText.textContent = "جاري حفظ الطلب مع رابط الملف...";
-        const { data: pub } = sb.storage.from("contributions").getPublicUrl(path);
-        const fileUrl = pub && pub.publicUrl ? pub.publicUrl : path;
-        const titleEl = form.querySelector('[name="title"], #subTitle, #title');
-        const notesEl = form.querySelector('[name="details"], [name="description"], [name="notes"], textarea');
-        const nameEl = form.querySelector('[name="name"], [name="author"], #subName');
-        const baseDetails = notesEl ? notesEl.value.trim() : "";
-        const mergedDetails = baseDetails ? (baseDetails + "\nرابط الملف: " + fileUrl) : ("رابط الملف: " + fileUrl);
-        if (notesEl) notesEl.value = mergedDetails;
-        const { error: dbErr } = await sb.from("submissions").insert([{
-          submission_type: subType ? subType.value : "resource",
-          title: titleEl ? titleEl.value.trim() : file.name,
-          details: mergedDetails,
-          sender_name: nameEl ? nameEl.value.trim() || null : null,
-          file_url: fileUrl
-        }]);
-        if (dbErr) {
-          // توافق احتياطي لو كان اسم الجدول contributions
-          await sb.from("contributions").insert([{
-            type: subType ? subType.value : "resource",
-            title: titleEl ? titleEl.value.trim() : file.name,
-            details: mergedDetails,
-            author_name: nameEl ? nameEl.value.trim() || null : null,
-            file_url: fileUrl,
-            status: "pending"
-          }]);
-        }
-        if (progressFill) progressFill.style.width = "100%";
-        if (progressText) progressText.textContent = "تم رفع الملف وإرسال المساهمة بنجاح.";
-        form.reset();
-        syncFileGroup();
-      } catch (err) {
-        if (progressFill) progressFill.style.width = "0%";
-        if (progressText) progressText.textContent = "تعذر رفع الملف: " + (err && err.message ? err.message : "خطأ غير متوقع");
-      } finally {
-        if (submitBtn) submitBtn.disabled = false;
-      }
-    }, true);
-  }
 })();
 // === CLEAN_PREVIEW_ACTIONS_AND_FILE_FIELD ===
 (() => {
-  function syncFileFieldNow() {
-    const typeSel = document.getElementById("subType");
-    const fileGroup = document.getElementById("contribFileGroup");
-    if (!fileGroup) return;
-    const val = (typeSel?.value || "resource").toLowerCase();
-    const show = !val || val === "resource" || val.includes("file") || val.includes("ملف") || val.includes("مرجع");
-    fileGroup.removeAttribute("hidden");
-    fileGroup.setAttribute("data-open", show ? "true" : "false");
-    fileGroup.style.display = show ? "block" : "none";
-  }
-  document.addEventListener("click", (e) => {
-    if (e.target.closest("[data-open-feedback], #subType")) {
-      setTimeout(syncFileFieldNow, 30);
-    }
-  });
-  document.addEventListener("change", (e) => {
-    if (e.target && e.target.id === "subType") syncFileFieldNow();
-  });
-  syncFileFieldNow();
   // دعم زر المشاركة داخل نافذة المعاينة
   document.addEventListener("click", async (e) => {
     const shareBtn = e.target.closest("#previewShareBtn, [data-share-preview], .preview-share-btn");
@@ -1278,6 +1026,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const sb = window.supabaseClient || window._supabase || (typeof db !== "undefined" ? db : null);
     if (!sb || typeof sb.from !== "function") return;
 
+    const PRIORITY_LABELS = { normal: "عادي", important: "مهم", urgent: "عاجل" };
+    const priorityBadge = (value) => {
+      const key = String(value || "normal").toLowerCase();
+      if (key === "normal" || !PRIORITY_LABELS[key]) return "";
+      return `<span class="priority-badge ${safeEsc(key)}">${PRIORITY_LABELS[key]}</span>`;
+    };
+
     const annGrid = document.getElementById("announcementsGrid") || document.getElementById("announcementsList");
     const annSec = document.getElementById("announcementsSection");
     const annChip = document.getElementById("announcementsChip");
@@ -1287,22 +1042,29 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         const { data: anns, error } = await sb
           .from("announcements")
           .select("*")
+          .eq("status", "published")
           .order("created_at", { ascending: false })
           .limit(6);
 
-        if (!error && Array.isArray(anns) && anns.length > 0) {
-          if (annSec) annSec.hidden = false;
-          if (annChip) annChip.textContent = `${anns.length} إعلانات نشطة`;
-          annGrid.innerHTML = anns
+        const list = (!error && Array.isArray(anns)) ? anns.filter((a) => String(a?.status || "published").toLowerCase() === "published") : [];
+
+        if (list.length > 0) {
+          if (annSec) { annSec.hidden = false; annSec.dataset.empty = "false"; }
+          if (annChip) annChip.textContent = `${list.length} إعلانات نشطة`;
+          annGrid.innerHTML = list
             .map(
               (a) => `
             <article class="announcement-card">
+              ${priorityBadge(a.priority)}
               <h3>${safeEsc(a.title || "إعلان للدفعة")}</h3>
               <p>${safeEsc(a.body || a.content || "")}</p>
             </article>
           `
             )
             .join("");
+        } else {
+          annGrid.innerHTML = "";
+          if (annSec) { annSec.hidden = true; annSec.dataset.empty = "true"; }
         }
       } catch (_) {}
     }
@@ -1316,13 +1078,18 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         const { data: faqs, error } = await sb
           .from("faqs")
           .select("*")
+          .eq("status", "published")
           .order("created_at", { ascending: true })
           .limit(20);
 
-        if (!error && Array.isArray(faqs) && faqs.length > 0) {
-          if (faqSec) faqSec.hidden = false;
-          if (faqChip) faqChip.textContent = `${faqs.length} أسئلة`;
-          faqList.innerHTML = faqs
+        const list = (!error && Array.isArray(faqs))
+          ? faqs.filter((f) => String(f?.status || "published").toLowerCase() === "published" && String(f?.question || "").trim() && String(f?.answer || "").trim())
+          : [];
+
+        if (list.length > 0) {
+          if (faqSec) { faqSec.hidden = false; faqSec.dataset.empty = "false"; }
+          if (faqChip) faqChip.textContent = `${list.length} أسئلة`;
+          faqList.innerHTML = list
             .map(
               (f) => `
             <details class="faq-item">
@@ -1332,9 +1099,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
           `
             )
             .join("");
+        } else {
+          faqList.innerHTML = "";
+          if (faqSec) { faqSec.hidden = true; faqSec.dataset.empty = "true"; }
         }
       } catch (_) {}
     }
+    document.dispatchEvent(new CustomEvent("nilein:sections-updated"));
   }
 
   if (document.readyState === "loading") {
@@ -2275,6 +2046,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       btn.classList.toggle("is-saved", isSaved);
       btn.textContent = isSaved ? "★" : "☆";
       btn.setAttribute("aria-pressed", String(isSaved));
+      btn.setAttribute("aria-label", isSaved ? "إزالة من المحفوظات" : "حفظ في المحفوظات");
       btn.title = isSaved ? "إزالة من المحفوظات" : "حفظ في المحفوظات";
     });
 
@@ -3207,15 +2979,18 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
   }
 
+  let activeTabId = "library";
+
   function activateTab(tabId, shouldScroll = false) {
     const validIds = new Set(TABS.map((t) => t.id));
     const currentTab = validIds.has(tabId) ? tabId : "library";
+    activeTabId = currentTab;
     const visibleSections = new Set(getSectionsByTab(currentTab));
 
     allManagedSectionIds().forEach((secId) => {
       const sec = document.getElementById(secId);
       if (!sec) return;
-      if (visibleSections.has(secId)) {
+      if (visibleSections.has(secId) && sec.dataset.empty !== "true") {
         sec.removeAttribute("hidden");
         sec.style.display = "";
       } else {
@@ -3309,11 +3084,58 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
   }
 
+  const HASH_TABS = {
+    "#library": "library",
+    "#years": "years",
+    "#contributions": "contributions",
+    "#more": "more",
+    "#announcementssection": "more",
+    "#faqssection": "more",
+    "#about": "more",
+    "#home": "library",
+    "#top": "library"
+  };
+
+  function tabFromHash() {
+    return HASH_TABS[String(window.location.hash || "").toLowerCase()] || "";
+  }
+
+  function scrollToHashTarget() {
+    const id = String(window.location.hash || "").slice(1);
+    if (!id) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    const inView = () => {
+      const rect = target.getBoundingClientRect();
+      return rect.top >= -12 && rect.top <= 180;
+    };
+    /* شاشة البداية قد تمنع التمرير في أول ثانية: نعيد المحاولة بهدوء حتى تنتهي */
+    [120, 1300, 2600, 4200].forEach((delay) => {
+      setTimeout(() => {
+        if (target.dataset.empty === "true" || inView()) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, delay);
+    });
+  }
+
   function initUnifiedStage1() {
     ensureTopTabsBar();
-    activateTab("library", false);
+    activateTab(tabFromHash() || "library", false);
     bindStableSearch();
     bindHashAndNavLinks();
+    scrollToHashTarget();
+
+    window.addEventListener("hashchange", () => {
+      const tab = tabFromHash();
+      if (!tab) return;
+      activateTab(tab, false);
+      scrollToHashTarget();
+    });
+
+    document.addEventListener("nilein:sections-updated", () => {
+      activateTab(activeTabId, false);
+      scrollToHashTarget();
+    });
   }
 
   if (document.readyState === "loading") {
@@ -3409,8 +3231,10 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const txt = (el.textContent || "").trim();
       if (txt === "★" || txt === "☆") {
         el.textContent = txt === "★" ? "محفوظ" : "حفظ";
+        if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", txt === "★" ? "إزالة من المحفوظات" : "حفظ في المحفوظات");
       } else if (txt === "↗") {
         el.textContent = "فتح";
+        if (!el.getAttribute("aria-label")) el.setAttribute("aria-label", "فتح المورد");
       } else if ((txt === "×" || txt === "مسح ×") && el.id === "searchClear") {
         el.textContent = "×";
       }
