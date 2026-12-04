@@ -1,5 +1,5 @@
-/* NILEIN PWA service worker — static shell cache, network-first for navigations */
-const VERSION = "nilein-shell-v1";
+/* NILEIN PWA service worker — static shell cache, network-first for navigations + JS/CSS */
+const VERSION = "nilein-shell-v2";
 const CACHE = "nilein-shell-" + VERSION;
 
 const SHELL = ["/", "/index.html", "/css/styles.css", "/css/polish.css", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg"];
@@ -11,7 +11,11 @@ self.addEventListener("install", (event) => {
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -34,14 +38,14 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
+  // Network-first for JS/CSS with cache fallback (offline safe)
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request).then((response) => {
+    fetch(request)
+      .then((response) => {
         const copy = response.clone();
         caches.open(CACHE).then((c) => c.put(request, copy));
         return response;
-      });
-      return cached || network;
-    })
+      })
+      .catch(() => caches.match(request))
   );
 });

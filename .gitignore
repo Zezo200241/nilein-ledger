@@ -2,3 +2,5 @@
 .nilein_backup_*/
 debug*
 *.env
+.backup_stage1/
+مراجعه الاخطاء.txt

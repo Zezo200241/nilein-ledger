@@ -339,7 +339,7 @@ button { cursor: pointer; }
 .splash-typed-text::after {
   content: "|";
   margin-inline-start: 3px;
-  color: ;
+  color: #e2e8f0;
   animation: blinkCursor 0.8s infinite;
 }
 @keyframes blinkCursor {
@@ -356,14 +356,14 @@ button { cursor: pointer; }
   gap: 10px !important;
 }
 .memorial-banner .memorial-dot {
-  background:  !important;
+  background: rgba(212, 175, 55, 0.55) !important;
 }
 .memorial-banner .memorial-avatar {
   width: 38px !important;
   height: 38px !important;
   border-radius: 999px !important;
   object-fit: cover !important;
-  border: 1.5px solid  !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.55) !important;
   flex-shrink: 0 !important;
 }
 .memorial-banner .memorial-close {
@@ -396,7 +396,7 @@ button { cursor: pointer; }
 .splash-typed-text::after {
   content: "|";
   margin-inline-start: 3px;
-  color: ;
+  color: #e2e8f0;
   animation: cursorBlink 0.75s infinite;
 }
 @keyframes cursorBlink {
@@ -405,30 +405,26 @@ button { cursor: pointer; }
 }
 .memorial-banner .memorial-pill {
   background: linear-gradient(125deg, #0b192e 0%, #091322 65%, #161309 100%) !important;
-  border: 1px solid  0.55) !important;
+  border: 1px solid rgba(212, 175, 55, 0.55) !important;
   color: #f8fafc !important;
   box-shadow: 0 12px 28px rgba(6, 16, 31, 0.35) !important;
-  animation:  2.4s ease-in-out infinite !important;
+  animation: goldPulse 2.4s ease-in-out infinite !important;
   padding: 6px 10px 6px 14px !important;
   gap: 10px !important;
 }
 .memorial-banner .memorial-pill p {
-  color:  !important;
+    color: #f8fafc !important;
 }
 .memorial-banner .memorial-dot {
-  background:  !important;
+  background: rgba(212, 175, 55, 0.55) !important;
 }
 .memorial-banner .memorial-avatar {
   width: 36px !important;
   height: 36px !important;
   border-radius: 999px !important;
   object-fit: cover !important;
-  border: 1.5px solid  0.75) !important;
+  border: 1.5px solid rgba(212, 175, 55, 0.75) !important;
   flex-shrink: 0 !important;
-}
-@keyframes  {
-  0%, 100% { transform: scale(1); box-shadow: 0 10px 24px rgba(6, 16, 31, 0.32), 0 0 0 0  0.35); }
-  50% { transform: scale(1.015); box-shadow: 0 14px 30px rgba(6, 16, 31, 0.42), 0 0 0 8px  0); }
 }
 
 @keyframes splashSwipeUp {
