@@ -288,12 +288,19 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   async function loadData(){
     renderYears();const state={semesters:null,subjects:null,resources:null,downloads:null};
     try{
-      const [se,sub,res,cnt]=await Promise.all([
+      const [se,sub,cnt]=await Promise.all([
         db.from("semesters").select("id,semester_no,name,academic_years(level_no)").eq("is_active",true).order("semester_no"),
         db.from("subjects").select("id,semester_id,name,description").eq("is_active",true).order("name"),
-        db.from("resources").select("id,subject_id,title,description,resource_type,content_category,content_kind,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false}),
         db.rpc("get_resource_download_counts")
       ]);
+      let res=null;
+      try{
+        res = await db.from("resources").select("id,subject_id,title,description,resource_type,content_category,content_kind,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false});
+        if (res.error) throw res.error;
+      } catch (e) {
+        console.warn("NILEIN: content_kind column missing - falling back to legacy resources columns", e && e.message ? e.message : e);
+        res = await db.from("resources").select("id,subject_id,title,description,resource_type,content_category,file_path,external_url,file_name,file_size,created_at").eq("status","published").order("created_at",{ascending:false});
+      }
       state.semesters=se.error?.message||null;state.subjects=sub.error?.message||null;state.resources=res.error?.message||null;state.downloads=cnt.error?.message||null;
       if(se.error)console.error("semesters fetch:",se.error);if(sub.error)console.error("subjects fetch:",sub.error);if(cnt.error)console.error("download counts:",cnt.error);
       if(!se.error&&se.data)semesters=se.data.map(x=>({id:x.id,semester_no:x.semester_no,name:x.name,level_no:x.academic_years?.level_no||1}));
@@ -2992,13 +2999,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     { id: "library", label: "المكتبة والملفات" },
     { id: "years", label: "السنوات والسمسترات" },
     { id: "contributions", label: "المساهمات والصدارة" },
-    { id: "more", label: "الإعلانات والأسئلة وحول المنصة" }
+    { id: "more", label: "الإعلانات والأسئلة وحول المنصة" },
+    { id: "exams", label: "بنك الامحتانات" }
   ];
 
   function getSectionsByTab(tabId) {
     if (tabId === "years") return ["years"];
     if (tabId === "contributions") return ["contributions"];
     if (tabId === "more") return ["announcementsSection", "faqsSection", "about"];
+    if (tabId === "exams") return ["library"];
     return ["library"];
   }
 
@@ -3067,6 +3076,11 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
 
     styleTabButtons(currentTab);
+
+    if (currentTab === "exams") {
+      activeFilter = "امحتانات";
+      refresh();
+    }
 
     if (shouldScroll) {
       const bar = document.getElementById("topSectionTabs");
@@ -3157,6 +3171,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     "#years": "years",
     "#contributions": "contributions",
     "#more": "more",
+    "#exams": "exams",
     "#announcementssection": "more",
     "#faqssection": "more",
     "#about": "more",
