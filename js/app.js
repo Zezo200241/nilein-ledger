@@ -3001,7 +3001,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     { id: "years", label: "السنوات والسمسترات" },
     { id: "contributions", label: "المساهمات والصدارة" },
     { id: "more", label: "الإعلانات والأسئلة وحول المنصة" },
-    { id: "exams", label: "بنك الامحتانات" }
+    { id: "exams", label: "بنك الامتحانات" }
   ];
 
   function getSectionsByTab(tabId) {
