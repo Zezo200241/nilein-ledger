@@ -1,0 +1,47 @@
+/* NILEIN PWA service worker — static shell cache, network-first for navigations */
+const VERSION = "nilein-shell-v1";
+const CACHE = "nilein-shell-" + VERSION;
+
+const SHELL = ["/", "/index.html", "/css/styles.css", "/css/polish.css", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(CACHE).then((cache) => cache.addAll(SHELL)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(self.clients.claim());
+});
+
+self.addEventListener("fetch", (event) => {
+  const request = event.request;
+  if (request.method !== "GET") return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // cross-origin (fonts / supabase) -> network
+  if (url.pathname.startsWith("/api/")) return;
+
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE).then((c) => c.put("/", copy));
+          return response;
+        })
+        .catch(() => caches.match("/index.html"))
+    );
+    return;
+  }
+
+  event.respondWith(
+    caches.match(request).then((cached) => {
+      const network = fetch(request).then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((c) => c.put(request, copy));
+        return response;
+      });
+      return cached || network;
+    })
+  );
+});

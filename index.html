@@ -20,8 +20,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/styles.css?v=v33g-wave2-design">
-  <link rel="stylesheet" href="css/polish.css?v=v33g-wave2-design">
+  <link rel="stylesheet" href="css/styles.css?v=v33h-pwa">
+  <link rel="stylesheet" href="css/polish.css?v=v33h-pwa">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -442,10 +442,21 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="js/supabase-config.js?v=v33g-wave2-design"></script>
-  <script src="js/app.js?v=v33g-wave2-design"></script>
-  <script src="js/nilein-contrib.js?v=v33g-wave2-design"></script>
-  <script src="js/nilein-viewer.js?v=v33g-wave2-design"></script>
+  <script src="js/supabase-config.js?v=v33h-pwa"></script>
+  <script src="js/app.js?v=v33h-pwa"></script>
+  <script src="js/nilein-contrib.js?v=v33h-pwa"></script>
+  <script src="js/nilein-viewer.js?v=v33h-pwa"></script>
+  <script>
+    /* NILEIN PWA */
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").then(
+          () => console.info("NILEIN_SW_REGISTERED"),
+          (err) => console.warn("NILEIN_SW_FAIL", err)
+        );
+      });
+    }
+  </script>
 <script>
 (() => {
   const KEY = "nilein_memorial_dismissed_v1";
