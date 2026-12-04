@@ -238,28 +238,37 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   async function loadStats() {
-    const cnt = await db.rpc("get_resource_download_counts");
-    const counts = Object.fromEntries((cnt.data || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
-    const res = await db.from("resources").select("id,title,content_kind,status").eq("status", "published");
-    const rows = res.data || [];
-    const totalDownloads = rows.reduce((acc, r) => acc + Number(counts[r.id] || 0), 0);
-    const byKind = {};
-    rows.forEach(r => { const k = String(r.content_kind || r.status || "other"); byKind[k] = (byKind[k] || 0) + 1; });
-    const top = rows.map(r => ({ r, c: Number(counts[r.id] || 0) })).sort((a, b) => b.c - a.c).slice(0, 5);
-    const statsHtml = `
-      <div class="admin-stats">
-        <div class="stat-card"><strong>${rows.length}</strong><span>مورد منشور</span></div>
-        <div class="stat-card"><strong>${totalDownloads}</strong><span>إجمالي التنزيلات</span></div>
-        <div class="stat-card"><strong>${Object.keys(byKind).length}</strong><span>تصنيف محتوى</span></div>
-      </div>
-      <h3>أكثر الملفات تنزيلاً</h3>
-      <div id="statsTopList" class="admin-list"></div>`;
-    $("#statsGrid").innerHTML = statsHtml;
-    $("#statsTopList").innerHTML = top.map((x, i) => `
-      <div class="admin-row">
-        <div><strong>#${i + 1} ${esc(x.r.title || "بدون عنوان")}</strong><small>${esc(x.r.content_kind || x.r.status || "")}</small></div>
-        <div class="row-actions"><span class="badge">${x.c}</span></div>
-      </div>`).join("") || "لا توجد بيانات بعد.";
+    const statusEl = $("#statsStatus");
+    if (statusEl) statusEl.textContent = "جارٍ تحميل الإحصائيات...";
+    try {
+      const cnt = await db.rpc("get_resource_download_counts");
+      if (cnt.error) throw cnt.error;
+      const counts = Object.fromEntries((cnt.data || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
+      const res = await db.from("resources").select("id,title,content_kind,status").eq("status", "published");
+      if (res.error) throw res.error;
+      const rows = res.data || [];
+      const totalDownloads = rows.reduce((acc, r) => acc + Number(counts[r.id] || 0), 0);
+      const byKind = {};
+      rows.forEach(r => { const k = String(r.content_kind || r.status || "other"); byKind[k] = (byKind[k] || 0) + 1; });
+      const top = rows.map(r => ({ r, c: Number(counts[r.id] || 0) })).sort((a, b) => b.c - a.c).slice(0, 5);
+      const statsHtml = `
+        <div class="admin-stats">
+          <div class="stat-card"><strong>${rows.length}</strong><span>مورد منشور</span></div>
+          <div class="stat-card"><strong>${totalDownloads}</strong><span>إجمالي التنزيلات</span></div>
+          <div class="stat-card"><strong>${Object.keys(byKind).length}</strong><span>تصنيف محتوى</span></div>
+        </div>
+        <h3>أكثر الملفات تنزيلاً</h3>
+        <div id="statsTopList" class="admin-list"></div>`;
+      $("#statsGrid").innerHTML = statsHtml;
+      $("#statsTopList").innerHTML = top.map((x, i) => `
+        <div class="admin-row">
+          <div><strong>#${i + 1} ${esc(x.r.title || "بدون عنوان")}</strong><small>${esc(x.r.content_kind || x.r.status || "")}</small></div>
+          <div class="row-actions"><span class="badge">${x.c} تنزيل</span></div>
+        </div>`).join("") || "لا توجد بيانات بعد.";
+      if (statusEl) statusEl.textContent = "آخر تحديث: " + new Date().toLocaleString("ar-EG");
+    } catch (err) {
+      if (statusEl) statusEl.textContent = "تعذر تحميل الإحصائيات: " + (err?.message || err);
+    }
   }
 
   $("#loginForm").addEventListener("submit", async e => {
@@ -425,7 +434,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const subs = subRes.data || [];
     activeSubjectsCache = subs.filter(s => s.is_active);
 
-    $("#yearSelect").innerHTML = years.map(y => `<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
+    const yearSelect = $("#yearSelect");
+    if (yearSelect) yearSelect.innerHTML = years.map(y => `<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
     $("#semesterSelect").innerHTML = sems.map(s => `<option value="${s.id}">السنة ${s.academic_years?.level_no || ""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
     $("#subjectSelect").innerHTML = subs.filter(s => s.is_active).map(s => `<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no || ""} / ${esc(s.semesters?.name || "")}</option>`).join("");
 
@@ -454,41 +464,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         </div>
       </div>`).join("") || "لا توجد مواد.";
   }
-
-  $("#yearForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const level = Number(f.get("level_no"));
-    if (!Number.isInteger(level) || level < 1 || level > 4) { message("البنية الأكاديمية تقتصر على أربع سنوات فقط."); return; }
-    const { count: existingYearCount, error: yearCheckError } = await db.from("academic_years").select("id", {count:"exact",head:true}).eq("level_no",level);
-    if (yearCheckError) { message("تعذر التحقق من السنة: "+yearCheckError.message); return; }
-    if (existingYearCount) { message("هذه السنة موجودة بالفعل."); return; }
-    const { error } = await db.from("academic_years").insert({ level_no: level, name: String(f.get("name")).trim(), is_active: true });
-    if (error) { message("فشل إضافة السنة: " + error.message); return; }
-    e.currentTarget.reset();
-    message("تمت إضافة السنة الدراسية.");
-    await loadStructure();
-  });
-
-  $("#semesterForm").addEventListener("submit", async e => {
-    e.preventDefault();
-    const f = new FormData(e.currentTarget);
-    const semesterNo = Number(f.get("semester_no"));
-    const { data: yearRow, error: yearLookupError } = await db.from("academic_years").select("level_no").eq("id",f.get("academic_year_id")).maybeSingle();
-    if (yearLookupError || !yearRow) { message("تعذر التحقق من السنة الدراسية."); return; }
-    if (yearRow.level_no < 1 || yearRow.level_no > 4 || !Number.isInteger(semesterNo) || semesterNo < 1 || semesterNo > 8) { message("رقم السمستر يجب أن يكون بين 1 و8 (سمستران لكل سنة)."); return; }
-    const expectedPair = [yearRow.level_no * 2 - 1, yearRow.level_no * 2];
-    const { count: existingSemesterCount, error: semesterCheckError } = await db.from("semesters").select("id",{count:"exact",head:true}).eq("academic_year_id",f.get("academic_year_id")).eq("semester_no",semesterNo);
-    if (semesterCheckError) { message("تعذر التحقق من السمستر: "+semesterCheckError.message); return; }
-    if (existingSemesterCount) { message("هذا الرقم مستخدم بالفعل داخل السنة المختارة."); return; }
-    const { error } = await db.from("semesters").insert({ academic_year_id: f.get("academic_year_id"), semester_no: semesterNo, name: String(f.get("name")).trim(), is_active: true });
-    if (error) { message("فشل إضافة السمستر: " + error.message); return; }
-    e.currentTarget.reset();
-    message(expectedPair.includes(semesterNo)
-      ? "تمت إضافة السمستر."
-      : "تمت إضافة السمستر. تنبيه: رقم " + semesterNo + " لا يطابق المعتاد لهذه السنة (" + expectedPair.join(" و") + ") — راجع الترقيم إن أردت توحيده.");
-    await loadStructure();
-  });
 
   $("#subjectForm").addEventListener("submit", async e => {
     e.preventDefault();
