@@ -3227,21 +3227,19 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function scrollToHashTarget() {
-    const id = String(window.location.hash || "").slice(1);
-    if (!id) return;
+    const id = String(window.location.hash || "").slice(1).toLowerCase();
+    if (!id || id === "home" || id === "top") return;
     const target = document.getElementById(id);
     if (!target) return;
     const inView = () => {
       const rect = target.getBoundingClientRect();
       return rect.top >= -12 && rect.top <= 180;
     };
-    /* شاشة البداية قد تمنع التمرير في أول ثانية: نعيد المحاولة بهدوء حتى تنتهي */
-    [120, 1300, 2600, 4200].forEach((delay) => {
-      setTimeout(() => {
-        if (target.dataset.empty === "true" || inView()) return;
-        target.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, delay);
-    });
+    /* محاولة واحدة بعد استقرار الواجهة (بدون إعادة سحب متكررة) */
+    setTimeout(() => {
+      if (target.dataset.empty === "true" || inView()) return;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 180);
   }
 
   function initUnifiedStage1() {
