@@ -228,18 +228,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
               <h3>${esc(r.title)}</h3>
               <p class="resource-sub">${esc(r.year_label)} · ${esc(r.semester_label)}</p>
               <div class="resource-meta resource-meta-compact">
-                <span>${esc(r.format || r.display_type)}</span>
-                <span class="meta-dot">•</span>
-                <span>${esc(r.size_label)}</span>
-                ${r.uploaded_label ? `<span class="meta-dot">•</span><span>${esc(r.uploaded_label)}</span>` : ""}
-                <span class="meta-dot">•</span>
+                <span class="meta-item"><span>${esc(r.format || r.display_type)}</span><i class="meta-dot">•</i></span>
+                <span class="meta-item"><span>${esc(r.size_label)}</span><i class="meta-dot">•</i></span>
+                ${r.uploaded_label ? `<span class="meta-item"><span>${esc(r.uploaded_label)}</span><i class="meta-dot">•</i></span>` : ""}
                 <span>↓ ${Number(downloadCounts[r.id] || 0)}</span>
               </div>
             </div>
             <div class="card-actions">
               <button class="bookmark-btn ${savedIds.has(r.id) ? "is-saved" : ""}" data-bookmark="${esc(r.id)}" aria-pressed="${savedIds.has(r.id) ? "true" : "false"}" aria-label="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ" }" title="${savedIds.has(r.id) ? "إزالة من المحفوظات" : "حفظ"}">${savedIds.has(r.id) ? "★" : "☆"}</button>
               <button class="file-download" data-id="${esc(r.id)}" aria-label="تحميل الملف" title="تحميل"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 19h14"/></svg></button>
-              <button class="file-print" data-id="${esc(r.id)}" aria-label="طباعة الملف" title="طباعة">🖨</button>
+              <button class="file-print" data-id="${esc(r.id)}" aria-label="طباعة الملف" title="طباعة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3.5h10V8"/><rect x="4" y="8" width="16" height="8.5" rx="2.2"/><path d="M7 13.5h10V21H7Z"/><path d="M7.6 16.5h8.8"/></svg></button>
               <button class="file-open file-preview" data-id="${esc(r.id)}" aria-label="معاينة الملف" title="معاينة"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6Z"/><circle cx="12" cy="12" r="2.7"/></svg></button>
             </div>
           </article>`)}</div>
@@ -367,6 +365,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const loadingText = $("#libraryLoadingText");
     if (loadingText) loadingText.textContent = "جارٍ تحميل المكتبة...";
     if (loadingEl) loadingEl.hidden = false;
+    const emptyWhileLoading = $("#emptyState");
+    if (emptyWhileLoading) emptyWhileLoading.hidden = true;
     resourceGrid?.classList.add("is-loading");
     renderYears();const state={semesters:null,subjects:null,resources:null,downloads:null};
     try{
@@ -3069,7 +3069,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function ensureTopTabsBar() {
     const libraryEl = document.getElementById("library");
-    const anchor = document.getElementById("college") || document.getElementById("official") || libraryEl;
+    const anchor = document.getElementById("college") || document.getElementById("quick") || document.getElementById("official") || libraryEl;
     if (!anchor || !anchor.parentElement) return null;
 
     let bar = document.getElementById("topSectionTabs");
@@ -3136,8 +3136,17 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
 
     if (shouldScroll) {
-      const bar = document.getElementById("topSectionTabs");
-      bar?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      /* مع شريط التبويبات الثابت، ننتقل إلى بداية قسم التبويب نفسه لا إلى الشريط فقط */
+      const firstId = getSectionsByTab(currentTab).find((id) => {
+        const el = document.getElementById(id);
+        return el && el.dataset.empty !== "true";
+      });
+      const target = firstId ? document.getElementById(firstId) : null;
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+      } else {
+        document.getElementById("topSectionTabs")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
     }
   }
 
