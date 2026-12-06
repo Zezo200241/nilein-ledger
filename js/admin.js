@@ -180,6 +180,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     $("#dashboard").classList.remove("hidden");
     $("#logout").hidden = false;
     renderAdminIdentity(user, roles);
+    const weekEl = document.querySelector('#briefForm input[name="week_start"]');
+    if (weekEl && !weekEl.value) weekEl.value = new Date().toISOString().slice(0, 10);
   }
 
   const ADMIN_ROLES = ["admin", "leader", "moderator"];
@@ -232,6 +234,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       loadResources(),
       loadFaqs(),
       loadAnnouncements(),
+      loadBriefs(),
       loadSubmissions(),
       loadStats()
     ]);
@@ -376,7 +379,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   $("#loginPassword")?.addEventListener("keyup", syncCapsHint);
 
   /* تبويبات اللوحة محفوظة في عنوان الصفحة */
-  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "submissions", "stats"];
+  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "briefs", "submissions", "stats"];
   function showAdminTab(name, updateHash = true) {
     const tab = ADMIN_TAB_IDS.includes(name) ? name : "resources";
     $$("[data-tab]").forEach(x => {
@@ -588,6 +591,132 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       </div>`).join("") || "لا توجد إعلانات.";
   }
 
+  /* ===== بريف الأسبوع ===== */
+  let briefStatsSnapshot = {};
+
+  const briefDateText = (d) => {
+    try { return new Date(d).toLocaleDateString("ar-EG", { day: "numeric", month: "long", year: "numeric" }); }
+    catch (_) { return String(d).slice(0, 10); }
+  };
+
+  function briefFormEls() {
+    const form = $("#briefForm");
+    return {
+      form,
+      title: form?.querySelector('input[name="title"]'),
+      body: form?.querySelector('textarea[name="body"]'),
+      week: form?.querySelector('input[name="week_start"]'),
+      status: form?.querySelector('select[name="status"]'),
+      id: $("#briefEditId")
+    };
+  }
+
+  function resetBriefForm() {
+    const el = briefFormEls();
+    if (!el.form) return;
+    el.form.reset();
+    if (el.id) el.id.value = "";
+    if (el.week) el.week.value = new Date().toISOString().slice(0, 10);
+    if (el.status) el.status.value = "draft";
+    briefStatsSnapshot = {};
+  }
+
+  async function loadBriefs() {
+    const listEl = $("#briefList");
+    if (!listEl) return;
+    try {
+      const { data, error } = await db.from("briefs")
+        .select("id,title,status,week_start,published_at,created_at")
+        .order("created_at", { ascending: false })
+        .limit(40);
+      if (error) throw error;
+      listEl.innerHTML = (data || []).map(x => `
+        <div class="admin-row">
+          <div>${esc(x.title)}<small>${x.status === "published" ? "منشور" : x.status === "hidden" ? "مخفي" : "مسودة"} · ${esc(x.week_start || "")}</small></div>
+          <div class="row-actions">
+            <button data-edit-brief="${x.id}">تعديل</button>
+            <button data-toggle-brief="${x.id}" data-next="${x.status === "published" ? "hidden" : "published"}">${x.status === "published" ? "إخفاء" : "نشر"}</button>
+            <button class="danger" data-del-brief="${x.id}">حذف</button>
+          </div>
+        </div>`).join("") || "لا توجد بريفات بعد.";
+    } catch (err) {
+      listEl.innerHTML = '<p class="status">جدول البريفات غير مهيأ بعد: شغّل <code>sql/2026-briefs.sql</code> في Supabase ثم أعد التحميل.</p>';
+    }
+  }
+
+  async function generateBriefDraft() {
+    const el = briefFormEls();
+    try {
+      message("جارٍ توليد المسودة من بيانات المنصة...");
+      const [cnt, res] = await Promise.all([
+        db.rpc("get_resource_download_counts"),
+        db.from("resources").select("id,title,status,created_at,subjects(name)").eq("status", "published")
+      ]);
+      if (res.error) throw res.error;
+      const counts = Object.fromEntries(((cnt && !cnt.error && cnt.data) || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
+      const rows = res.data || [];
+      if (!rows.length) { message("لا توجد ملفات منشورة بعد لتوليد تقرير منها."); return; }
+
+      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+      const added = rows.filter(r => Date.parse(r.created_at || "") >= weekAgo).length;
+      const totalDownloads = rows.reduce((a, r) => a + Number(counts[r.id] || 0), 0);
+      const top = rows.map(r => ({ r, c: Number(counts[r.id] || 0) })).sort((a, b) => b.c - a.c)[0];
+      const bySubject = {};
+      rows.forEach(r => {
+        const k = (r.subjects && r.subjects.name) || "غير مصنّف";
+        bySubject[k] = (bySubject[k] || 0) + Number(counts[r.id] || 0);
+      });
+      const topSubject = Object.entries(bySubject).sort((a, b) => b[1] - a[1])[0];
+
+      const body = [
+        added > 0
+          ? "أُضيف هذا الأسبوع " + added + " ملفاً جديداً، ليصبح إجمالي المكتبة " + rows.length + " ملفاً منشوراً."
+          : "لم تُضف ملفات جديدة هذا الأسبوع، والمكتبة تضم " + rows.length + " ملفاً منشوراً جاهزاً للمراجعة.",
+        totalDownloads > 0 ? "سجّلت المنصة " + totalDownloads + " تنزيلاً حتى الآن." : "",
+        top && top.c > 0 ? "والملف الأكثر تنزيلاً: «" + top.r.title + "» بـ" + top.c + " تنزيل." : "",
+        topSubject && topSubject[1] > 0 ? "وأكثر المواد نشاطاً: «" + topSubject[0] + "»." : "",
+        "التقرير مبني على بيانات المنصة تلقائياً؛ راجع الأرقام وأضف ملاحظتك الأسبوعية قبل النشر."
+      ].filter(Boolean).join(" ");
+
+      if (el.title) el.title.value = "بريف أسبوع المكتبة — " + briefDateText(new Date());
+      if (el.body) el.body.value = body;
+      if (el.week && !el.week.value) el.week.value = new Date().toISOString().slice(0, 10);
+      briefStatsSnapshot = { total: rows.length, added, downloads: totalDownloads, generated_at: new Date().toISOString() };
+      message("تم توليد مسودة من الإحصائيات. عدّلها ثم احفظها.");
+    } catch (err) {
+      message("تعذر التوليد: " + (err && err.message ? err.message : err));
+    }
+  }
+
+  $("#briefGenerateBtn")?.addEventListener("click", generateBriefDraft);
+  $("#briefNewBtn")?.addEventListener("click", () => { resetBriefForm(); message("نموذج بريف جديد."); });
+
+  $("#briefForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const el = briefFormEls();
+    const title = String(el.title?.value || "").trim();
+    const body = String(el.body?.value || "").trim();
+    if (!title || !body) { message("العنوان والنص مطلوبان."); return; }
+    const status = String(el.status?.value || "draft");
+    const payload = {
+      title,
+      body,
+      status,
+      week_start: String(el.week?.value || "") || new Date().toISOString().slice(0, 10),
+      stats: briefStatsSnapshot || {}
+    };
+    if (status === "published") payload.published_at = new Date().toISOString();
+    const id = el.id?.value;
+    const q = id
+      ? db.from("briefs").update(payload).eq("id", id)
+      : db.from("briefs").insert({ ...payload, created_by: user.id });
+    const { error } = await q;
+    if (error) { message("فشل الحفظ: " + error.message); return; }
+    message(id ? "تم تحديث البريف." : "تم حفظ البريف.");
+    resetBriefForm();
+    await loadBriefs();
+  });
+
   async function loadSubmissions() {
     const { data, error } = await db.from("submissions").select("*,subjects(id,name),semesters(name,academic_years(level_no))").eq("status", "pending").order("created_at", { ascending: false });
     $("#submissionList").innerHTML = error ? esc(error.message) : (data || []).map(x => `
@@ -620,11 +749,39 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const togStatus = e.target.closest("[data-toggle-status]");
     if (togStatus) {
       const tbl = togStatus.dataset.toggleStatus;
-      const { error } = await db.from(tbl).update({ status: togStatus.dataset.next }).eq("id", togStatus.dataset.id);
+      const next = togStatus.dataset.next;
+      const patch = { status: next };
+      if (tbl === "briefs" && next === "published") patch.published_at = new Date().toISOString();
+      const { error } = await db.from(tbl).update(patch).eq("id", togStatus.dataset.id);
       message(error ? error.message : "تم تحديث حالة النشر.");
       if (tbl === "resources") await loadResources();
       if (tbl === "faqs") await loadFaqs();
       if (tbl === "announcements") await loadAnnouncements();
+      if (tbl === "briefs") await loadBriefs();
+      return;
+    }
+
+    const editBrief = e.target.closest("[data-edit-brief]");
+    if (editBrief) {
+      const { data, error } = await db.from("briefs").select("*").eq("id", editBrief.dataset.editBrief).maybeSingle();
+      if (error || !data) { message(error ? error.message : "لم يُعثر على البريف."); return; }
+      const el = briefFormEls();
+      if (el.id) el.id.value = data.id;
+      if (el.title) el.title.value = data.title || "";
+      if (el.body) el.body.value = data.body || "";
+      if (el.week) el.week.value = data.week_start || "";
+      if (el.status) el.status.value = data.status || "draft";
+      briefStatsSnapshot = data.stats || {};
+      message("تحرير البريف: عدّل ثم احفظ.");
+      el.form?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
+
+    const delBrief = e.target.closest("[data-del-brief]");
+    if (delBrief && confirm("حذف هذا البريف نهائياً؟")) {
+      const { error } = await db.from("briefs").delete().eq("id", delBrief.dataset.delBrief);
+      message(error ? error.message : "تم حذف البريف.");
+      await loadBriefs();
       return;
     }
 

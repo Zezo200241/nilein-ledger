@@ -154,6 +154,24 @@
       </div>
     </section>
 
+    <!-- بريف الأسبوع: تقرير آلي من بيانات المنصة + نص منشور من الإدارة -->
+    <section class="section container nx-brief-section" id="weekly" aria-labelledby="briefTitle">
+      <div class="nx-brief-card">
+        <div class="nx-brief-head">
+          <span class="eyebrow"><i></i> بريف الأسبوع</span>
+          <span class="nx-brief-date" id="briefDate"></span>
+        </div>
+        <h2 id="briefTitle">تقرير الأسبوع من بيانات المنصة</h2>
+        <p class="nx-brief-body" id="briefBody">نجمع لك أرقام المكتبة كل أسبوع: ما أُضيف، وما نُزّل، وأكثر المواد نشاطاً.</p>
+        <button type="button" class="nx-brief-more" id="briefMore" hidden aria-expanded="false">اقرأ المزيد</button>
+        <div class="nx-brief-stats" id="briefStats" aria-label="أرقام الأسبوع"></div>
+        <div class="nx-brief-foot">
+          <span id="briefSource">يُحدَّث أسبوعياً من بيانات المنصة</span>
+          <a href="#contributions" data-nx-goto="contributions">ساهم بملف ←</a>
+        </div>
+      </div>
+    </section>
+
     <!-- وصول سريع: Bento Grid -->
     <section class="section container nx-bento-section" id="quick" aria-label="وصول سريع">
       <div class="nx-bento-head nx-reveal">
@@ -562,11 +580,12 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="js/supabase-config.js?v=v34-modern10"></script>
-  <script src="js/app.js?v=v34-modern11"></script>
-  <script src="js/nilein-contrib.js?v=v34-modern10"></script>
-  <script src="js/nilein-viewer.js?v=v34-modern10"></script>
-  <script src="js/modern.js?v=v34-modern10"></script>
+  <script src="js/supabase-config.js?v=v35-brief1"></script>
+  <script src="js/app.js?v=v35-brief1"></script>
+  <script src="js/nilein-contrib.js?v=v35-brief1"></script>
+  <script src="js/nilein-viewer.js?v=v35-brief1"></script>
+  <script src="js/modern.js?v=v35-brief1"></script>
+  <script src="js/brief.js?v=v35-brief1"></script>
   <script>
     /* NILEIN PWA */
     if ("serviceWorker" in navigator) {

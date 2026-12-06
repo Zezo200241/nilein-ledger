@@ -169,6 +169,7 @@
         <button data-tab="structure">السنوات والمواد</button>
         <button data-tab="faqs">الأسئلة الشائعة</button>
         <button data-tab="announcements">الإعلانات</button>
+        <button data-tab="briefs">بريف الأسبوع</button>
         <button data-tab="submissions">المساهمات</button>
         <button data-tab="stats">الإحصائيات</button>
       </div>
@@ -273,6 +274,33 @@
       <div id="announcementList" class="admin-list"></div>
     </section>
 
+    <section class="admin-panel hidden" id="briefsTab">
+      <h2>بريف الأسبوع</h2>
+      <p class="status" id="briefStatusText">تقرير أسبوعي يُنشأ من بيانات المنصة، وتضيف عليه ملاحظاتك قبل النشر. الزوار يرون النسخة المنشورة فقط.</p>
+
+      <form id="briefForm" class="admin-form">
+        <label class="wide">العنوان<input name="title" maxlength="120" required placeholder="مثال: أسبوع المكتبة — ٦ ديسمبر"></label>
+        <label class="wide">النص<textarea name="body" rows="7" required placeholder="اكتب التقرير أو اضغط «توليد مسودة من الإحصائيات» ثم عدّل النص."></textarea></label>
+        <label>الأسبوع<input type="date" name="week_start"></label>
+        <label>الحالة
+          <select name="status">
+            <option value="draft">مسودة</option>
+            <option value="published">منشور</option>
+            <option value="hidden">مخفي</option>
+          </select>
+        </label>
+        <input type="hidden" id="briefEditId">
+        <div class="wide admin-actions">
+          <button class="button button-primary" type="submit">حفظ البريف</button>
+          <button class="button button-quiet" type="button" id="briefGenerateBtn">توليد مسودة من الإحصائيات</button>
+          <button class="button button-quiet" type="button" id="briefNewBtn">بريف جديد</button>
+        </div>
+      </form>
+
+      <h3>البريفات</h3>
+      <div id="briefList" class="admin-list"></div>
+    </section>
+
     <section class="admin-panel hidden" id="submissionsTab">
       <h2>مراجعة المساهمات المعلقة</h2>
       <div id="submissionList" class="admin-list"></div>
@@ -301,6 +329,6 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
 <script src="js/supabase-config.js?v=v33h-pwa"></script>
-<script src="js/admin.js?v=v33h-pwa"></script>
+<script src="js/admin.js?v=v35-brief1"></script>
 </body>
 </html>

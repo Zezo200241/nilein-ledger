@@ -3069,7 +3069,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function ensureTopTabsBar() {
     const libraryEl = document.getElementById("library");
-    const anchor = document.getElementById("college") || document.getElementById("quick") || document.getElementById("official") || libraryEl;
+    const anchor = document.getElementById("college") || document.getElementById("weekly") || document.getElementById("quick") || document.getElementById("official") || libraryEl;
     if (!anchor || !anchor.parentElement) return null;
 
     let bar = document.getElementById("topSectionTabs");
