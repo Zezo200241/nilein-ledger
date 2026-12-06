@@ -91,6 +91,10 @@ SKILLS_HINTS = ["skill", "job", "jobs", "career", "hiring", "workforce", "labor"
                 "labour", "training", "exam", "qualification", "certification",
                 "students", "payroll", "bookkeeping", "automation", "employment"]
 
+# أخبار لا تناسب بريفاً أكاديمياً
+BLOCK_WORDS = ["died", "dies", "death", "obituary", "funeral", "tributes", "killed",
+               "توفي", "وفاة", "جنازة"]
+
 MAX_AGE_DAYS = 9
 MAX_CANDIDATES = 9
 
@@ -211,9 +215,14 @@ def fetch_all():
             # الجزيرة: أخبار الاقتصاد العام تُقبل فقط إن كانت تخص السودان
             if it["source"] == "الجزيرة نت" and not any(h in blob for h in SUDAN_HINTS):
                 continue
-            # الأسواق العالمية: فقط ما يخص المهارات/التقنية/المحاسبة
-            if it["topic"] == "skills" and not any(h.lower() in blob for h in SKILLS_HINTS):
+            # أخبار الوفيات والأشخاص لا تدخل البريف
+            if any(w in blob for w in BLOCK_WORDS):
                 continue
+            # الأسواق العالمية: فقط ما يخص المهارات/الوظائف في العنوان نفسه
+            if it["topic"] == "skills":
+                head = it["title"].lower()
+                if not any(h.lower() in head for h in SKILLS_HINTS):
+                    continue
             if not any(k.lower() in blob for k in KEYWORDS):
                 continue
             fresh.append(it)
@@ -260,6 +269,7 @@ PROMPT_TEMPLATE = """أنت محرر محتوى أكاديمي لمنصة طلا
 - 3 نقاط إلى 5 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة).
 - لخّص العنوان بالعربية ولا تنسخه كما هو، ولا تذكر تواريخ أو روابط أو أرقاماً غير موجودة في الخبر.
 - لا تذكر إحصائيات المكتبة ولا أعداد الملفات أو التنزيلات.
+- لا تذكر وفيات أو أخبار أشخاص إلا إذا كانت متعلقة مباشرة بالمهنة أو الدراسة.
 - بلا تحية ولا خاتمة ولا إيموجي ولا تعداد مرقّم.
 - إجمالي النص بين 150 و260 كلمة.
 
