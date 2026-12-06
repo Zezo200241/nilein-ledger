@@ -644,48 +644,23 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
   }
 
-  async function generateBriefDraft() {
+  function generateBriefDraft() {
     const el = briefFormEls();
-    try {
-      message("جارٍ توليد المسودة من بيانات المنصة...");
-      const [cnt, res] = await Promise.all([
-        db.rpc("get_resource_download_counts"),
-        db.from("resources").select("id,title,status,created_at,subjects(name)").eq("status", "published")
-      ]);
-      if (res.error) throw res.error;
-      const counts = Object.fromEntries(((cnt && !cnt.error && cnt.data) || []).map(x => [x.resource_id, Number(x.download_count || 0)]));
-      const rows = res.data || [];
-      if (!rows.length) { message("لا توجد ملفات منشورة بعد لتوليد تقرير منها."); return; }
-
-      const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
-      const added = rows.filter(r => Date.parse(r.created_at || "") >= weekAgo).length;
-      const totalDownloads = rows.reduce((a, r) => a + Number(counts[r.id] || 0), 0);
-      const top = rows.map(r => ({ r, c: Number(counts[r.id] || 0) })).sort((a, b) => b.c - a.c)[0];
-      const bySubject = {};
-      rows.forEach(r => {
-        const k = (r.subjects && r.subjects.name) || "غير مصنّف";
-        bySubject[k] = (bySubject[k] || 0) + Number(counts[r.id] || 0);
-      });
-      const topSubject = Object.entries(bySubject).sort((a, b) => b[1] - a[1])[0];
-
-      const body = [
-        added > 0
-          ? "أُضيف هذا الأسبوع " + added + " ملفاً جديداً، ليصبح إجمالي المكتبة " + rows.length + " ملفاً منشوراً."
-          : "لم تُضف ملفات جديدة هذا الأسبوع، والمكتبة تضم " + rows.length + " ملفاً منشوراً جاهزاً للمراجعة.",
-        totalDownloads > 0 ? "سجّلت المنصة " + totalDownloads + " تنزيلاً حتى الآن." : "",
-        top && top.c > 0 ? "والملف الأكثر تنزيلاً: «" + top.r.title + "» بـ" + top.c + " تنزيل." : "",
-        topSubject && topSubject[1] > 0 ? "وأكثر المواد نشاطاً: «" + topSubject[0] + "»." : "",
-        "التقرير مبني على بيانات المنصة تلقائياً؛ راجع الأرقام وأضف ملاحظتك الأسبوعية قبل النشر."
-      ].filter(Boolean).join(" ");
-
-      if (el.title) el.title.value = "بريف أسبوع المكتبة — " + briefDateText(new Date());
-      if (el.body) el.body.value = body;
-      if (el.week && !el.week.value) el.week.value = new Date().toISOString().slice(0, 10);
-      briefStatsSnapshot = { total: rows.length, added, downloads: totalDownloads, generated_at: new Date().toISOString() };
-      message("تم توليد مسودة من الإحصائيات. عدّلها ثم احفظها.");
-    } catch (err) {
-      message("تعذر التوليد: " + (err && err.message ? err.message : err));
-    }
+    const body = [
+      "مهنة ومعايير",
+      "• ",
+      "",
+      "مهارات وسوق العمل",
+      "• ",
+      "",
+      "اقتصاد السودان",
+      "• "
+    ].join("\n");
+    if (el.title) el.title.value = "بريف الأسبوع — " + briefDateText(new Date());
+    if (el.body) el.body.value = body;
+    if (el.week && !el.week.value) el.week.value = new Date().toISOString().slice(0, 10);
+    briefStatsSnapshot = {};
+    message("قالب بريف جاهز: اكتب النقاط تحت كل قسم (واحذف القسم الفارغ) ثم احفظ. أرقام المكتبة تُعرض في قسم المكتبة ولا تُذكر هنا.");
   }
 
   $("#briefGenerateBtn")?.addEventListener("click", generateBriefDraft);

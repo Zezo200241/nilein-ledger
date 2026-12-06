@@ -714,6 +714,8 @@ body { line-height: 1.78; }
 }
 
 /* ===== 15) بريف الأسبوع ===== */
+#weekly[hidden] { display: none !important; }
+
 .nx-brief-section { padding-block: 12px 0; }
 
 .nx-brief-card {

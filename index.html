@@ -30,7 +30,7 @@
   </script>
   <link rel="stylesheet" href="css/styles.css?v=v34-modern10">
   <link rel="stylesheet" href="css/polish.css?v=v34-modern10">
-  <link rel="stylesheet" href="css/modern.css?v=v35-brief2">
+  <link rel="stylesheet" href="css/modern.css?v=v35-brief3">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -154,20 +154,19 @@
       </div>
     </section>
 
-    <!-- بريف الأسبوع: تقرير آلي من بيانات المنصة + نص منشور من الإدارة -->
-    <section class="section container nx-brief-section" id="weekly" aria-labelledby="briefTitle">
+    <!-- بريف الأسبوع: موجز أخبار مهنة المحاسبة (يظهر فقط عند وجود بريف منشور) -->
+    <section class="section container nx-brief-section" id="weekly" aria-labelledby="briefTitle" hidden>
       <div class="nx-brief-card">
         <div class="nx-brief-head">
           <span class="eyebrow"><i></i> بريف الأسبوع</span>
           <span class="nx-brief-date" id="briefDate"></span>
         </div>
-        <h2 id="briefTitle">تقرير الأسبوع من بيانات المنصة</h2>
-        <p class="nx-brief-body" id="briefBody">نجمع لك أرقام المكتبة كل أسبوع: ما أُضيف، وما نُزّل، وأكثر المواد نشاطاً.</p>
+        <h2 id="briefTitle">بريف الأسبوع</h2>
+        <p class="nx-brief-body" id="briefBody"></p>
         <button type="button" class="nx-brief-more" id="briefMore" hidden aria-expanded="false">اقرأ المزيد</button>
-        <div class="nx-brief-stats" id="briefStats" aria-label="أرقام الأسبوع"></div>
         <div class="nx-brief-sources" id="briefSources" aria-label="مصادر الأخبار" hidden></div>
         <div class="nx-brief-foot">
-          <span id="briefSource">يُحدَّث أسبوعياً من بيانات المنصة</span>
+          <span id="briefSource">بريف أسبوعي من مشرفي المنصة</span>
           <a href="#contributions" data-nx-goto="contributions">ساهم بملف ←</a>
         </div>
       </div>
@@ -581,12 +580,12 @@
   </dialog>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="js/supabase-config.js?v=v35-brief2"></script>
-  <script src="js/app.js?v=v35-brief2"></script>
-  <script src="js/nilein-contrib.js?v=v35-brief2"></script>
-  <script src="js/nilein-viewer.js?v=v35-brief2"></script>
-  <script src="js/modern.js?v=v35-brief2"></script>
-  <script src="js/brief.js?v=v35-brief2"></script>
+  <script src="js/supabase-config.js?v=v35-brief3"></script>
+  <script src="js/app.js?v=v35-brief3"></script>
+  <script src="js/nilein-contrib.js?v=v35-brief3"></script>
+  <script src="js/nilein-viewer.js?v=v35-brief3"></script>
+  <script src="js/modern.js?v=v35-brief3"></script>
+  <script src="js/brief.js?v=v35-brief3"></script>
   <script>
     /* NILEIN PWA */
     if ("serviceWorker" in navigator) {
