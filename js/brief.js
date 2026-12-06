@@ -17,6 +17,7 @@
   const dateEl = document.getElementById("briefDate");
   const sourceEl = document.getElementById("briefSource");
   const moreBtn = document.getElementById("briefMore");
+  const sourcesEl = document.getElementById("briefSources");
 
   let fullBody = "";
   let db = null;
@@ -153,12 +154,26 @@
     moreBtn.textContent = open ? "أقل" : "اقرأ المزيد";
   });
 
+  function renderSources(list) {
+    if (!sourcesEl) return;
+    if (!Array.isArray(list) || list.length === 0) { sourcesEl.hidden = true; sourcesEl.innerHTML = ""; return; }
+    sourcesEl.innerHTML = list.slice(0, 4).map((s) => {
+      const url = String((s && s.url) || "");
+      const name = String((s && s.name) || "مصدر");
+      const title = String((s && s.title) || "");
+      if (!/^https?:\/\//i.test(url)) return "";
+      const label = (name + (title ? " · " + title : "")).replace(/[<>"]/g, "");
+      return '<a href="' + url.replace(/"/g, "%22") + '" target="_blank" rel="noopener nofollow"><span>' + label + "</span></a>";
+    }).join("");
+    sourcesEl.hidden = sourcesEl.innerHTML.trim() === "";
+  }
+
   async function loadPublishedBrief() {
     if (!db) return;
     try {
       const { data, error } = await db
         .from("briefs")
-        .select("title,body,week_start,published_at,created_at")
+        .select("title,body,week_start,published_at,created_at,stats")
         .eq("status", "published")
         .order("published_at", { ascending: false, nullsFirst: false })
         .order("created_at", { ascending: false })
@@ -168,6 +183,7 @@
       if (!brief) return;
 
       section.dataset.hasPublished = "1";
+      renderSources(brief.stats && brief.stats.sources);
       if (titleEl && brief.title) titleEl.textContent = brief.title;
       setBody(brief.body || "");
       if (dateEl) dateEl.textContent = arDate(brief.week_start || brief.published_at || brief.created_at);

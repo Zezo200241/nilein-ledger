@@ -1,5 +1,5 @@
 /* NILEIN PWA service worker — static shell cache, network-first for navigations + JS/CSS */
-const VERSION = "nilein-shell-v4";
+const VERSION = "nilein-shell-v5";
 const CACHE = "nilein-shell-" + VERSION;
 
 const SHELL = ["/", "/index.html", "/college.html", "/css/styles.css", "/css/polish.css", "/css/modern.css", "/js/modern.js", "/js/brief.js", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg", "/assets/college-commerce.jpg"];
