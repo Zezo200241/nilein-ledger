@@ -30,6 +30,14 @@
   const tabsEl = document.getElementById("quizTabs");
   const bestChip = document.getElementById("challengeBest");
   const badgesBox = document.getElementById("quizBadges");
+  const timerWrap = document.getElementById("quizTimerWrap");
+  const timebar = document.getElementById("quizTimebar");
+  const timeFill = document.getElementById("quizTimeFill");
+  const dotsEl = document.getElementById("quizDots");
+  const diffEl = document.getElementById("quizDiff");
+  const qNumEl = document.getElementById("quizQNum");
+  const ringMeter = document.getElementById("quizRingMeter");
+  const earnedEl = document.getElementById("quizEarned");
 
   const ROUND = 10;
   const LEVELS = [
@@ -303,9 +311,23 @@
     if (bestChip) bestChip.textContent = b > 0 ? "أفضل نتيجة: " + b + " / " + ROUND : "أفضل نتيجة: —";
   }
 
+  const DIFF_LABEL = { easy: "سهل", mid: "متوسط", hard: "صعب", daily: "تحدي اليوم" };
+
+  function paintDots() {
+    if (!dotsEl) return;
+    if (!dotsEl.children.length) {
+      for (let i = 0; i < ROUND; i++) dotsEl.appendChild(document.createElement("i"));
+    }
+    Array.from(dotsEl.children).forEach((dot, i) => {
+      dot.className = i < index ? (dot.classList.contains("is-wrong") ? "is-wrong" : "is-done") : (i === index ? "is-now" : "");
+    });
+  }
+
   function setBar() {
     if (stepEl) stepEl.textContent = "سؤال " + Math.min(index + 1, ROUND) + " من " + ROUND;
     if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
+    if (qNumEl) qNumEl.textContent = "السؤال " + Math.min(index + 1, ROUND) + " من " + ROUND;
+    paintDots();
   }
 
   function LEVEL_SECONDS(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l.seconds; }
@@ -314,19 +336,32 @@
   function stopTimer() {
     if (timerId) clearInterval(timerId);
     timerId = null;
-    if (timerEl) timerEl.classList.remove("is-low");
+    if (timerWrap) timerWrap.classList.remove("is-low");
+    if (timebar) timebar.classList.remove("is-low");
+  }
+
+  function paintTime(total) {
+    const ratio = Math.max(0, Math.min(1, left / total));
+    if (timeFill) timeFill.style.width = (ratio * 100) + "%";
+    const low = left <= Math.max(4, Math.round(total * 0.3));
+    if (timerWrap) timerWrap.classList.toggle("is-low", low);
+    if (timebar) timebar.classList.toggle("is-low", low);
   }
 
   function startTimer(levelId) {
     stopTimer();
-    left = LEVEL_SECONDS(levelId || currentLevel);
-    if (timerEl) { timerEl.hidden = false; timerEl.textContent = String(left); }
+    const total = LEVEL_SECONDS(levelId || currentLevel);
+    left = total;
+    if (timerEl) timerEl.textContent = String(left);
+    if (timerWrap) timerWrap.hidden = false;
+    if (timebar) timebar.hidden = false;
+    if (timeFill) timeFill.style.width = "100%";
+    if (timerWrap) timerWrap.classList.remove("is-low");
+    if (timebar) timebar.classList.remove("is-low");
     timerId = setInterval(() => {
       left -= 1;
-      if (timerEl) {
-        timerEl.textContent = String(Math.max(left, 0));
-        timerEl.classList.toggle("is-low", left <= 5);
-      }
+      if (timerEl) timerEl.textContent = String(Math.max(left, 0));
+      paintTime(total);
       if (left <= 0) {
         stopTimer();
         revealAnswer(-1);
@@ -339,15 +374,27 @@
     answered = false;
     if (!item) return finish();
     if (questionEl) questionEl.textContent = item.q;
+    if (diffEl) {
+      const key = item.d || "mid";
+      diffEl.textContent = DIFF_LABEL[key] || "متوسط";
+      diffEl.className = "qz-diff" + (key === "easy" ? "" : " is-" + key);
+    }
     if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.textContent = ""; feedbackEl.classList.remove("is-bad"); }
     if (nextBtn) nextBtn.hidden = true;
     if (optionsEl) {
       optionsEl.innerHTML = "";
+      const letters = ["أ", "ب", "ج", "د"];
       item.o.forEach((text, i) => {
         const btn = document.createElement("button");
         btn.type = "button";
-        btn.className = "nx-quiz-option";
-        btn.textContent = text;
+        btn.className = "qz-option";
+        const badge = document.createElement("span");
+        badge.className = "qz-option-letter";
+        badge.textContent = letters[i] || String(i + 1);
+        const label = document.createElement("span");
+        label.className = "qz-option-text";
+        label.textContent = text;
+        btn.append(badge, label);
         btn.addEventListener("click", () => revealAnswer(i));
         optionsEl.appendChild(btn);
       });
@@ -371,6 +418,8 @@
     });
     const isRight = picked === correct;
     if (isRight) score += 1;
+    if (dotsEl && dotsEl.children[index] && !isRight) dotsEl.children[index].classList.add("is-wrong");
+    if (dotsEl) Array.from(dotsEl.children).forEach((d, i) => d.classList.remove("is-now"));
     if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
     if (feedbackEl) {
       feedbackEl.hidden = false;
@@ -434,8 +483,14 @@
     stopTimer();
     if (playEl) playEl.hidden = true;
     if (resultEl) resultEl.hidden = false;
-    if (timerEl) timerEl.hidden = true;
+    if (timerWrap) timerWrap.hidden = true;
+    if (timebar) timebar.hidden = true;
     if (finalScoreEl) finalScoreEl.textContent = String(score);
+    if (ringMeter) {
+      const pct = score / ROUND;
+      ringMeter.style.stroke = pct >= 0.7 ? "#10b981" : (pct >= 0.4 ? "#f59e0b" : "#ef4444");
+      ringMeter.style.strokeDashoffset = String(326.7 * (1 - pct));
+    }
     if (stepEl) stepEl.textContent = "انتهت الجولة";
     if (resultTextEl) {
       const base =
@@ -445,7 +500,18 @@
         "لا تزعل، القيد بيجي بالتمرين. جرّب مرة أخرى 💪";
       resultTextEl.textContent = "مستوى " + LEVEL_LABEL(currentLevel) + " — " + base;
     }
-    evaluateBadges(score);
+    const earnedNow = evaluateBadges(score);
+    if (earnedEl) {
+      earnedEl.hidden = !earnedNow.length;
+      earnedEl.innerHTML = "";
+      earnedNow.forEach((id) => {
+        const b = BADGES.find((x) => x.id === id);
+        if (!b) return;
+        const chip = document.createElement("span");
+        chip.textContent = b.icon + " " + b.label + " — شارة جديدة!";
+        earnedEl.appendChild(chip);
+      });
+    }
     saved = false;
     if (saveForm) saveForm.hidden = false;
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "سجّل نتيجتي"; }
@@ -486,6 +552,7 @@
     if (resultEl) resultEl.hidden = true;
     if (playEl) playEl.hidden = false;
     if (badgesBox) badgesBox.hidden = true;
+    if (earnedEl) earnedEl.hidden = true;
     setBar();
     paintQuestion();
   }
@@ -509,6 +576,8 @@
     if (introEl) introEl.hidden = true;
     if (resultEl) resultEl.hidden = true;
     if (playEl) playEl.hidden = false;
+    if (badgesBox) badgesBox.hidden = true;
+    if (earnedEl) earnedEl.hidden = true;
     setBar();
     paintQuestion();
   }
@@ -520,10 +589,11 @@
 
   /* ------------------------- حفظ النتيجة */
   function setStatus(msg, bad) {
-    if (!feedbackEl) return;
-    feedbackEl.hidden = !msg;
-    feedbackEl.textContent = msg || "";
-    feedbackEl.classList.toggle("is-bad", !!bad);
+    const box = document.getElementById("quizSaveStatus");
+    if (!box) return;
+    box.hidden = !msg;
+    box.textContent = msg || "";
+    box.classList.toggle("is-bad", !!bad);
   }
 
   saveForm?.addEventListener("submit", async (e) => {

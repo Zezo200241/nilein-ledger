@@ -23,9 +23,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=v40-corner">
-  <link rel="stylesheet" href="css/polish.css?v=v40-corner">
-  <link rel="stylesheet" href="css/modern.css?v=v40-corner">
+  <link rel="stylesheet" href="css/styles.css?v=v41-quiz">
+  <link rel="stylesheet" href="css/polish.css?v=v41-quiz">
+  <link rel="stylesheet" href="css/modern.css?v=v41-quiz">
   <link rel="manifest" href="/manifest.json">
 </head>
 <body class="nx-corner-body">
@@ -71,41 +71,86 @@
     </section>
     <!-- مساحة ترفيهية: تحدي المحاسب -->
     <section class="section container nx-game-section" id="challenge" aria-labelledby="challengeTitle">
-      <div class="nx-quiz-card reveal" id="quizCard">
-        <div class="nx-quiz-bar">
-          <span class="nx-quiz-step" id="quizStep">10 أسئلة · الوقت يبدأ من المستوى</span>
-          <span class="nx-quiz-timer" id="quizTimer" hidden>15</span>
-          <span class="nx-quiz-score" id="quizScore">0 / 10</span>
-        </div>
-
-        <div class="nx-quiz-intro" id="quizIntro">
-          <p>جاهز تقيس سرعتك في القيد والمعادلة والمصطلحات؟ الجولة عشوائية من بنك الأسئلة، وكل جولة أسئلتها مختلفة.</p>
-          <button class="button button-primary" type="button" id="quizStartBtn">ابدأ التحدي ←</button>
-          <div class="nx-quiz-levels" id="quizLevels">
-            <button class="button button-quiet button-sm" type="button" data-quiz-level="easy">سهلة ←</button>
-            <button class="button button-quiet button-sm" type="button" data-quiz-level="mid">متوسطة ←</button>
-            <button class="button button-quiet button-sm" type="button" data-quiz-level="hard">صعبة ←</button>
-            <button class="button button-quiet button-sm" type="button" data-quiz-level="daily">تحدي اليومي ←</button>
+      <div class="qz-card reveal" id="quizCard">
+        <div class="qz-topbar">
+          <div class="qz-topbar-left">
+            <span class="qz-pill qz-pill-step" id="quizStep">سؤال 1 من 10</span>
+            <span class="qz-pill qz-pill-score" id="quizScore">0 / 10</span>
           </div>
-          <p class="nx-quiz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة. كل مستوى له وقت مختلف، والتحدي اليومي جولة بتحديد آلي.</p>
+          <div class="qz-timer" id="quizTimerWrap" hidden>
+            <span class="qz-timer-num" id="quizTimer">15</span>
+            <span class="qz-timer-label">ثانية</span>
+          </div>
+        </div>
+        <div class="qz-timebar" id="quizTimebar" hidden><span id="quizTimeFill"></span></div>
+        <div class="qz-dots" id="quizDots" aria-hidden="true"></div>
+
+        <div class="qz-intro" id="quizIntro">
+          <div class="qz-hero">
+            <span class="qz-hero-kicker">🎯 تحدي المحاسب</span>
+            <h2>جاهز تقيس مستواك في المحاسبة؟</h2>
+            <p>عشرة أسئلة متدرجة من بنك المقرر الكامل — أربعة سهلة وثلاث متوسطة وثلاث صعبة. كل جولة أسئلتها مختلفة، والنتيجة تدخل لوحة متصدري الدفعة.</p>
+            <ul class="qz-hero-facts">
+              <li><strong>216</strong><span>سؤال في البنك</span></li>
+              <li><strong>10</strong><span>أسئلة كل جولة</span></li>
+              <li><strong>4·3·3</strong><span>سهل · متوسط · صعب</span></li>
+            </ul>
+            <button class="qz-cta" type="button" id="quizStartBtn">ابدأ التحدي ←</button>
+          </div>
+
+          <div class="qz-levels" id="quizLevels">
+            <button class="qz-level" type="button" data-quiz-level="easy">
+              <span class="qz-level-icon qz-easy">🌱</span>
+              <span class="qz-level-body"><strong>سهلة</strong><span>أساسيات القيد والمصطلحات · 20 ثانية</span></span>
+            </button>
+            <button class="qz-level" type="button" data-quiz-level="mid">
+              <span class="qz-level-icon qz-mid">⚡</span>
+              <span class="qz-level-body"><strong>متوسطة</strong><span>معادلة الميزانية والقيود · 15 ثانية</span></span>
+            </button>
+            <button class="qz-level" type="button" data-quiz-level="hard">
+              <span class="qz-level-icon qz-hard">🔥</span>
+              <span class="qz-level-body"><strong>صعبة</strong><span>تحليلات وحالات مركّبة · 12 ثانية</span></span>
+            </button>
+            <button class="qz-level qz-level-daily" type="button" data-quiz-level="daily">
+              <span class="qz-level-icon qz-daily">🗓️</span>
+              <span class="qz-level-body"><strong>تحدي اليومي</strong><span>نفس الأسئلة لكل الطلاب اليوم</span></span>
+            </button>
+          </div>
+
+          <p class="qz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة.</p>
         </div>
 
-        <div class="nx-quiz-play" id="quizPlay" hidden>
-          <p class="nx-quiz-question" id="quizQuestion"></p>
-          <div class="nx-quiz-options" id="quizOptions"></div>
-          <p class="nx-quiz-feedback" id="quizFeedback" hidden></p>
-          <button class="button button-primary" type="button" id="quizNextBtn" hidden>التالي ←</button>
+        <div class="qz-play" id="quizPlay" hidden>
+          <div class="qz-qhead">
+            <span class="qz-diff" id="quizDiff">سهل</span>
+            <span class="qz-qnum" id="quizQNum">السؤال 1 من 10</span>
+          </div>
+          <p class="qz-question" id="quizQuestion"></p>
+          <div class="qz-options" id="quizOptions"></div>
+          <p class="qz-feedback" id="quizFeedback" hidden></p>
+          <button class="qz-next" type="button" id="quizNextBtn" hidden>التالي ←</button>
         </div>
 
-        <div class="nx-quiz-result" id="quizResult" hidden>
-          <div class="nx-quiz-result-score"><strong id="quizFinalScore">0</strong><span>من 10</span></div>
-          <p id="quizResultText"></p>
-          <form class="nx-quiz-save" id="quizSaveForm">
+        <div class="qz-result" id="quizResult" hidden>
+          <div class="qz-ring">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle class="qz-ring-track" cx="60" cy="60" r="52"></circle>
+              <circle class="qz-ring-meter" id="quizRingMeter" cx="60" cy="60" r="52"></circle>
+            </svg>
+            <div class="qz-ring-inner">
+              <strong id="quizFinalScore">0</strong>
+              <span>من 10</span>
+            </div>
+          </div>
+          <p class="qz-result-text" id="quizResultText"></p>
+          <div class="qz-earned" id="quizEarned" hidden></div>
+          <form class="qz-save" id="quizSaveForm">
             <label for="quizName">اسمك في لوحة الصدارة</label>
             <input id="quizName" maxlength="20" required autocomplete="nickname" placeholder="مثال: محمد ع.">
-            <button class="button button-primary" type="submit" id="quizSaveBtn">سجّل نتيجتي</button>
+            <button class="qz-cta qz-cta-sm" type="submit" id="quizSaveBtn">سجّل نتيجتي</button>
           </form>
-          <button class="button button-quiet button-sm" type="button" id="quizAgainBtn">جولة أخرى</button>
+          <p class="qz-feedback qz-save-status" id="quizSaveStatus" hidden></p>
+          <button class="qz-ghost" type="button" id="quizAgainBtn">جولة أخرى ←</button>
         </div>
       </div>
 
@@ -136,9 +181,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-<script src="js/supabase-config.js?v=v40-corner"></script>
-<script src="js/corner.js?v=v40-corner"></script>
-  <script src="js/challenge.js?v=v40-corner"></script>
+<script src="js/supabase-config.js?v=v41-quiz"></script>
+<script src="js/corner.js?v=v41-quiz"></script>
+  <script src="js/challenge.js?v=v41-quiz"></script>
 
 </body>
 </html>
