@@ -1077,7 +1077,7 @@
     boardEl.innerHTML = '<li class="qz-rank-empty">جارٍ تحميل النتائج...</li>';
     const byLevel = boardLevel !== "all";
     if (byLevel && !(await ensureLevelColumn())) {
-      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة المستويات العامة لسه مش مفعّلة. أفضل نتائجك محفوظة على جهازك فوق ↑</li>';
+      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة كل مستوى هتتفعّل بعد أول تحديث للموقع — لحد ساعتها شوف أفضل نتائجك فوق ↑</li>';
       return;
     }
     let q = db.from("quiz_scores").select(byLevel ? "name,score,total,created_at,level" : "name,score,total,created_at");
