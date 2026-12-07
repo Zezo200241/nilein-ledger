@@ -1263,3 +1263,8 @@ body { line-height: 1.78; }
   .nx-footer .nx-footer-inner { justify-content: center; text-align: center; gap: 8px 14px; }
   .nx-footer .nx-footer-links { justify-content: center; gap: 10px 12px; font-size: 12px; }
 }
+
+/* صفحات ركن الطلاب: تذييل دائم لأسفل الشاشة حتى لو قصر المحتوى */
+.nx-corner-body { display: flex; flex-direction: column; min-height: 100vh; }
+.nx-corner-body main { flex: 1 0 auto; }
+.nx-corner-body .nx-footer { margin-top: auto; }
