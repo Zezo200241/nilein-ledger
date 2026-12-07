@@ -45,7 +45,7 @@
   const BADGES = [
     { id: "perfect", icon: "🏆", label: "محاسب الدفعة", desc: "10/10 في تحدي المحاسب" },
     { id: "sharp", icon: "💪", label: "محاسب ماهر", desc: "7+ نقطة في جولة" },
-    { id: "steady", icon: "📖", label: "محاسب مسترشق", desc: "2+ نقطة في جولة" }
+    { id: "steady", icon: "📖", label: "محاسب مبتدئ", desc: "2+ نقطة في جولة" }
   ];
 
   let db = null;
