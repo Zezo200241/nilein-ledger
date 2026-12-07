@@ -1,8 +1,8 @@
 /* NILEIN PWA service worker — static shell cache, network-first for navigations + JS/CSS */
-const VERSION = "nilein-shell-v7";
+const VERSION = "nilein-shell-v8";
 const CACHE = "nilein-shell-" + VERSION;
 
-const SHELL = ["/", "/index.html", "/college.html", "/css/styles.css", "/css/polish.css", "/css/modern.css", "/js/modern.js", "/js/brief.js", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg", "/assets/college-commerce.jpg"];
+const SHELL = ["/", "/index.html", "/college.html", "/css/styles.css", "/css/polish.css", "/css/modern.css", "/js/modern.js", "/js/brief.js", "/js/challenge.js", "/js/wall.js", "/manifest.json", "/assets/icon-512.png", "/assets/favicon.svg", "/assets/college-commerce.jpg"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

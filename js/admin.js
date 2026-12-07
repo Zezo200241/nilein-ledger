@@ -235,6 +235,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       loadFaqs(),
       loadAnnouncements(),
       loadBriefs(),
+      loadWallPosts(),
       loadSubmissions(),
       loadStats()
     ]);
@@ -379,7 +380,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   $("#loginPassword")?.addEventListener("keyup", syncCapsHint);
 
   /* تبويبات اللوحة محفوظة في عنوان الصفحة */
-  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "briefs", "submissions", "stats"];
+  const ADMIN_TAB_IDS = ["resources", "structure", "faqs", "announcements", "briefs", "wall", "submissions", "stats"];
   function showAdminTab(name, updateHash = true) {
     const tab = ADMIN_TAB_IDS.includes(name) ? name : "resources";
     $$("[data-tab]").forEach(x => {
@@ -644,6 +645,37 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
   }
 
+  async function loadWallPosts() {
+    const listEl = $("#wallPostList");
+    if (!listEl) return;
+    try {
+      const { data, error } = await db.from("wall_posts")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(80);
+      if (error) throw error;
+      listEl.innerHTML = (data || []).map(x => {
+        const url = x.image_path ? db.storage.from("wall").getPublicUrl(x.image_path).data.publicUrl : "";
+        return `
+        <div class="admin-row wall-admin-row">
+          ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener"><img class="wall-admin-thumb" src="${esc(url)}" alt=""></a>` : ""}
+          <div>
+            <strong>${esc(x.name || "بدون اسم")}</strong>
+            <small>${x.status === "approved" ? "منشور" : x.status === "hidden" ? "مخفي" : "بانتظار المراجعة"} · ${new Date(x.created_at).toLocaleString("ar")}</small>
+            <p>${esc(x.caption || "—")}</p>
+          </div>
+          <div class="row-actions">
+            <button data-wall-status="${x.id}" data-next="approved" ${x.status === "approved" ? "disabled" : ""}>نشر</button>
+            <button data-wall-status="${x.id}" data-next="hidden" ${x.status === "hidden" ? "disabled" : ""}>إخفاء</button>
+            <button class="danger" data-wall-del="${x.id}" data-path="${esc(x.image_path || "")}">حذف</button>
+          </div>
+        </div>`;
+      }).join("") || "لا منشورات بعد.";
+    } catch (err) {
+      listEl.innerHTML = '<p class="status">جدول الجدار غير مهيأ بعد: شغّل <code>sql/2026-quiz-wall.sql</code> في Supabase ثم أعد التحميل.</p>';
+    }
+  }
+
   function generateBriefDraft() {
     const el = briefFormEls();
     const body = [
@@ -760,6 +792,27 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       const { error } = await db.from("briefs").delete().eq("id", delBrief.dataset.delBrief);
       message(error ? error.message : "تم حذف البريف.");
       await loadBriefs();
+      return;
+    }
+
+    const wallStatus = e.target.closest("[data-wall-status]");
+    if (wallStatus) {
+      const next = wallStatus.dataset.next;
+      const patch = { status: next };
+      if (next === "approved") patch.approved_at = new Date().toISOString();
+      const { error } = await db.from("wall_posts").update(patch).eq("id", wallStatus.dataset.wallStatus);
+      message(error ? error.message : (next === "approved" ? "تم نشر المنشور على الجدار." : "تم إخفاء المنشور."));
+      await loadWallPosts();
+      return;
+    }
+
+    const wallDel = e.target.closest("[data-wall-del]");
+    if (wallDel && confirm("حذف منشور الجدار نهائياً؟")) {
+      const path = wallDel.dataset.path;
+      if (path) { try { await db.storage.from("wall").remove([path]); } catch (_) {} }
+      const { error } = await db.from("wall_posts").delete().eq("id", wallDel.dataset.wallDel);
+      message(error ? error.message : "تم حذف المنشور.");
+      await loadWallPosts();
       return;
     }
 

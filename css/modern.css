@@ -870,3 +870,187 @@ body { line-height: 1.78; }
 @media print {
   .nx-brief-section { display: none !important; }
 }
+
+/* ===== 16) تحدي المحاسب + جدار الدفعة ===== */
+.nx-game-section { scroll-margin-top: 180px; }
+
+.nx-quiz-card {
+  background: var(--nx-glass-strong);
+  border: 1px solid var(--nx-hairline);
+  border-radius: var(--nx-radius);
+  box-shadow: var(--nx-shadow-soft);
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+}
+
+.nx-quiz-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+
+.nx-quiz-step,
+.nx-quiz-score,
+.nx-quiz-timer {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+
+.nx-quiz-timer { min-width: 54px; text-align: center; color: #0f766e; }
+.nx-quiz-timer.is-low { color: #b91c1c; background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .35); animation: nxPulse .9s infinite; }
+
+@keyframes nxPulse { 50% { transform: scale(1.06); } }
+
+.nx-quiz-intro p { margin: 0 0 14px; color: var(--muted); line-height: 1.8; }
+.nx-quiz-hint { font-size: 12.5px; color: var(--muted); margin: 12px 0 0 !important; }
+
+.nx-quiz-question {
+  font-family: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.65;
+  margin: 0;
+}
+
+.nx-quiz-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.nx-quiz-option {
+  text-align: right;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--nx-hairline);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform .16s var(--nx-ease), border-color .16s, background .16s;
+}
+.nx-quiz-option:hover { transform: translateY(-1px); border-color: color-mix(in srgb, var(--primary) 40%, transparent); }
+.nx-quiz-option:disabled { cursor: default; }
+.nx-quiz-option.is-correct { border-color: #10b981; background: rgba(16, 185, 129, .16); }
+.nx-quiz-option.is-wrong { border-color: #ef4444; background: rgba(239, 68, 68, .14); }
+.nx-quiz-option.is-dim { opacity: .55; }
+
+.nx-quiz-feedback {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 700;
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.nx-quiz-feedback.is-bad { background: rgba(239, 68, 68, .12); color: #b91c1c; }
+
+.nx-quiz-result { display: grid; gap: 12px; justify-items: center; text-align: center; }
+.nx-quiz-result-score { display: flex; align-items: baseline; gap: 6px; }
+.nx-quiz-result-score strong {
+  font-family: "Cairo", sans-serif;
+  font-size: 54px;
+  line-height: 1;
+  color: var(--primary);
+}
+.nx-quiz-result-score span { color: var(--muted); font-weight: 700; }
+.nx-quiz-result p { margin: 0; color: var(--muted); }
+
+.nx-quiz-save { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; width: min(520px, 100%); }
+.nx-quiz-save label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.nx-quiz-save input {
+  flex: 1 1 190px;
+  min-width: 150px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.nx-quiz-board {
+  margin-top: 18px;
+  background: var(--nx-glass);
+  border: 1px solid var(--nx-hairline);
+  border-radius: var(--nx-radius);
+  padding: 20px;
+}
+.nx-board-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.nx-board-head h3 { margin: 4px 0 0; font-size: 20px; }
+
+.nx-quiz-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: nxrank; }
+.nx-quiz-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border: 1px solid var(--nx-hairline);
+  font-weight: 600;
+}
+.nx-quiz-list li::before {
+  counter-increment: nxrank;
+  content: counter(nxrank);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+  flex: 0 0 auto;
+}
+.nx-quiz-list li:nth-child(1)::before { background: #fbbf24; color: #7c2d12; }
+.nx-quiz-list li:nth-child(2)::before { background: #e5e7eb; color: #334155; }
+.nx-quiz-list li:nth-child(3)::before { background: #f59e0b33; color: #92400e; }
+.nx-quiz-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nx-quiz-points { font-weight: 800; color: var(--primary); }
+.nx-quiz-when { font-size: 12px; color: var(--muted); }
+.nx-loading { justify-content: center; color: var(--muted); font-weight: 600; }
+
+/* جدار الدفعة */
+.nx-wall-section { scroll-margin-top: 180px; }
+.nx-wall-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+.nx-wall-card {
+  margin: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--nx-hairline);
+  background: var(--nx-glass-strong);
+  box-shadow: var(--nx-shadow-soft);
+  display: flex;
+  flex-direction: column;
+  transition: transform .2s var(--nx-ease), box-shadow .2s;
+}
+.nx-wall-card:hover { transform: translateY(-3px); box-shadow: var(--nx-shadow-lift); }
+.nx-wall-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #0b1729; }
+.nx-wall-card figcaption { padding: 12px 14px; display: grid; gap: 4px; }
+.nx-wall-card strong { font-size: 13.5px; }
+.nx-wall-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
+.nx-wall-card time { font-size: 11.5px; color: var(--muted); opacity: .8; }
+.nx-wall-empty { color: var(--muted); text-align: center; padding: 22px 10px; }
+
+.nx-form-hint { display: block; margin-top: 6px; font-size: 12px; color: var(--muted); }
+
+@media (max-width: 620px) {
+  .nx-quiz-options { grid-template-columns: 1fr; }
+  .nx-quiz-question { font-size: 17px; }
+  .nx-quiz-card { padding: 16px; }
+  .nx-wall-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+}

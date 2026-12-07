@@ -8,8 +8,8 @@
   <script src="js/auth-recovery-guard.js?v=wave1-final"></script>
   <title>إدارة محاسبة النيلين</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/styles.css?v=v33h-pwa">
-  <link rel="stylesheet" href="css/polish.css?v=v33h-pwa">
+  <link rel="stylesheet" href="css/styles.css?v=v37-fun1">
+  <link rel="stylesheet" href="css/polish.css?v=v37-fun1">
   <style>
     body{background:var(--bg)}
     .admin-wrap{width:min(1180px,calc(100% - 32px));margin:24px auto 64px}
@@ -170,6 +170,7 @@
         <button data-tab="faqs">الأسئلة الشائعة</button>
         <button data-tab="announcements">الإعلانات</button>
         <button data-tab="briefs">بريف الأسبوع</button>
+        <button data-tab="wall">جدار الدفعة</button>
         <button data-tab="submissions">المساهمات</button>
         <button data-tab="stats">الإحصائيات</button>
       </div>
@@ -301,6 +302,12 @@
       <div id="briefList" class="admin-list"></div>
     </section>
 
+    <section class="admin-panel hidden" id="wallTab">
+      <h2>جدار الدفعة</h2>
+      <p class="status">المنشورات المعلقة تنتظر موافقتك. «نشر» يظهرها للزوار فوراً، و«إخفاء» يخفيها دون حذف.</p>
+      <div id="wallPostList" class="admin-list">جارٍ التحميل...</div>
+    </section>
+
     <section class="admin-panel hidden" id="submissionsTab">
       <h2>مراجعة المساهمات المعلقة</h2>
       <div id="submissionList" class="admin-list"></div>
@@ -313,6 +320,11 @@
     </section>
   </div>
 </main>
+
+<style>
+  .wall-admin-row { align-items: flex-start; }
+  .wall-admin-thumb { width: 84px; height: 64px; object-fit: cover; border-radius: 12px; display: block; }
+</style>
 
 <div class="welcome-modal hidden" id="welcomeModal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
   <div class="welcome-card">
@@ -328,7 +340,7 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-<script src="js/supabase-config.js?v=v33h-pwa"></script>
-<script src="js/admin.js?v=v36-unis1"></script>
+<script src="js/supabase-config.js?v=v37-fun1"></script>
+<script src="js/admin.js?v=v37-fun1"></script>
 </body>
 </html>

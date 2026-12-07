@@ -30,7 +30,7 @@
   </script>
   <link rel="stylesheet" href="css/styles.css?v=v34-modern10">
   <link rel="stylesheet" href="css/polish.css?v=v34-modern10">
-  <link rel="stylesheet" href="css/modern.css?v=v35-brief4">
+  <link rel="stylesheet" href="css/modern.css?v=v37-fun1">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -110,6 +110,8 @@
         <a href="college.html">عن الكلية</a>
         <a href="#years">السنوات الدراسية</a>
         <a href="#library">المكتبة</a>
+        <a href="#challenge">تحدي المحاسب</a>
+        <a href="#wall">جدار الدفعة</a>
         <a href="#about">عن المنصة</a>
       </div>
       <div class="nav-actions">
@@ -409,6 +411,78 @@
       </div>
     </section>
 
+    <!-- مساحة ترفيهية: تحدي المحاسب -->
+    <section class="section container nx-game-section" id="challenge" aria-labelledby="challengeTitle">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><i></i> مساحة ترفيهية</span>
+          <h2 id="challengeTitle">تحدي المحاسب</h2>
+          <p>خمسة أسئلة سريعة في المحاسبة والاقتصاد، 15 ثانية لكل سؤال. العب، سجّل اسمك، وتصدّر لوحة الدفعة.</p>
+        </div>
+        <span class="heading-chip" id="challengeBest">أفضل نتيجة: —</span>
+      </div>
+
+      <div class="nx-quiz-card reveal" id="quizCard">
+        <div class="nx-quiz-bar">
+          <span class="nx-quiz-step" id="quizStep">5 أسئلة · 15 ثانية للسؤال</span>
+          <span class="nx-quiz-timer" id="quizTimer" hidden>15</span>
+          <span class="nx-quiz-score" id="quizScore">0 / 5</span>
+        </div>
+
+        <div class="nx-quiz-intro" id="quizIntro">
+          <p>جاهز تقيس سرعتك في القيد والمعادلة والمصطلحات؟ الجولة عشوائية من بنك الأسئلة، وكل جولة أسئلتها مختلفة.</p>
+          <button class="button button-primary" type="button" id="quizStartBtn">ابدأ التحدي ←</button>
+          <p class="nx-quiz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة.</p>
+        </div>
+
+        <div class="nx-quiz-play" id="quizPlay" hidden>
+          <p class="nx-quiz-question" id="quizQuestion"></p>
+          <div class="nx-quiz-options" id="quizOptions"></div>
+          <p class="nx-quiz-feedback" id="quizFeedback" hidden></p>
+          <button class="button button-primary" type="button" id="quizNextBtn" hidden>التالي ←</button>
+        </div>
+
+        <div class="nx-quiz-result" id="quizResult" hidden>
+          <div class="nx-quiz-result-score"><strong id="quizFinalScore">0</strong><span>من 5</span></div>
+          <p id="quizResultText"></p>
+          <form class="nx-quiz-save" id="quizSaveForm">
+            <label for="quizName">اسمك في لوحة الصدارة</label>
+            <input id="quizName" maxlength="20" required autocomplete="nickname" placeholder="مثال: محمد ع.">
+            <button class="button button-primary" type="submit" id="quizSaveBtn">سجّل نتيجتي</button>
+          </form>
+          <button class="button button-quiet button-sm" type="button" id="quizAgainBtn">جولة أخرى</button>
+        </div>
+      </div>
+
+      <div class="nx-quiz-board reveal">
+        <div class="nx-board-head">
+          <div>
+            <span class="eyebrow"><i></i> صدارة التحدي</span>
+            <h3>لوحة المتصدرين</h3>
+          </div>
+          <div class="leaderboard-tabs" id="quizTabs">
+            <button type="button" class="lb-tab active" data-quiz-period="week">هذا الأسبوع</button>
+            <button type="button" class="lb-tab" data-quiz-period="all">الكل</button>
+          </div>
+        </div>
+        <ol class="nx-quiz-list" id="quizBoard"><li class="nx-loading">جارٍ تحميل النتائج...</li></ol>
+      </div>
+    </section>
+
+    <!-- مساحة ترفيهية: جدار الدفعة -->
+    <section class="section container nx-wall-section" id="wall" aria-labelledby="wallTitle">
+      <div class="section-heading reveal">
+        <div>
+          <span class="eyebrow"><i></i> ذكريات الدفعة</span>
+          <h2 id="wallTitle">جدار الدفعة</h2>
+          <p>صور وميمات ومواقف جامعية من زملائك. كل منشور يمر على المشرفين قبل أن يظهر هنا.</p>
+        </div>
+        <button class="button button-primary button-sm" type="button" id="wallOpenBtn">شارك صورة أو موقف ←</button>
+      </div>
+      <div class="nx-wall-grid" id="wallGrid"><p class="nx-loading">جارٍ تحميل الجدار...</p></div>
+      <p class="nx-wall-empty" id="wallEmpty" hidden>الجدار فاضي الآن — كن أول من يشارك صورة أو موقف من الدفعة.</p>
+    </section>
+
         <section class="section container" id="announcementsSection" data-empty="true" hidden>
       <div class="section-heading reveal">
         <div><span class="eyebrow">تنبيهات الدفعة</span><h2>الإعلانات والتنبيهات</h2><p>آخر المستجدات والمواعيد المهمة للطلاب.</p></div>
@@ -578,13 +652,41 @@
     </div>
   </dialog>
 
+  <dialog class="preview-dialog" id="wallDialog" aria-labelledby="wallDialogTitle">
+    <div class="preview-shell feedback-shell">
+      <button class="preview-close" id="wallCloseBtn" type="button" aria-label="إغلاق النافذة">×</button>
+      <span class="preview-kicker">جدار الدفعة</span>
+      <h2 id="wallDialogTitle">شارك صورة أو موقف</h2>
+      <p class="preview-subtitle">صورة من يوم جامعي، ميم، أو موقف حصل في الامتحان. يُراجع المشرفون المنشور قبل ظهوره على الجدار.</p>
+      <form class="feedback-form" id="wallForm">
+        <div class="form-group">
+          <label for="wallName">اسمك</label>
+          <input id="wallName" maxlength="40" required placeholder="اسمك أو لقبك في الدفعة">
+        </div>
+        <div class="form-group">
+          <label for="wallCaption">التعليق (اختياري)</label>
+          <textarea id="wallCaption" maxlength="280" rows="2" placeholder="سطر واحد يشرح الصورة أو الموقف..."></textarea>
+        </div>
+        <div class="form-group">
+          <label for="wallFile">الصورة (حتى 3MB)</label>
+          <input id="wallFile" type="file" accept="image/jpeg,image/png,image/webp">
+          <small class="nx-form-hint">JPG أو PNG أو WebP، بحد أقصى 3 ميجابايت. المقاس المربع أو الأفقي أفضل.</small>
+        </div>
+        <p class="status" id="wallStatus" hidden></p>
+        <button class="button button-primary" type="submit" id="wallSubmitBtn">أرسل للمراجعة</button>
+      </form>
+    </div>
+  </dialog>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-  <script src="js/supabase-config.js?v=v35-brief4"></script>
-  <script src="js/app.js?v=v35-brief4"></script>
-  <script src="js/nilein-contrib.js?v=v35-brief4"></script>
-  <script src="js/nilein-viewer.js?v=v35-brief4"></script>
-  <script src="js/modern.js?v=v35-brief4"></script>
-  <script src="js/brief.js?v=v35-brief4"></script>
+  <script src="js/supabase-config.js?v=v37-fun1"></script>
+  <script src="js/app.js?v=v37-fun1"></script>
+  <script src="js/nilein-contrib.js?v=v37-fun1"></script>
+  <script src="js/nilein-viewer.js?v=v37-fun1"></script>
+  <script src="js/modern.js?v=v37-fun1"></script>
+  <script src="js/brief.js?v=v37-fun1"></script>
+  <script src="js/challenge.js?v=v37-fun1"></script>
+  <script src="js/wall.js?v=v37-fun1"></script>
   <script>
     /* NILEIN PWA */
     if ("serviceWorker" in navigator) {
