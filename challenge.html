@@ -23,9 +23,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=v44-board">
-  <link rel="stylesheet" href="css/polish.css?v=v44-board">
-  <link rel="stylesheet" href="css/modern.css?v=v44-board">
+  <link rel="stylesheet" href="css/styles.css?v=v45-features">
+  <link rel="stylesheet" href="css/polish.css?v=v45-features">
+  <link rel="stylesheet" href="css/modern.css?v=v45-features">
   <link rel="manifest" href="/manifest.json">
 </head>
 <body class="nx-corner-body">
@@ -87,7 +87,10 @@
 
         <div class="qz-intro" id="quizIntro">
           <div class="qz-hero">
-            <span class="qz-hero-kicker">🎯 تحدي المحاسب</span>
+            <div class="qz-hero-top">
+              <span class="qz-hero-kicker">🎯 تحدي المحاسب</span>
+              <span class="qz-streak" id="quizStreak" hidden>🔥 <strong id="quizStreakNum">0</strong> أيام متتالية</span>
+            </div>
             <h2>جاهز تقيس مستواك في المحاسبة؟</h2>
             <p>عشرة أسئلة متدرجة من بنك المقرر الكامل — أربعة سهلة وثلاث متوسطة وثلاث صعبة. كل جولة أسئلتها مختلفة، والنتيجة تدخل لوحة متصدري الدفعة.</p>
             <ul class="qz-hero-facts">
@@ -115,6 +118,21 @@
               <span class="qz-level-icon qz-daily">🗓️</span>
               <span class="qz-level-body"><strong>تحدي اليومي</strong><span>نفس الأسئلة لكل الطلاب اليوم</span></span>
             </button>
+            <button class="qz-level qz-level-practice" type="button" data-quiz-level="practice">
+              <span class="qz-level-icon qz-practice">🎯</span>
+              <span class="qz-level-body"><strong>تدريب حر</strong><span>بلا مؤقت وبلا تسجيل — للمراجعة</span></span>
+            </button>
+          </div>
+
+          <div class="qz-daily" id="quizDailyCard">
+            <div class="qz-daily-head">
+              <span class="qz-daily-title">📅 سؤال اليوم</span>
+              <span class="qz-daily-timer" id="quizDailyTimer">--:--:--</span>
+            </div>
+            <p class="qz-daily-q" id="quizDailyQ">…</p>
+            <div class="qz-daily-opts" id="quizDailyOpts"></div>
+            <p class="qz-daily-fb" id="quizDailyFb" hidden></p>
+            <span class="qz-daily-next">سؤال جديد بعد</span>
           </div>
 
           <p class="qz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة.</p>
@@ -128,6 +146,7 @@
           <p class="qz-question" id="quizQuestion"></p>
           <div class="qz-options" id="quizOptions"></div>
           <p class="qz-feedback" id="quizFeedback" hidden></p>
+          <p class="qz-why" id="quizWhy" hidden></p>
           <button class="qz-next" type="button" id="quizNextBtn" hidden>التالي ←</button>
         </div>
 
@@ -139,24 +158,38 @@
             </svg>
             <div class="qz-ring-inner">
               <strong id="quizFinalScore">0</strong>
-              <span>من 10</span>
+              <span id="quizOutOf">من 10</span>
             </div>
           </div>
           <p class="qz-result-text" id="quizResultText"></p>
           <div class="qz-earned" id="quizEarned" hidden></div>
+          <p class="qz-myrank" id="quizMyRank" hidden></p>
           <form class="qz-save" id="quizSaveForm">
             <label for="quizName">اسمك في لوحة الصدارة</label>
             <input id="quizName" maxlength="20" required autocomplete="nickname" placeholder="مثال: محمد ع.">
             <button class="qz-cta qz-cta-sm" type="submit" id="quizSaveBtn">سجّل نتيجتي</button>
           </form>
           <p class="qz-feedback qz-save-status" id="quizSaveStatus" hidden></p>
+          <p class="qz-practice-note" id="quizPracticeNote" hidden>وضع التدريب — النتيجة مش بتتسجل في اللوحة.</p>
+
+          <div class="qz-share">
+            <button class="qz-share-btn" type="button" id="quizShareBtn">📤 شارك نتيجتي</button>
+            <button class="qz-copy-btn" type="button" id="quizCopyBtn">🔗 انسخ الرابط</button>
+          </div>
+
+          <button class="qz-review-toggle" type="button" id="quizReviewBtn" hidden>راجع أخطاءك (0)</button>
+          <div class="qz-review" id="quizReview" hidden>
+            <ol class="qz-review-list" id="quizReviewList"></ol>
+            <button class="qz-cta qz-cta-sm" type="button" id="quizRetryWrong">أعد الأسئلة الغلط ←</button>
+          </div>
+
           <button class="qz-ghost" type="button" id="quizAgainBtn">جولة أخرى ←</button>
         </div>
       </div>
 
       <div class="nx-quiz-badges" id="quizBadges" hidden>
         <h3>🏅 شارات التحدي</h3>
-        <p class="nx-quiz-badges-sub">احصل على الشارات من خلال الجولات: محاسب الدفعة (10/10)، محاسب ماهر (7+)، محاسب مبتدئ (2+).</p>
+        <p class="nx-quiz-badges-sub">محاسب الدفعة (10/10) · محاسب ماهر (7+) · محاسب مبتدئ (2+) · محاسب ملتزم (3 أيام متتالية).</p>
         <div class="nx-quiz-badges-grid" id="quizBadgesGrid"></div>
       </div>
 
@@ -177,6 +210,15 @@
           </div>
           <span class="qz-board-count" id="quizBoardCount"></span>
         </div>
+        <div class="qz-board-levels" id="quizLevelTabs">
+          <button type="button" class="qz-seg-btn active" data-quiz-board-level="all">الكل</button>
+          <button type="button" class="qz-seg-btn" data-quiz-board-level="easy">سهلة</button>
+          <button type="button" class="qz-seg-btn" data-quiz-board-level="mid">متوسطة</button>
+          <button type="button" class="qz-seg-btn" data-quiz-board-level="hard">صعبة</button>
+          <button type="button" class="qz-seg-btn" data-quiz-board-level="daily">اليومي</button>
+        </div>
+        <p class="qz-pb" id="quizPB" hidden></p>
+        <p class="qz-board-note" id="quizBoardNote" hidden></p>
         <div class="qz-podium" id="quizPodium"></div>
         <ol class="qz-rank" id="quizBoard"><li class="qz-rank-empty">جارٍ تحميل النتائج...</li></ol>
       </div>
@@ -189,9 +231,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-<script src="js/supabase-config.js?v=v44-board"></script>
-<script src="js/corner.js?v=v44-board"></script>
-  <script src="js/challenge.js?v=v44-board"></script>
+<script src="js/supabase-config.js?v=v45-features"></script>
+<script src="js/corner.js?v=v45-features"></script>
+  <script src="js/challenge.js?v=v45-features"></script>
 
 </body>
 </html>

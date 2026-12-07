@@ -34,6 +34,25 @@
   const boardToggleText = document.getElementById("quizBoardToggleText");
   const podiumEl = document.getElementById("quizPodium");
   const boardCountEl = document.getElementById("quizBoardCount");
+  const whyEl = document.getElementById("quizWhy");
+  const shareBtn = document.getElementById("quizShareBtn");
+  const copyBtn = document.getElementById("quizCopyBtn");
+  const reviewBtn = document.getElementById("quizReviewBtn");
+  const reviewBox = document.getElementById("quizReview");
+  const reviewList = document.getElementById("quizReviewList");
+  const retryWrongBtn = document.getElementById("quizRetryWrong");
+  const practiceNote = document.getElementById("quizPracticeNote");
+  const myRankEl = document.getElementById("quizMyRank");
+  const streakEl = document.getElementById("quizStreak");
+  const streakNumEl = document.getElementById("quizStreakNum");
+  const dailyQEl = document.getElementById("quizDailyQ");
+  const dailyOptsEl = document.getElementById("quizDailyOpts");
+  const dailyFbEl = document.getElementById("quizDailyFb");
+  const dailyTimerEl = document.getElementById("quizDailyTimer");
+  const levelTabsEl = document.getElementById("quizLevelTabs");
+  const pbEl = document.getElementById("quizPB");
+  const outOfEl = document.getElementById("quizOutOf");
+  const shareRow = document.querySelector(".qz-share");
   const badgesBox = document.getElementById("quizBadges");
   const timerWrap = document.getElementById("quizTimerWrap");
   const timebar = document.getElementById("quizTimebar");
@@ -55,11 +74,44 @@
   const DEFAULT_LEVEL = "mid";
   const BEST_KEY = "nilein_quiz_best_v1";
   const BADGES_KEY = "nilein_quiz_badges_v1";
+  const LAST_KEY = "nilein_quiz_last_v1";
+  const STREAK_KEY = "nilein_quiz_streak_v1";
+  const LEVEL_BEST_KEY = "nilein_quiz_level_best_v1";
+  const SITE_URL = "https://acc-batch33.onrender.com/challenge.html";
   const BADGES = [
     { id: "perfect", icon: "🏆", label: "محاسب الدفعة", desc: "10/10 في تحدي المحاسب" },
     { id: "sharp", icon: "💪", label: "محاسب ماهر", desc: "7+ نقطة في جولة" },
-    { id: "steady", icon: "📖", label: "محاسب مبتدئ", desc: "2+ نقطة في جولة" }
+    { id: "steady", icon: "📖", label: "محاسب مبتدئ", desc: "2+ نقطة في جولة" },
+    { id: "streak", icon: "🔥", label: "محاسب ملتزم", desc: "3 أيام متتالية" }
   ];
+
+  /* قواعد مختصرة تُعرض بعد كل إجابة */
+  const RULES = [
+    { k: ["خصم نقدي", "الخصم النقدي", "خصم مكتسب", "خصم مسموح"], t: "الخصم النقدي مقابل السداد خلال المدة: يُسجَّل في حساب الخصم المسموح به للمشتري أو المكتسب للبائع، ولا يُخصم من قيمة البضاعة في القيد." },
+    { k: ["خصم تجاري"], t: "الخصم التجاري يُخصم من قيمة الفاتورة قبل القيد، فلا يظهر حساب مستقل له في الدفاتر." },
+    { k: ["مردودات"], t: "المردودات بعكس العملية الأصلية: مردودات المشتريات دائنة، ومردودات المبيعات مدينة، وتُقفل مع حساب المشتريات أو المبيعات." },
+    { k: ["مخزون", "الجرد", "بضاعة آخر المدة"], t: "المخزون يُقاس بالتكلفة أو صافي القيمة القابلة للتحقق أيّهما أقل، وفروق الجرد تُعالج في تسوية الجرد." },
+    { k: ["إهلاك", "مجمع الإهلاك", "أصل ثابت", "الأصول الثابتة"], t: "الإهلاك توزيع لتكلفة الأصل على عمره الإنتاجي: مصروف يُقابل بمجمع الإهلاك، ولا يُغلق حساب الأصل." },
+    { k: ["ميزان المراجعة"], t: "ميزان المراجعة يتساوى طرفاه، لكنه لا يكشف الأخطاء التي تحفظ التوازن (كقيد في حساب خاطئ أو إغفال قيد كامل)." },
+    { k: ["مستحق", "مقدمة", "مقدم", "تسوية"], t: "المصروف المستحق يُثبت مصروفاً والتزاماً، والإيراد المقدم يبقى التزاماً حتى يُنفَّذ، وتُجرى التسويات قبل القوائم." },
+    { k: ["ضريبة", "القيمة المضافة"], t: "ضريبة المخرجات تُخصم منها ضريبة المدخلات، والفرق يُورَّد للجهة الضريبية وليست إيراداً للمنشأة." },
+    { k: ["شيك", "كمبيالة", "ورقة قبض", "ورقة دفع", "أوراق القبض", "أوراق الدفع"], t: "أوراق القبض أصل وأوراق الدفع التزام، وتُقيَّد حسب حالتها: تحصيل، خصم، أو رهن." },
+    { k: ["رأس المال", "مسحوبات", "المسحوبات"], t: "رأس المال دائن بطبيعته والمسحوبات مدينة، وتُقفل المسحوبات في حساب رأس المال نهاية الفترة." },
+    { k: ["معادلة", "الميزانية", "المركز المالي"], t: "المعادلة: الأصول = الالتزامات + حقوق الملكية، وكل قيد صحيح يحفظ توازنها." },
+    { k: ["الخزينة", "البنك", "نقداً", "شيك"], t: "الخزينة والبنك أصول مدينة تزيد بالمدين وتنقص بالدائن، والتحويل بينهما لا يغيّر إجمالي الأصول." },
+    { k: ["المشتريات", "المبيعات", "تكلفة البضاعة"], t: "المشتريات مدينة (تكلفة) والمبيعات دائنة (إيراد)، ومجمل الربح = المبيعات − تكلفة البضاعة المباعة." },
+    { k: ["المصروفات", "الإيرادات", "مصروف", "إيراد"], t: "المصروف مدينة والإيراد دائن، وكلاهما يُقفل في حساب الأرباح والخسائر لاستخراج نتيجة الفترة." },
+    { k: ["خطأ", "الأخطاء"], t: "الخطأ المحاسبي يُصحح بقيد عكسي أو تصحيحي حسب نوعه وأثره على الأرصدة، لا بمحو القيد الأصلي." },
+    { k: ["لجنة", "الرقابة", "تسوية بنك", "مذكرة"], t: "الرقابة الداخلية تفصل بين التحصيل والتسجيل والصرف، وتسوية البنك تطابق سجلات المنشأة مع كشف البنك." },
+    { k: ["القيد المزدوج", "مدين", "دائن", "قيد"], t: "القيد المزدوج: كل عملية لها طرفان متساويان — مدين ودائن — ولا يصح قيد بلا توازن." }
+  ];
+
+  function ruleFor(item) {
+    if (!item) return "";
+    const text = String(item.q || "");
+    const hit = RULES.find((r) => r.k.some((k) => text.includes(k)));
+    return hit ? hit.t : "";
+  }
 
   let db = null;
   try {
@@ -297,6 +349,10 @@
   let left = LEVEL_SECONDS(DEFAULT_LEVEL);
   let saved = false;
   let period = "week";
+  let boardLevel = "all";
+  let roundLen = ROUND;
+  let mistakes = [];
+  let dailyStamp = "";
 
   const esc = (s) => String(s == null ? "" : s);
   const shuffle = (arr) => {
@@ -320,8 +376,9 @@
 
   function paintDots() {
     if (!dotsEl) return;
-    if (!dotsEl.children.length) {
-      for (let i = 0; i < ROUND; i++) dotsEl.appendChild(document.createElement("i"));
+    if (dotsEl.children.length !== roundLen) {
+      dotsEl.innerHTML = "";
+      for (let i = 0; i < roundLen; i++) dotsEl.appendChild(document.createElement("i"));
     }
     Array.from(dotsEl.children).forEach((dot, i) => {
       dot.className = i < index ? (dot.classList.contains("is-wrong") ? "is-wrong" : "is-done") : (i === index ? "is-now" : "");
@@ -329,15 +386,17 @@
   }
 
   function setBar() {
-    if (stepEl) stepEl.textContent = "سؤال " + Math.min(index + 1, ROUND) + " من " + ROUND;
-    if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
-    if (qNumEl) qNumEl.textContent = (currentLevel === "daily" ? "تحدي اليوم" : "جولة " + LEVEL_LABEL(currentLevel)) + " · " + ROUND + " أسئلة";
+    if (stepEl) stepEl.textContent = "سؤال " + Math.min(index + 1, roundLen) + " من " + roundLen;
+    if (scoreEl) scoreEl.textContent = score + " / " + roundLen;
+    if (qNumEl) qNumEl.textContent = (currentLevel === "daily" ? "تحدي اليوم" : "جولة " + LEVEL_LABEL(currentLevel)) + " · " + roundLen + " أسئلة";
     paintDots();
   }
 
   function LEVEL_SECONDS(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l.seconds; }
   function LEVEL_LABEL(id) {
     if (id === "all") return "مختلطة";
+    if (id === "practice") return "تدريب حر";
+    if (id === "review") return "مراجعة الأخطاء";
     const l = LEVELS.find((x) => x.id === id);
     return l ? l.label : "مختلطة";
   }
@@ -409,7 +468,13 @@
       });
     }
     setBar();
-    startTimer(item.d);
+    if (currentLevel === "practice" || currentLevel === "review") {
+      stopTimer();
+      if (timerWrap) timerWrap.hidden = true;
+      if (timebar) timebar.hidden = true;
+    } else {
+      startTimer(item.d);
+    }
   }
 
   function revealAnswer(picked) {
@@ -427,11 +492,12 @@
     });
     const isRight = picked === correct;
     if (isRight) score += 1;
+    else mistakes.push({ q: item.q, o: item.o.slice(), a: correct, d: item.d, picked });
     if (dotsEl && dotsEl.children[index]) {
       dotsEl.children[index].classList.remove("is-now");
       dotsEl.children[index].classList.add(isRight ? "is-done" : "is-wrong");
     }
-    if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
+    if (scoreEl) scoreEl.textContent = score + " / " + roundLen;
     if (feedbackEl) {
       feedbackEl.hidden = false;
       feedbackEl.classList.toggle("is-bad", !isRight);
@@ -439,9 +505,14 @@
       else if (isRight) feedbackEl.textContent = "صح ✔";
       else feedbackEl.textContent = "الإجابة الصحيحة: " + item.o[correct];
     }
+    if (whyEl) {
+      const why = ruleFor(item);
+      whyEl.hidden = !why;
+      whyEl.textContent = why ? "القاعدة: " + why : "";
+    }
     if (nextBtn) {
       nextBtn.hidden = false;
-      nextBtn.textContent = index + 1 >= ROUND ? "شاهد النتيجة ←" : "التالي ←";
+      nextBtn.textContent = index + 1 >= roundLen ? "شاهد النتيجة ←" : "التالي ←";
     }
   }
 
@@ -455,8 +526,14 @@
     let record = {};
     try { record = JSON.parse(localStorage.getItem(BADGES_KEY) || "{}"); } catch (_) { record = {}; }
     const earnedIds = [];
+    if (currentLevel === "practice" || currentLevel === "review") return [];
+    const streak = readStreak().count || 0;
     for (const b of BADGES) {
-      const ok = b.id === "perfect" ? (sc === ROUND) : (b.id === "sharp" ? (sc >= 7) : (sc >= 2));
+      const ok =
+        b.id === "perfect" ? (sc === roundLen) :
+        b.id === "sharp" ? (sc >= 7) :
+        b.id === "streak" ? (streak >= 3) :
+        (sc >= 2);
       if (ok && !record[b.id]) {
         record[b.id] = { at: Date.now(), score: sc };
         earnedIds.push(b.id);
@@ -490,6 +567,181 @@
     }
   }
 
+
+  /* ------------------------- السلسلة اليومية */
+  function dayKey(d) {
+    const x = d || new Date();
+    return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+  }
+  function readStreak() {
+    try { return JSON.parse(localStorage.getItem(STREAK_KEY) || "null") || { last: "", count: 0 }; }
+    catch (_) { return { last: "", count: 0 }; }
+  }
+  function bumpStreak() {
+    const now = new Date();
+    const key = dayKey(now);
+    const prev = readStreak();
+    if (prev.last === key) return prev.count || 1;
+    const y = new Date(now);
+    y.setDate(y.getDate() - 1);
+    const count = prev.last === dayKey(y) ? (prev.count || 0) + 1 : 1;
+    try { localStorage.setItem(STREAK_KEY, JSON.stringify({ last: key, count })); } catch (_) {}
+    return count;
+  }
+  function paintStreak() {
+    const st = readStreak();
+    const today = dayKey();
+    const y = new Date();
+    y.setDate(y.getDate() - 1);
+    let count = Number(st.count) || 0;
+    if (st.last !== today && st.last !== dayKey(y)) count = 0;
+    if (streakNumEl) streakNumEl.textContent = String(count);
+    if (streakEl) streakEl.hidden = count < 2;
+  }
+
+  /* ------------------------- أفضل نتيجة لكل مستوى */
+  function readLevelBest() {
+    try { return JSON.parse(localStorage.getItem(LEVEL_BEST_KEY) || "{}") || {}; }
+    catch (_) { return {}; }
+  }
+  function saveLevelBest(level, sc) {
+    if (!level || level === "practice" || level === "review") return;
+    const rec = readLevelBest();
+    if (!rec[level] || sc > rec[level]) rec[level] = sc;
+    try { localStorage.setItem(LEVEL_BEST_KEY, JSON.stringify(rec)); } catch (_) {}
+  }
+  function paintPB() {
+    if (!pbEl) return;
+    const rec = readLevelBest();
+    const labels = [["all", "مختلطة"], ["easy", "سهلة"], ["mid", "متوسطة"], ["hard", "صعبة"], ["daily", "اليومي"]];
+    const parts = labels.filter((x) => rec[x[0]] != null).map((x) => x[1] + " " + rec[x[0]] + "/" + ROUND);
+    pbEl.hidden = !parts.length;
+    pbEl.textContent = parts.length ? "أفضل نتائجك — " + parts.join(" · ") : "";
+  }
+
+  /* ------------------------- سؤال اليوم */
+  function dailyItem() { return seededShuffle(BANK)[0]; }
+
+  function paintDaily() {
+    if (!dailyQEl || !dailyOptsEl) return;
+    const item = dailyItem();
+    dailyStamp = dayKey();
+    dailyQEl.textContent = item.q;
+    dailyOptsEl.innerHTML = "";
+    dailyOptsEl.dataset.done = "";
+    if (dailyFbEl) { dailyFbEl.hidden = true; dailyFbEl.textContent = ""; }
+    const letters = ["أ", "ب", "ج", "د"];
+    item.o.forEach((text, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qz-daily-opt";
+      const badge = document.createElement("span");
+      badge.className = "qz-daily-letter";
+      badge.textContent = letters[i] || String(i + 1);
+      const span = document.createElement("span");
+      span.textContent = text;
+      btn.append(badge, span);
+      btn.addEventListener("click", () => {
+        if (dailyOptsEl.dataset.done) return;
+        dailyOptsEl.dataset.done = "1";
+        Array.from(dailyOptsEl.children).forEach((el, j) => {
+          el.disabled = true;
+          if (j === item.a) el.classList.add("is-correct");
+          else if (j === i) el.classList.add("is-wrong");
+          else el.classList.add("is-dim");
+        });
+        const ok = i === item.a;
+        if (dailyFbEl) {
+          const why = ruleFor(item);
+          dailyFbEl.hidden = false;
+          dailyFbEl.className = "qz-daily-fb " + (ok ? "is-ok" : "is-bad");
+          dailyFbEl.textContent = (ok ? "صح ✔ " : "الصح: " + item.o[item.a] + " — ") + (why ? "القاعدة: " + why : "");
+        }
+      });
+      dailyOptsEl.appendChild(btn);
+    });
+  }
+
+  function tickDaily() {
+    if (dailyTimerEl) {
+      const now = new Date();
+      const end = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+      const s = Math.max(0, Math.floor((end - now) / 1000));
+      dailyTimerEl.textContent =
+        String(Math.floor(s / 3600)).padStart(2, "0") + ":" +
+        String(Math.floor((s % 3600) / 60)).padStart(2, "0") + ":" +
+        String(s % 60).padStart(2, "0");
+    }
+    if (dayKey() !== dailyStamp) paintDaily();
+  }
+
+  /* ------------------------- مشاركة النتيجة */
+  function resultShareText() {
+    const lvl = currentLevel === "practice" ? "" : " — " + LEVEL_LABEL(currentLevel);
+    return "جبت " + score + " من " + roundLen + lvl + " في تحدي المحاسب، محاسبة النيلين 💚";
+  }
+  async function shareResult() {
+    const text = resultShareText();
+    const payload = text + "\nجرّب أنت كمان: " + SITE_URL;
+    if (navigator.share) {
+      try { await navigator.share({ title: "تحدي المحاسب — محاسبة النيلين", text: payload, url: SITE_URL }); return; }
+      catch (_) { /* أُغلقت المشاركة */ }
+    }
+    window.open("https://wa.me/?text=" + encodeURIComponent(payload), "_blank");
+  }
+  async function copyResult() {
+    const text = resultShareText() + "\n" + SITE_URL;
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("تم نسخ النتيجة والرابط ✔ الصقه في أي مكان.", false);
+    } catch (_) {
+      setStatus("انسخ الرابط يدوياً: " + SITE_URL, true);
+    }
+  }
+
+  /* ------------------------- مراجعة الأخطاء */
+  function paintReview() {
+    if (!reviewList) return;
+    reviewList.innerHTML = "";
+    mistakes.forEach((m, i) => {
+      const li = document.createElement("li");
+      li.className = "qz-review-item";
+      const q = document.createElement("p");
+      q.className = "qz-review-q";
+      q.textContent = (i + 1) + ". " + m.q;
+      const a = document.createElement("p");
+      a.className = "qz-review-a";
+      const bad = document.createElement("span");
+      bad.className = "qz-review-bad";
+      bad.textContent = "إجابتك: " + (m.picked < 0 ? "انتهى الوقت" : m.o[m.picked]);
+      const good = document.createElement("span");
+      good.className = "qz-review-good";
+      good.textContent = "الصح: " + m.o[m.a];
+      a.append(bad, good);
+      li.append(q, a);
+      const why = ruleFor(m);
+      if (why) {
+        const w = document.createElement("p");
+        w.className = "qz-review-why";
+        w.textContent = "القاعدة: " + why;
+        li.appendChild(w);
+      }
+      reviewList.appendChild(li);
+    });
+  }
+
+  /* ------------------------- عمود المستوى في اللوحة */
+  let hasLevelColumn = null;
+  async function ensureLevelColumn() {
+    if (!db) return false;
+    if (hasLevelColumn !== null) return hasLevelColumn;
+    try {
+      const { error } = await db.from("quiz_scores").select("level").limit(1);
+      hasLevelColumn = !error;
+    } catch (_) { hasLevelColumn = false; }
+    return hasLevelColumn;
+  }
+
   function finish() {
     stopTimer();
     if (playEl) playEl.hidden = true;
@@ -497,19 +749,23 @@
     if (timerWrap) timerWrap.hidden = true;
     if (timebar) timebar.hidden = true;
     if (finalScoreEl) finalScoreEl.textContent = String(score);
+    if (outOfEl) outOfEl.textContent = "من " + roundLen;
     if (ringMeter) {
-      const pct = score / ROUND;
+      const pct = roundLen ? score / roundLen : 0;
       ringMeter.style.stroke = pct >= 0.7 ? "#10b981" : (pct >= 0.4 ? "#f59e0b" : "#ef4444");
       ringMeter.style.strokeDashoffset = String(326.7 * (1 - pct));
     }
     if (stepEl) stepEl.textContent = "انتهت الجولة";
     if (resultTextEl) {
+      const perfect = score === roundLen;
+      const ratio = roundLen ? score / roundLen : 0;
       const base =
-        score === ROUND ? "عشرة من عشرة! محاسب الدفعة بلا منازع 🏆" :
-        score >= 7 ? "نتيجة قوية — شوية مراجعة وتوصل للعشرة." :
-        score >= 2 ? "نتيجة جيدة. جرّب جولة ثانية، الأسئلة تتغير كل مرة." :
+        perfect ? (roundLen > 5 ? "عشرة من عشرة! محاسب الدفعة بلا منازع 🏆" : "كل الأسئلة صح! 🏆") :
+        ratio >= 0.7 ? "نتيجة قوية — شوية مراجعة وتوصل للعشرة." :
+        ratio >= 0.2 ? "نتيجة جيدة. جرّب جولة ثانية، الأسئلة تتغير كل مرة." :
         "لا تزعل، القيد بيجي بالتمرين. جرّب مرة أخرى 💪";
-      resultTextEl.textContent = "مستوى " + LEVEL_LABEL(currentLevel) + " — " + base;
+      const label = LEVEL_LABEL(currentLevel);
+      resultTextEl.textContent = (label ? "مستوى " + label + " — " : "") + base;
     }
     const earnedNow = evaluateBadges(score);
     if (earnedEl) {
@@ -524,12 +780,31 @@
       });
     }
     saved = false;
-    if (saveForm) saveForm.hidden = false;
+    const untracked = currentLevel === "practice" || currentLevel === "review";
+    if (saveForm) saveForm.hidden = untracked;
+    if (practiceNote) practiceNote.hidden = !untracked;
+    if (shareRow) shareRow.hidden = false;
+    if (myRankEl) myRankEl.hidden = true;
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "سجّل نتيجتي"; }
-    try {
-      if (score > bestScore()) localStorage.setItem(BEST_KEY, String(score));
-    } catch (_) {}
+    if (!untracked) {
+      try {
+        if (score > bestScore()) localStorage.setItem(BEST_KEY, String(score));
+        bumpStreak();
+        saveLevelBest(currentLevel, score);
+      } catch (_) {}
+    }
     paintBest();
+    paintStreak();
+    paintPB();
+
+    /* مراجعة الأخطاء */
+    const wrong = mistakes.length;
+    if (reviewBtn) {
+      reviewBtn.hidden = wrong === 0;
+      reviewBtn.textContent = "راجع أخطاءك (" + wrong + ")";
+      reviewBtn.classList.remove("is-open");
+    }
+    if (reviewBox) reviewBox.hidden = true;
   }
 
   function daySeed() {
@@ -568,29 +843,56 @@
     paintQuestion();
   }
 
-  function startRound(levelId) {
-    currentLevel = levelId || DEFAULT_LEVEL;
-    let pool;
-    if (currentLevel === "all") {
-      const easy = shuffle(BANK.filter((q) => q.d === "easy")).slice(0, COMPOSITION.easy);
-      const mid = shuffle(BANK.filter((q) => q.d === "mid")).slice(0, COMPOSITION.mid);
-      const hard = shuffle(BANK.filter((q) => q.d === "hard")).slice(0, COMPOSITION.hard);
-      pool = shuffle([...easy, ...mid, ...hard]);
-    } else if (currentLevel === "daily") {
-      pool = seededShuffle(BANK).slice(0, ROUND);
-    } else {
-      pool = shuffle(BANK.filter((q) => q.d === currentLevel)).slice(0, ROUND);
-    }
+  function beginQueue(pool, level) {
+    currentLevel = level;
     queue = pool;
+    roundLen = Math.max(1, queue.length);
     index = 0;
     score = 0;
+    mistakes = [];
+    saved = false;
     if (introEl) introEl.hidden = true;
     if (resultEl) resultEl.hidden = true;
     if (playEl) playEl.hidden = false;
     if (badgesBox) badgesBox.hidden = true;
     if (earnedEl) earnedEl.hidden = true;
+    if (reviewBox) reviewBox.hidden = true;
+    if (reviewBtn) reviewBtn.hidden = true;
+    if (myRankEl) myRankEl.hidden = true;
+    if (whyEl) { whyEl.hidden = true; whyEl.textContent = ""; }
+    queueDots();
     setBar();
     paintQuestion();
+  }
+  function queueDots() {
+    if (!dotsEl) return;
+    dotsEl.innerHTML = "";
+    for (let i = 0; i < roundLen; i++) dotsEl.appendChild(document.createElement("i"));
+  }
+
+  function startRound(levelId) {
+    const level = levelId || DEFAULT_LEVEL;
+    if (level === "practice") {
+      beginQueue(shuffle(BANK).slice(0, ROUND), "practice");
+      return;
+    }
+    let pool;
+    if (level === "all") {
+      const easy = shuffle(BANK.filter((q) => q.d === "easy")).slice(0, COMPOSITION.easy);
+      const mid = shuffle(BANK.filter((q) => q.d === "mid")).slice(0, COMPOSITION.mid);
+      const hard = shuffle(BANK.filter((q) => q.d === "hard")).slice(0, COMPOSITION.hard);
+      pool = shuffle([...easy, ...mid, ...hard]);
+    } else if (level === "daily") {
+      pool = seededShuffle(BANK).slice(0, ROUND);
+    } else {
+      pool = shuffle(BANK.filter((q) => q.d === level)).slice(0, ROUND);
+    }
+    beginQueue(pool, level);
+  }
+
+  function startReviewRound() {
+    if (!mistakes.length) return;
+    beginQueue(mistakes.slice(), "review");
   }
 
   startBtn?.addEventListener("click", () => startRound("all"));
@@ -614,17 +916,33 @@
     if (name.length < 2) { setStatus("اكتب اسماً من حرفين على الأقل.", true); return; }
     if (!db) { setStatus("لوحة الصدارة غير متاحة الآن، لكن نتيجتك محفوظة على جهازك.", true); return; }
     if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = "جارٍ التسجيل…"; }
-    const { error } = await db.from("quiz_scores").insert({ name, score, total: ROUND });
+    const payload = { name, score, total: roundLen };
+    if (await ensureLevelColumn()) payload.level = currentLevel === "all" ? "mixed" : currentLevel;
+    const { error } = await db.from("quiz_scores").insert(payload);
     if (error) {
       if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "سجّل نتيجتي"; }
       setStatus("تعذّر تسجيل النتيجة: " + (error.message || "حاول لاحقاً"), true);
       return;
     }
     saved = true;
-    try { localStorage.setItem("nilein_quiz_name_v1", name); } catch (_) {}
+    try {
+      localStorage.setItem("nilein_quiz_name_v1", name);
+      localStorage.setItem(LAST_KEY, JSON.stringify({ name, score, total: roundLen, level: currentLevel, at: Date.now() }));
+    } catch (_) {}
     if (saveForm) saveForm.hidden = true;
     setStatus("تم تسجيل نتيجتك في لوحة المتصدرين ✔", false);
-    await loadBoard();
+
+    /* ترتيبك بين اللاعبين */
+    try {
+      const { count } = await db.from("quiz_scores").select("id", { count: "exact", head: true }).gt("score", score);
+      const { count: all } = await db.from("quiz_scores").select("id", { count: "exact", head: true });
+      if (myRankEl && count != null) {
+        myRankEl.hidden = false;
+        myRankEl.textContent = "أنت رقم " + (count + 1) + " بين " + (all || count + 1) + " لاعب 🎉";
+      }
+    } catch (_) {}
+    if (!boardPanel || boardPanel.hidden) setBoardOpen(true);
+    else await loadBoard();
   });
 
   /* ------------------------- لوحة المتصدرين */
@@ -652,6 +970,14 @@
   const TOP_MEDIAS = ["🥇", "🥈", "🥉"];
   const TOP_CLASSES = ["gold", "silver", "bronze"];
 
+  function lastSave() {
+    try { return JSON.parse(localStorage.getItem(LAST_KEY) || "null"); } catch (_) { return null; }
+  }
+  function isMine(row) {
+    const me = lastSave();
+    return !!me && row.name === me.name && Number(row.score) === Number(me.score) && Number(row.total || ROUND) === Number(me.total);
+  }
+
   function boardRow(row, i) {
     const li = document.createElement("li");
     li.className = "qz-rank-row" + (i < 3 ? " is-top is-" + TOP_CLASSES[i] : "");
@@ -675,6 +1001,13 @@
     small.textContent = " / " + (row.total || ROUND);
     pts.append(strong, small);
     li.append(medal, avatar, name, when, pts);
+    if (isMine(row)) {
+      li.classList.add("is-me");
+      const chip = document.createElement("span");
+      chip.className = "qz-rank-me";
+      chip.textContent = "أنت";
+      name.appendChild(chip);
+    }
     return li;
   }
 
@@ -701,6 +1034,13 @@
     when.className = "qz-podium-time";
     when.textContent = whenText(row.created_at);
     el.append(crown, avatar, name, score, when);
+    if (isMine(row)) {
+      el.classList.add("is-me");
+      const chip = document.createElement("span");
+      chip.className = "qz-rank-me";
+      chip.textContent = "أنت";
+      name.appendChild(chip);
+    }
     return el;
   }
 
@@ -713,8 +1053,14 @@
       return;
     }
     boardEl.innerHTML = '<li class="qz-rank-empty">جارٍ تحميل النتائج...</li>';
-    let q = db.from("quiz_scores").select("name,score,total,created_at");
+    const byLevel = boardLevel !== "all";
+    if (byLevel && !(await ensureLevelColumn())) {
+      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة المستويات العامة لسه مش مفعّلة. أفضل نتائجك محفوظة على جهازك فوق ↑</li>';
+      return;
+    }
+    let q = db.from("quiz_scores").select(byLevel ? "name,score,total,created_at,level" : "name,score,total,created_at");
     if (period === "week") q = q.gte("created_at", weekStartISO());
+    if (byLevel) q = q.eq("level", boardLevel);
     const { data, error } = await q.order("score", { ascending: false }).order("created_at", { ascending: true }).limit(25);
     if (error) {
       boardEl.innerHTML = '<li class="qz-rank-empty">تعذّر تحميل اللوحة الآن.</li>';
@@ -759,6 +1105,26 @@
     loadBoard();
   });
 
+  levelTabsEl?.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-quiz-board-level]");
+    if (!btn) return;
+    boardLevel = btn.dataset.quizBoardLevel || "all";
+    levelTabsEl.querySelectorAll(".qz-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
+    loadBoard();
+  });
+
+  shareBtn?.addEventListener("click", shareResult);
+  copyBtn?.addEventListener("click", copyResult);
+
+  reviewBtn?.addEventListener("click", () => {
+    if (!reviewBox) return;
+    const open = reviewBox.hidden;
+    if (open) paintReview();
+    reviewBox.hidden = !open;
+    reviewBtn.classList.toggle("is-open", open);
+  });
+  retryWrongBtn?.addEventListener("click", () => startReviewRound());
+
   try {
     const remembered = localStorage.getItem("nilein_quiz_name_v1");
     if (remembered && nameInput) nameInput.value = remembered;
@@ -766,4 +1132,9 @@
 
   paintBest();
   paintBadges({});
+  paintStreak();
+  paintPB();
+  paintDaily();
+  tickDaily();
+  setInterval(tickDaily, 1000);
 })();
