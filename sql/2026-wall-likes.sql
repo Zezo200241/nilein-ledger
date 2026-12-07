@@ -15,8 +15,14 @@ create table if not exists public.wall_likes (
 
 alter table public.wall_likes enable row level security;
 
-/* لا وصول مباشر من anon/authenticated: كل شيء عبر الدالة */
+/* لا كتابة مباشرة من anon/authenticated: كل التبديل عبر الدالة.
+   القراءة: عمود post_id فقط (عدّ الإعجابات)، وبدون عمود device. */
 revoke all on public.wall_likes from anon, authenticated;
+grant select (post_id) on public.wall_likes to anon, authenticated;
+
+drop policy if exists "wall likes public read" on public.wall_likes;
+create policy "wall likes public read" on public.wall_likes
+  for select to anon, authenticated using (true);
 
 create or replace function public.wall_toggle_like(p_post uuid, p_device text)
 returns integer
@@ -58,8 +64,10 @@ $$;
 revoke all on function public.wall_toggle_like(uuid, text) from public;
 grant execute on function public.wall_toggle_like(uuid, text) to anon, authenticated;
 
-/* عدّاد عام: العرض يقرأ كمالك الجدول فيتجاوز RLS، ولا يكشف أجهزة الطلاب */
-create or replace view public.wall_like_counts as
+/* عدّاد عام: العرض يعمل بصلاحيات الزائر (security_invoker) فلا يتجاوز RLS،
+   ويقرأ عمود post_id المسموح به فقط، فلا يكشف أجهزة الطلاب. */
+create or replace view public.wall_like_counts
+with (security_invoker = true) as
   select post_id, count(*)::int as likes
   from public.wall_likes
   group by post_id;
