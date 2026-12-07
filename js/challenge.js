@@ -467,6 +467,7 @@
       diffEl.className = "qz-diff" + (key === "easy" ? "" : " is-" + key);
     }
     if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.textContent = ""; feedbackEl.classList.remove("is-bad"); }
+    if (whyEl) { whyEl.hidden = true; whyEl.textContent = ""; }
     if (nextBtn) nextBtn.hidden = true;
     if (optionsEl) {
       optionsEl.innerHTML = "";
@@ -1077,7 +1078,7 @@
     boardEl.innerHTML = '<li class="qz-rank-empty">جارٍ تحميل النتائج...</li>';
     const byLevel = boardLevel !== "all";
     if (byLevel && !(await ensureLevelColumn())) {
-      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة كل مستوى هتتفعّل بعد أول تحديث للموقع — لحد ساعتها شوف أفضل نتائجك فوق ↑</li>';
+      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة كل مستوى محتاجة تفعيل بسيط من إدارة الموقع — لحد ساعتها شوف أفضل نتائجك فوق ↑</li>';
       return;
     }
     let q = db.from("quiz_scores").select(byLevel ? "name,score,total,created_at,level" : "name,score,total,created_at");
