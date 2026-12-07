@@ -375,7 +375,8 @@ def fetch_all():
                     continue
                 if not any(h.lower() in blob for h in UNI_HINTS):
                     continue
-                if not (any(h in blob for h in UNI_SUDAN) or any(h in blob for h in UNI_RANK)):
+                # التصنيفات تخص الطالب السوداني فقط: لا بد من ذكر السودان/جامعاته
+                if not any(h in blob for h in UNI_SUDAN):
                     continue
             elif it["topic"] == "sudan":
                 if not any(h in blob for h in ECON_HINTS):
