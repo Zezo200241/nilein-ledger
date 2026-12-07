@@ -1270,3 +1270,5 @@ body { line-height: 1.78; }
   .nav-links.open a:last-child { border-bottom: 0; }
   .nav-links.open a:hover { background: color-mix(in srgb, var(--primary) 10%, transparent); }
 }
+
+.nx-quiz-levels { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }

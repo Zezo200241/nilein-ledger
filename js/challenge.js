@@ -31,7 +31,12 @@
   const bestChip = document.getElementById("challengeBest");
 
   const ROUND = 5;
-  const SECONDS = 15;
+  const LEVELS = [
+    { id: "easy", label: "سهلة", seconds: 20 },
+    { id: "mid", label: "متوسطة", seconds: 15 },
+    { id: "hard", label: "صعبة", seconds: 12 }
+  ];
+  const DEFAULT_LEVEL = "mid";
   const BEST_KEY = "nilein_quiz_best_v1";
 
   let db = null;
@@ -41,7 +46,7 @@
     }
   } catch (_) { db = null; }
 
-  const BANK = [
+  const RAW_BANK = [
     { q: "ما المعادلة الأساسية للمحاسبة؟", o: ["الأصول = الخصوم + حقوق الملكية", "الأصول = الإيرادات − المصروفات", "الخصوم = الأصول + حقوق الملكية", "حقوق الملكية = الأصول + الخصوم"], a: 0 },
     { q: "ماذا يعني القيد المزدوج؟", o: ["كل عملية تؤثر على حسابين على الأقل", "تسجيل كل عملية مرتين في نفس الحساب", "قيد يُكتب بالقلم الرصاص ثم يُراجع", "قيد يخص الدائن والمدين فقط"], a: 0 },
     { q: "أي قائمة تعرض نتيجة أعمال المنشأة خلال الفترة؟", o: ["قائمة الدخل", "قائمة المركز المالي", "قائمة التدفقات النقدية", "الميزان المراجعة"], a: 0 },
@@ -73,15 +78,31 @@
     { q: "الاحتياطي القانوني هو…", o: ["جزء من الأرباح يُحتفظ به وفق القانون", "قرض من البنك المركزي", "ضريبة على الأرباح", "مصروف مستحق"], a: 0 },
     { q: "أي مما يلي يُعد مصروفاً؟", o: ["الرواتب والأجور", "النقد في الصندوق", "المخزون", "رأس المال"], a: 0 },
     { q: "معيار IFRS 9 يخص…", o: ["الأدوات المالية", "الإيرادات", "المخزون", "الأصول الثابتة"], a: 0 },
-    { q: "المخصص في المحاسبة هو…", o: ["التزام محتمل غير مؤكد المبلغ أو التوقيت", "أصل غير ملموس", "إيراد مؤجل", "خصم نقدي"], a: 0 }
+    { q: "المخصص في المحاسبة هو…", o: ["التزام محتمل غير مؤكد المبلغ أو التوقيت", "أصل غير ملموس", "إيراد مؤجل", "خصم نقدي"], a: 0 },
+    { q: "ما هي الأصول؟", o: ["ما يملكه المنشأة من حقوق ملكية ملموسة أو غير ملموسة", "الإيرادات المتوقعة من العميل", "المصروفات المخططة", "خطة التطوير"], a: 0, d: "easy" },
+    { q: "ما هي الخصوم؟", o: ["أصول مخصومة لتقاس من قبل المنشأة", "أصول نقدية", "إيرادات مؤجلة", "المخزون"], a: 0, d: "easy" },
+    { q: "ما الفرق بين الدين المستحق والدين المطلوب؟", o: ["مختلفان في التواريخ", "متطابقان دائماً", "شيء واحد فقط", "لا فرق بينهما"], a: 0, d: "easy" },
+    { q: "ما هي قائمة الأصول؟", o: ["قائمة بكل الأصول الموجودة", "قائمة بالمخزون فقط", "قائمة بالخصوم", "قائمة بالإيرادات"], a: 0, d: "easy" },
+    { q: "ما هو الالتزام؟", o: ["التزام ناتج عن عمل المنشأة", "التزام ناتج عن عمل الغير", "التزام ناتج عن التطوير", "التزام ناتج عن الإيراد"], a: 0, d: "easy" },
+    { q: "ما هو الإيراد؟", o: ["زيادة الأصول نتيجة إتمام عمل", "نقص الأصول نتيجة إتمام عمل", "زيادة المخزون", "نقص الخصوم"], a: 0, d: "easy" },
+    { q: "كيف يُحسب الأرباح قبل إعداد القوائم المالية؟", o: ["الإيرادات − المصروفات − الضرائب", "الإيرادات + المصروفات", "الإيرادات − الضرائب فقط", "المبيعات − تكلفة البضاعة"], a: 0, d: "mid" },
+    { q: "ما هو الاحتياطي القانوني؟", o: ["جزء من الأرباح محفوظ وفق القانون", "خصم ضريبي مؤجل", "إيراد مؤجل", "مخزون مؤقت"], a: 0, d: "mid" },
+    { q: "ما هي معايير اتخاذ القرار المالي؟", o: ["الربحية والعائدية والسيولة", "السيولة فقط", "الربحية فقط", "العائدية فقط"], a: 0, d: "mid" },
+    { q: "كيف يُحسب صافي الربح وفق المعايير الدولية IAS 18؟", o: ["الإيرادات المستحقة − المصروفات المحددة", "الإيرادات المحققة فقط", "المبيعات − التكاليف فقط", "الإيرادات − المصروفات دون ضرائب"], a: 0, d: "hard" },
+    { q: "ما الفرق بين المعيارين IAS 15 و IAS 16 في الإيرادات والأصول؟", o: ["الفارق في تعريف الإيراد والأصل", "لا فرق بينهما", "فرق في الضرائب فقط", "فرق في المخزون فقط"], a: 0, d: "hard" },
+    { q: "ما المقصود بمبدأ التوحيد المحاسبي؟", o: ["توحيد طريقة التسجيل والعرض", "توحيد الضرائب فقط", "توحيد التدقيق فقط", "توحيد الجهات فقط"], a: 0, d: "hard" },
+    { q: "ما الفرق بين التكلفة التشغيلية والتكلفة التجهيزية؟", o: ["إنتاجية مقابل تشغيلية", "جانبان ماليان", "لا فرق", "تشغيلية فقط"], a: 0, d: "hard" },
+    { q: "ما هي فكرة إدارة التدفقات النقدية في التخطيط المالي؟", o: ["تحقيق توازن بين التدفقات الداخلية والخارجية", "زيادة الإيرادات فقط", "تقليل المصروفات فقط", "زيادة الأصول فقط"], a: 0, d: "hard" },
   ];
+  const BANK = RAW_BANK.map((q) => ({ ...q, d: q.d || "mid" }));
 
   let queue = [];
   let index = 0;
   let score = 0;
   let answered = false;
+  let currentLevel = DEFAULT_LEVEL;
   let timerId = null;
-  let left = SECONDS;
+  let left = LEVEL_SECONDS(DEFAULT_LEVEL);
   let saved = false;
   let period = "week";
 
@@ -108,6 +129,9 @@
     if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
   }
 
+  function LEVEL_SECONDS(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l.seconds; }
+  function LEVEL_LABEL(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l.label; }
+
   function stopTimer() {
     if (timerId) clearInterval(timerId);
     timerId = null;
@@ -116,7 +140,7 @@
 
   function startTimer() {
     stopTimer();
-    left = SECONDS;
+    left = LEVEL_SECONDS(currentLevel);
     if (timerEl) { timerEl.hidden = false; timerEl.textContent = String(left); }
     timerId = setInterval(() => {
       left -= 1;
@@ -196,11 +220,12 @@
     if (finalScoreEl) finalScoreEl.textContent = String(score);
     if (stepEl) stepEl.textContent = "انتهت الجولة";
     if (resultTextEl) {
-      resultTextEl.textContent =
+      const base =
         score === ROUND ? "خمسة من خمسة! محاسب الدفعة بلا منازع 🏆" :
         score >= 3 ? "نتيجة قوية — شوية مراجعة وتوصل للخمسة." :
         score >= 1 ? "بداية طيبة. جرّب جولة ثانية، الأسئلة تتغير كل مرة." :
         "لا تزعل، القيد بيجي بالتمرين. جرّب مرة أخرى 💪";
+      resultTextEl.textContent = "مستوى " + LEVEL_LABEL(currentLevel) + " — " + base;
     }
     saved = false;
     if (saveForm) saveForm.hidden = false;
@@ -211,8 +236,11 @@
     paintBest();
   }
 
-  function startRound() {
-    queue = shuffle(BANK).slice(0, ROUND);
+  function startRound(levelId) {
+    currentLevel = levelId || DEFAULT_LEVEL;
+    const lvl = LEVELS.find((x) => x.id === currentLevel) || LEVELS[1];
+    const pool = lvl.id === "all" ? BANK : BANK.filter((q) => q.d === lvl.id);
+    queue = shuffle(pool).slice(0, ROUND);
     index = 0;
     score = 0;
     if (introEl) introEl.hidden = true;
@@ -222,9 +250,10 @@
     paintQuestion();
   }
 
-  startBtn?.addEventListener("click", startRound);
+  startBtn?.addEventListener("click", () => startRound("all"));
   nextBtn?.addEventListener("click", next);
-  againBtn?.addEventListener("click", startRound);
+  againBtn?.addEventListener("click", () => startRound("all"));
+  document.querySelectorAll("[data-quiz-level]").forEach((b) => b.addEventListener("click", () => startRound(b.dataset.quizLevel)));
 
   /* ------------------------- حفظ النتيجة */
   function setStatus(msg, bad) {

@@ -81,7 +81,12 @@
         <div class="nx-quiz-intro" id="quizIntro">
           <p>جاهز تقيس سرعتك في القيد والمعادلة والمصطلحات؟ الجولة عشوائية من بنك الأسئلة، وكل جولة أسئلتها مختلفة.</p>
           <button class="button button-primary" type="button" id="quizStartBtn">ابدأ التحدي ←</button>
-          <p class="nx-quiz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة.</p>
+          <div class="nx-quiz-levels" id="quizLevels">
+            <button class="button button-quiet button-sm" type="button" data-quiz-level="easy">سهلة ←</button>
+            <button class="button button-quiet button-sm" type="button" data-quiz-level="mid">متوسطة ←</button>
+            <button class="button button-quiet button-sm" type="button" data-quiz-level="hard">صعبة ←</button>
+          </div>
+          <p class="nx-quiz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة. كل مستوى له وقت مختلف.</p>
         </div>
 
         <div class="nx-quiz-play" id="quizPlay" hidden>
