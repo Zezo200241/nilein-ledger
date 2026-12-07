@@ -1801,3 +1801,208 @@ body { line-height: 1.78; }
   .qz-ring { width: 150px; height: 150px; }
   .qz-ring-inner strong { font-size: 42px; }
 }
+
+/* ===== 18) لوحة المتصدرين — قابلة للفتح + منصة تتويج ===== */
+.qz-board-toggle {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(120% 120% at 100% 0%, rgba(245, 158, 11, .13), transparent 55%),
+    var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(9, 32, 58, .07);
+  transition: transform .2s var(--nx-ease), box-shadow .2s, border-color .2s;
+}
+.qz-board-toggle:hover { transform: translateY(-2px); border-color: rgba(245, 158, 11, .45); box-shadow: 0 18px 38px rgba(9, 32, 58, .12); }
+:root[data-theme="dark"] .qz-board-toggle { box-shadow: 0 12px 30px rgba(0, 0, 0, .4); }
+.qz-board-toggle-icon {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  font-size: 23px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(245, 158, 11, .22), rgba(245, 158, 11, .07));
+  border: 1px solid rgba(245, 158, 11, .35);
+}
+.qz-board-toggle-text { display: grid; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.qz-board-toggle-text strong { font-size: 16px; font-weight: 900; }
+.qz-board-toggle-text span { font-size: 12.5px; color: var(--muted); }
+.qz-board-toggle-cta {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 900;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: #92400e;
+  background: rgba(245, 158, 11, .16);
+  border: 1px solid rgba(245, 158, 11, .35);
+  transition: background .2s;
+}
+:root[data-theme="dark"] .qz-board-toggle-cta { color: #fcd34d; }
+.qz-board-toggle.is-open .qz-board-toggle-cta { background: color-mix(in srgb, var(--primary) 14%, transparent); color: var(--primary); border-color: color-mix(in srgb, var(--primary) 32%, transparent); }
+.qz-board-toggle.is-open .qz-board-toggle-icon { transform: rotate(-8deg); }
+
+.qz-board {
+  margin-top: 12px;
+  padding: 18px;
+  border-radius: 26px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 18px 44px rgba(9, 32, 58, .1);
+  animation: qzBoardIn .35s var(--nx-ease) both;
+}
+:root[data-theme="dark"] .qz-board { box-shadow: 0 18px 44px rgba(0, 0, 0, .42); }
+@keyframes qzBoardIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+.qz-board-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.qz-seg {
+  display: inline-flex;
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  border: 1px solid var(--line);
+}
+.qz-seg-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 7px 16px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .2s, color .2s, box-shadow .2s;
+}
+.qz-seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 4px 12px rgba(9, 32, 58, .1);
+}
+:root[data-theme="dark"] .qz-seg-btn.active { background: var(--surface-2); }
+.qz-board-count { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* منصة التتويج */
+.qz-podium {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  align-items: end;
+  margin-bottom: 16px;
+}
+.qz-podium:empty { display: none; }
+.qz-podium-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px 10px 14px;
+  border-radius: 20px;
+  text-align: center;
+  background: color-mix(in srgb, var(--surface-2) 70%, var(--surface));
+  border: 1px solid var(--line);
+  animation: qzPop .5s var(--nx-ease) both;
+}
+.qz-podium-card.is-gold {
+  order: 2;
+  padding-top: 26px;
+  border-color: rgba(245, 158, 11, .5);
+  background: linear-gradient(165deg, rgba(245, 158, 11, .2), color-mix(in srgb, var(--surface) 85%, transparent) 62%);
+  box-shadow: 0 14px 34px rgba(245, 158, 11, .22);
+}
+.qz-podium-card.is-silver { order: 1; border-color: rgba(148, 163, 184, .5); background: linear-gradient(165deg, rgba(148, 163, 184, .18), color-mix(in srgb, var(--surface) 88%, transparent) 62%); }
+.qz-podium-card.is-bronze { order: 3; border-color: rgba(180, 120, 80, .45); background: linear-gradient(165deg, rgba(180, 120, 80, .16), color-mix(in srgb, var(--surface) 88%, transparent) 62%); }
+.qz-podium-medal { font-size: 22px; line-height: 1; }
+.qz-podium-avatar {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-size: 17px;
+  font-weight: 900;
+  color: #fff;
+  background: linear-gradient(135deg, #0ea5e9, #059669);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35);
+}
+.is-gold .qz-podium-avatar { width: 52px; height: 52px; font-size: 19px; background: linear-gradient(135deg, #f59e0b, #d97706); }
+.is-silver .qz-podium-avatar { background: linear-gradient(135deg, #94a3b8, #64748b); }
+.is-bronze .qz-podium-avatar { background: linear-gradient(135deg, #c08457, #9a6a44); }
+.qz-podium-name { font-size: 13px; font-weight: 900; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-podium-score { font-size: 12px; color: var(--muted); }
+.qz-podium-score strong { font-size: 17px; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; }
+.qz-podium-time { font-size: 10.5px; color: var(--muted); opacity: .85; }
+
+/* بقية الترتيب */
+.qz-rank {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 7px;
+}
+.qz-rank-row {
+  display: grid;
+  grid-template-columns: 30px 34px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 15px;
+  border: 1px solid transparent;
+  background: color-mix(in srgb, var(--surface-2) 45%, transparent);
+  transition: background .18s, border-color .18s, transform .18s;
+}
+.qz-rank-row:hover { background: color-mix(in srgb, var(--primary) 7%, transparent); border-color: color-mix(in srgb, var(--primary) 20%, transparent); transform: translateX(-3px); }
+.qz-rank-medal { font-size: 14px; font-weight: 900; color: var(--muted); text-align: center; }
+.qz-rank-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, transparent);
+}
+.qz-rank-name { font-size: 13.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qz-rank-time { font-size: 11px; color: var(--muted); }
+.qz-rank-score { font-variant-numeric: tabular-nums; }
+.qz-rank-score strong { font-size: 15px; font-weight: 900; color: var(--primary); }
+.qz-rank-score small { font-size: 11px; color: var(--muted); }
+.qz-rank-row.is-top { background: color-mix(in srgb, #f59e0b 8%, transparent); }
+.qz-rank-empty { padding: 18px; text-align: center; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .qz-board { padding: 14px; border-radius: 22px; }
+  .qz-rank-row { grid-template-columns: 26px 30px minmax(0, 1fr) auto; gap: 8px; padding: 8px 10px; }
+  .qz-rank-time { display: none; }
+  .qz-podium { gap: 6px; }
+  .qz-podium-card { padding: 13px 6px 11px; border-radius: 16px; }
+  .qz-podium-name { font-size: 11.5px; }
+  .qz-podium-time { display: none; }
+  .qz-podium-avatar { width: 38px; height: 38px; }
+  .is-gold .qz-podium-avatar { width: 44px; height: 44px; }
+  .qz-board-toggle-cta { padding: 7px 11px; font-size: 11.5px; }
+  .qz-board-toggle-text span { font-size: 11.5px; }
+}

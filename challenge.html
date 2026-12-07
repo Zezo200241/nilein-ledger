@@ -23,9 +23,9 @@
       } catch (e) {}
     })();
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=v42-quiz">
-  <link rel="stylesheet" href="css/polish.css?v=v42-quiz">
-  <link rel="stylesheet" href="css/modern.css?v=v42-quiz">
+  <link rel="stylesheet" href="css/styles.css?v=v43-board">
+  <link rel="stylesheet" href="css/polish.css?v=v43-board">
+  <link rel="stylesheet" href="css/modern.css?v=v43-board">
   <link rel="manifest" href="/manifest.json">
 </head>
 <body class="nx-corner-body">
@@ -160,19 +160,27 @@
         <div class="nx-quiz-badges-grid" id="quizBadgesGrid"></div>
       </div>
 
-      <div class="nx-quiz-board reveal">
-        <div class="nx-board-head">
-          <div>
-            <span class="eyebrow"><i></i> صدارة التحدي</span>
-            <h3>لوحة المتصدرين</h3>
+      <button class="qz-board-toggle reveal" type="button" id="quizBoardToggle" aria-expanded="false" aria-controls="quizBoardPanel">
+        <span class="qz-board-toggle-icon">🏆</span>
+        <span class="qz-board-toggle-text">
+          <strong>لوحة المتصدرين</strong>
+          <span>شوف ترتيبك بين طلاب الدفعة</span>
+        </span>
+        <span class="qz-board-toggle-cta" id="quizBoardToggleText">اعرض ←</span>
+      </button>
+
+      <div class="qz-board" id="quizBoardPanel" hidden>
+        <div class="qz-board-head">
+          <div class="qz-seg" id="quizTabs">
+            <button type="button" class="qz-seg-btn active" data-quiz-period="week">هذا الأسبوع</button>
+            <button type="button" class="qz-seg-btn" data-quiz-period="all">كل الأوقات</button>
           </div>
-          <div class="leaderboard-tabs" id="quizTabs">
-            <button type="button" class="lb-tab active" data-quiz-period="week">هذا الأسبوع</button>
-            <button type="button" class="lb-tab" data-quiz-period="all">الكل</button>
-          </div>
+          <span class="qz-board-count" id="quizBoardCount"></span>
         </div>
-        <ol class="nx-quiz-list" id="quizBoard"><li class="nx-loading">جارٍ تحميل النتائج...</li></ol>
+        <div class="qz-podium" id="quizPodium"></div>
+        <ol class="qz-rank" id="quizBoard"><li class="qz-rank-empty">جارٍ تحميل النتائج...</li></ol>
       </div>
+
     </section>
 
 
@@ -181,9 +189,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
-<script src="js/supabase-config.js?v=v42-quiz"></script>
-<script src="js/corner.js?v=v42-quiz"></script>
-  <script src="js/challenge.js?v=v42-quiz"></script>
+<script src="js/supabase-config.js?v=v43-board"></script>
+<script src="js/corner.js?v=v43-board"></script>
+  <script src="js/challenge.js?v=v43-board"></script>
 
 </body>
 </html>

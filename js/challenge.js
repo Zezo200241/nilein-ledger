@@ -29,6 +29,11 @@
   const boardEl = document.getElementById("quizBoard");
   const tabsEl = document.getElementById("quizTabs");
   const bestChip = document.getElementById("challengeBest");
+  const boardPanel = document.getElementById("quizBoardPanel");
+  const boardToggle = document.getElementById("quizBoardToggle");
+  const boardToggleText = document.getElementById("quizBoardToggleText");
+  const podiumEl = document.getElementById("quizPodium");
+  const boardCountEl = document.getElementById("quizBoardCount");
   const badgesBox = document.getElementById("quizBadges");
   const timerWrap = document.getElementById("quizTimerWrap");
   const timebar = document.getElementById("quizTimebar");
@@ -644,46 +649,113 @@
     try { return d.toLocaleDateString("ar-EG", { day: "numeric", month: "short" }); } catch (_) { return ""; }
   }
 
+  const TOP_MEDIAS = ["🥇", "🥈", "🥉"];
+  const TOP_CLASSES = ["gold", "silver", "bronze"];
+
+  function boardRow(row, i) {
+    const li = document.createElement("li");
+    li.className = "qz-rank-row" + (i < 3 ? " is-top is-" + TOP_CLASSES[i] : "");
+    const medal = document.createElement("span");
+    medal.className = "qz-rank-medal";
+    medal.textContent = i < 3 ? TOP_MEDIAS[i] : String(i + 1);
+    const avatar = document.createElement("span");
+    avatar.className = "qz-rank-avatar";
+    avatar.textContent = String(row.name || "?").trim().charAt(0) || "?";
+    const name = document.createElement("span");
+    name.className = "qz-rank-name";
+    name.textContent = row.name;
+    const when = document.createElement("span");
+    when.className = "qz-rank-time";
+    when.textContent = whenText(row.created_at);
+    const pts = document.createElement("span");
+    pts.className = "qz-rank-score";
+    const strong = document.createElement("strong");
+    strong.textContent = String(row.score);
+    const small = document.createElement("small");
+    small.textContent = " / " + (row.total || ROUND);
+    pts.append(strong, small);
+    li.append(medal, avatar, name, when, pts);
+    return li;
+  }
+
+  function podiumCard(row, place) {
+    const el = document.createElement("div");
+    el.className = "qz-podium-card is-" + TOP_CLASSES[place];
+    const crown = document.createElement("span");
+    crown.className = "qz-podium-medal";
+    crown.textContent = TOP_MEDIAS[place];
+    const avatar = document.createElement("span");
+    avatar.className = "qz-podium-avatar";
+    avatar.textContent = String(row.name || "?").trim().charAt(0) || "?";
+    const name = document.createElement("span");
+    name.className = "qz-podium-name";
+    name.textContent = row.name;
+    const score = document.createElement("span");
+    score.className = "qz-podium-score";
+    const strong = document.createElement("strong");
+    strong.textContent = String(row.score);
+    const small = document.createElement("small");
+    small.textContent = " / " + (row.total || ROUND);
+    score.append(strong, small);
+    const when = document.createElement("span");
+    when.className = "qz-podium-time";
+    when.textContent = whenText(row.created_at);
+    el.append(crown, avatar, name, score, when);
+    return el;
+  }
+
   async function loadBoard() {
     if (!boardEl) return;
+    if (podiumEl) podiumEl.innerHTML = "";
+    if (boardCountEl) boardCountEl.textContent = "";
     if (!db) {
-      boardEl.innerHTML = '<li class="nx-loading">لوحة المتصدرين تظهر عند الاتصال بالخادم.</li>';
+      boardEl.innerHTML = '<li class="qz-rank-empty">لوحة المتصدرين تظهر عند الاتصال بالخادم.</li>';
       return;
     }
-    boardEl.innerHTML = '<li class="nx-loading">جارٍ تحميل النتائج...</li>';
+    boardEl.innerHTML = '<li class="qz-rank-empty">جارٍ تحميل النتائج...</li>';
     let q = db.from("quiz_scores").select("name,score,total,created_at");
     if (period === "week") q = q.gte("created_at", weekStartISO());
     const { data, error } = await q.order("score", { ascending: false }).order("created_at", { ascending: true }).limit(25);
     if (error) {
-      boardEl.innerHTML = '<li class="nx-loading">تعذّر تحميل اللوحة الآن.</li>';
+      boardEl.innerHTML = '<li class="qz-rank-empty">تعذّر تحميل اللوحة الآن.</li>';
       return;
     }
     if (!data || !data.length) {
-      boardEl.innerHTML = '<li class="nx-loading">لا نتائج بعد — كن أول المتصدرين.</li>';
+      boardEl.innerHTML = '<li class="qz-rank-empty">لا نتائج بعد — كن أول المتصدرين.</li>';
       return;
     }
+    if (boardCountEl) boardCountEl.textContent = data.length + " لاعب";
+    if (podiumEl) {
+      podiumEl.innerHTML = "";
+      data.slice(0, 3).forEach((row, i) => podiumEl.appendChild(podiumCard(row, i)));
+    }
     boardEl.innerHTML = "";
-    data.forEach((row) => {
-      const li = document.createElement("li");
-      const name = document.createElement("span");
-      name.className = "nx-quiz-name";
-      name.textContent = row.name;
-      const pts = document.createElement("span");
-      pts.className = "nx-quiz-points";
-      pts.textContent = row.score + " / " + (row.total || ROUND);
-      const when = document.createElement("span");
-      when.className = "nx-quiz-when";
-      when.textContent = whenText(row.created_at);
-      li.append(name, pts, when);
-      boardEl.appendChild(li);
-    });
+    const rest = data.slice(3);
+    if (!rest.length) return;
+    rest.forEach((row, i) => boardEl.appendChild(boardRow(row, i + 3)));
   }
+
+  let boardLoaded = false;
+  function setBoardOpen(open) {
+    if (!boardPanel || !boardToggle) return;
+    boardPanel.hidden = !open;
+    boardToggle.setAttribute("aria-expanded", String(open));
+    boardToggle.classList.toggle("is-open", open);
+    if (boardToggleText) boardToggleText.textContent = open ? "اخفِ ↑" : "اعرض ←";
+    if (open && !boardLoaded) {
+      boardLoaded = true;
+      loadBoard();
+    }
+  }
+
+  boardToggle?.addEventListener("click", () => setBoardOpen(boardPanel ? boardPanel.hidden : false));
+
 
   tabsEl?.addEventListener("click", (e) => {
     const btn = e.target.closest("[data-quiz-period]");
     if (!btn) return;
     period = btn.dataset.quizPeriod || "week";
-    tabsEl.querySelectorAll(".lb-tab").forEach((b) => b.classList.toggle("active", b === btn));
+    tabsEl.querySelectorAll(".qz-seg-btn").forEach((b) => b.classList.toggle("active", b === btn));
     loadBoard();
   });
 
@@ -694,5 +766,4 @@
 
   paintBest();
   paintBadges({});
-  loadBoard();
 })();
