@@ -1233,3 +1233,33 @@ body { line-height: 1.78; }
   .nx-page-head + .section,
   .nx-corner-hero + .section { padding-top: 10px; }
 }
+
+/* تذييل مضغوط لصفحات ركن الطلاب */
+.nx-footer { margin-top: 26px; padding: 20px 0 14px; }
+.nx-footer .nx-footer-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  flex-wrap: wrap;
+  padding-bottom: 12px;
+}
+.nx-footer .brand-copy strong { font-size: 15px; }
+.nx-footer .brand-copy small { font-size: 11px; letter-spacing: .02em; }
+.nx-footer .nx-footer-links { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; font-size: 12.5px; font-weight: 700; }
+.nx-footer .nx-footer-links a { color: rgba(248, 250, 252, .78); text-decoration: none; }
+.nx-footer .nx-footer-links a:hover { color: #6ee7b7; }
+.nx-footer .nx-footer-note { margin: 0; font-size: 12px; color: rgba(248, 250, 252, .66); }
+.nx-footer .nx-footer-bottom {
+  border-top: 1px solid rgba(110, 231, 183, .18);
+  padding-top: 10px;
+  font-size: 11px;
+  color: rgba(248, 250, 252, .6);
+  text-align: center;
+}
+.nx-footer .footer-brand { padding: 0; }
+@media (max-width: 640px) {
+  .nx-footer { padding: 16px 0 12px; }
+  .nx-footer .nx-footer-inner { justify-content: center; text-align: center; gap: 8px 14px; }
+  .nx-footer .nx-footer-links { justify-content: center; gap: 10px 12px; font-size: 12px; }
+}
