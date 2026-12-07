@@ -660,7 +660,7 @@
     medal.textContent = i < 3 ? TOP_MEDIAS[i] : String(i + 1);
     const avatar = document.createElement("span");
     avatar.className = "qz-rank-avatar";
-    avatar.textContent = String(row.name || "?").trim().charAt(0) || "?";
+    avatar.textContent = Array.from(String(row.name || "?").trim())[0] || "?";
     const name = document.createElement("span");
     name.className = "qz-rank-name";
     name.textContent = row.name;
@@ -686,7 +686,7 @@
     crown.textContent = TOP_MEDIAS[place];
     const avatar = document.createElement("span");
     avatar.className = "qz-podium-avatar";
-    avatar.textContent = String(row.name || "?").trim().charAt(0) || "?";
+    avatar.textContent = Array.from(String(row.name || "?").trim())[0] || "?";
     const name = document.createElement("span");
     name.className = "qz-podium-name";
     name.textContent = row.name;
