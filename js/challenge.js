@@ -45,6 +45,7 @@
   const myRankEl = document.getElementById("quizMyRank");
   const streakEl = document.getElementById("quizStreak");
   const streakNumEl = document.getElementById("quizStreakNum");
+  const streakLabelEl = document.getElementById("quizStreakLabel");
   const dailyQEl = document.getElementById("quizDailyQ");
   const dailyOptsEl = document.getElementById("quizDailyOpts");
   const dailyFbEl = document.getElementById("quizDailyFb");
@@ -616,7 +617,8 @@
     let count = Number(st.count) || 0;
     if (st.last !== today && st.last !== dayKey(y)) count = 0;
     if (streakNumEl) streakNumEl.textContent = String(count);
-    if (streakEl) streakEl.hidden = count < 2;
+    if (streakLabelEl) streakLabelEl.textContent = count === 1 ? "يوم — كمّل بكرة" : "أيام متتالية";
+    if (streakEl) streakEl.hidden = count < 1;
   }
 
   /* ------------------------- أفضل نتيجة لكل مستوى */
