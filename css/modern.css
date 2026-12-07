@@ -1351,6 +1351,8 @@ body { line-height: 1.78; }
   background: rgba(245, 158, 11, .12);
   border-color: rgba(245, 158, 11, .32);
   font-variant-numeric: tabular-nums;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 .qz-timer {
   display: inline-flex;
@@ -1393,6 +1395,7 @@ body { line-height: 1.78; }
 .qz-timebar.is-low span { background: linear-gradient(90deg, #f59e0b, #ef4444); }
 
 /* نقاط تقدم الأسئلة */
+.qz-dots:empty { display: none; }
 .qz-dots {
   display: flex;
   gap: 6px;
@@ -1455,7 +1458,7 @@ body { line-height: 1.78; }
 .qz-hero p {
   position: relative;
   margin: 0;
-  max-width: 62ch;
+  max-width: min(62ch, 100%);
   font-size: 14.5px;
   line-height: 1.85;
   color: rgba(255, 255, 255, .9);
@@ -1479,7 +1482,7 @@ body { line-height: 1.78; }
   border: 1px solid rgba(255, 255, 255, .22);
   backdrop-filter: blur(4px);
 }
-.qz-hero-facts strong { font-size: 19px; font-weight: 900; line-height: 1.1; }
+.qz-hero-facts strong { font-size: 19px; font-weight: 900; line-height: 1.1; direction: ltr; unicode-bidi: isolate; }
 .qz-hero-facts span { font-size: 11.5px; color: rgba(255, 255, 255, .85); }
 
 .qz-cta {
@@ -1693,7 +1696,6 @@ body { line-height: 1.78; }
 .qz-ring circle { fill: none; stroke-width: 10; stroke-linecap: round; }
 .qz-ring-track { stroke: color-mix(in srgb, var(--text) 9%, transparent); }
 .qz-ring-meter {
-  stroke: url(#none);
   stroke: #10b981;
   stroke-dasharray: 326.7;
   stroke-dashoffset: 326.7;
@@ -1718,7 +1720,7 @@ body { line-height: 1.78; }
 .qz-ring-inner span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .qz-result-text {
   margin: 0;
-  max-width: 46ch;
+  max-width: min(44ch, 100%);
   font-size: 15px;
   font-weight: 700;
   line-height: 1.8;

@@ -326,12 +326,16 @@
   function setBar() {
     if (stepEl) stepEl.textContent = "سؤال " + Math.min(index + 1, ROUND) + " من " + ROUND;
     if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
-    if (qNumEl) qNumEl.textContent = "السؤال " + Math.min(index + 1, ROUND) + " من " + ROUND;
+    if (qNumEl) qNumEl.textContent = (currentLevel === "daily" ? "تحدي اليوم" : "جولة " + LEVEL_LABEL(currentLevel)) + " · " + ROUND + " أسئلة";
     paintDots();
   }
 
   function LEVEL_SECONDS(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l.seconds; }
-  function LEVEL_LABEL(id) { const l = LEVELS.find((x) => x.id === id) || LEVELS[1]; return l ? l.label : "مختلطة"; }
+  function LEVEL_LABEL(id) {
+    if (id === "all") return "مختلطة";
+    const l = LEVELS.find((x) => x.id === id);
+    return l ? l.label : "مختلطة";
+  }
 
   function stopTimer() {
     if (timerId) clearInterval(timerId);
@@ -418,8 +422,10 @@
     });
     const isRight = picked === correct;
     if (isRight) score += 1;
-    if (dotsEl && dotsEl.children[index] && !isRight) dotsEl.children[index].classList.add("is-wrong");
-    if (dotsEl) Array.from(dotsEl.children).forEach((d, i) => d.classList.remove("is-now"));
+    if (dotsEl && dotsEl.children[index]) {
+      dotsEl.children[index].classList.remove("is-now");
+      dotsEl.children[index].classList.add(isRight ? "is-done" : "is-wrong");
+    }
     if (scoreEl) scoreEl.textContent = score + " / " + ROUND;
     if (feedbackEl) {
       feedbackEl.hidden = false;
