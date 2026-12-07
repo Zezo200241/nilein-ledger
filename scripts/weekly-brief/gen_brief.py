@@ -13,6 +13,7 @@ import json
 import os
 import re
 import sys
+import time
 import html
 import urllib.request
 import urllib.error
@@ -97,6 +98,78 @@ SOURCES = [
         "google": True,
     },
     {
+        "name": "الجامعات السودانية",
+        "url": GOOGLE_NEWS % urllib.parse.quote("الجامعات السودانية when:14d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 5,
+        "google": True,
+        "max_age": 14,
+    },
+    {
+        "name": "تصنيف الجامعات",
+        "url": GOOGLE_NEWS % urllib.parse.quote("تصنيف الجامعات when:21d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 21,
+    },
+    {
+        "name": "جامعة الخرطوم",
+        "url": GOOGLE_NEWS % urllib.parse.quote("جامعة الخرطوم when:30d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 5,
+        "google": True,
+        "max_age": 30,
+    },
+    {
+        "name": "جامعات السودان",
+        "url": GOOGLE_NEWS % urllib.parse.quote("جامعات السودان when:30d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 30,
+    },
+    {
+        "name": "التعليم العالي في السودان",
+        "url": GOOGLE_NEWS % urllib.parse.quote("التعليم العالي السودان when:14d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 14,
+    },
+    {
+        "name": "تصنيف QS",
+        "url": GOOGLE_NEWS % urllib.parse.quote("تصنيف QS when:30d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 3,
+        "google": True,
+        "max_age": 30,
+    },
+    {
+        "name": "تصنيف التايمز",
+        "url": GOOGLE_NEWS % urllib.parse.quote("تصنيف التايمز للجامعات when:40d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 3,
+        "google": True,
+        "max_age": 40,
+    },
+    {
+        "name": "تصنيف الجامعات السودانية",
+        "url": GOOGLE_NEWS % urllib.parse.quote("تصنيف الجامعات السودانية when:60d"),
+        "topic": "unis",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 60,
+    },
+    {
         "name": "المعايير المحاسبية",
         "url": GOOGLE_NEWS % urllib.parse.quote("المعايير الدولية للتقرير المالي when:30d"),
         "topic": "profession",
@@ -132,6 +205,15 @@ PROF_HINTS = ["محاسب", "محاسبة قانونية", "مراجع", "مرا
               "audit", "tax", "bookkeep", "erp", "payroll", "software",
               "ai ", "artificial intelligence", "automation"]
 
+# الجامعات والتصنيفات
+UNI_SUDAN = ["السودان", "سوداني", "الخرطوم", "النيلين", "كرري", "الفاشر", "أم درمان",
+             "الجزيرة", "شندي", "بخت الرضا", "الأحفاد", "الدلنج", "القضارف", "كسلا"]
+UNI_RANK = ["qs", "التايمز", "the", "شنغهاي", "تصنيف عالمي", "تصنيف عربي",
+            "ويبومتريكس", "webometrics", "افضل الجامعات", "أفضل الجامعات"]
+UNI_HINTS = ["جامعة", "جامعات", "التعليم العالي", "قبول", "تسجيل", "منح دراسية",
+             "منحة", "اعتماد أكاديمي", "كلية", "تصنيف الجامعات", "ترتيب الجامعات",
+             "qs", "شنغهاي", "التايمز", "ranking", "ويبومتريكس"]
+
 # أخبار سياسية/أمنية لا تناسب بريفاً أكاديمياً
 POLITICS_BLOCK = ["حرب", "البرهان", "حميدتي", "الدعم السريع", "الجيش", "معارك",
                   "قتال", "غزة", "إسرائيل", "الاحتلال", "انتخابات", "متظاهر",
@@ -142,7 +224,7 @@ BLOCK_WORDS = ["died", "dies", "death", "obituary", "funeral", "tributes", "kill
 BLOCK_SOURCES = ["facebook", "youtube", "x", "twitter", "instagram", "tiktok"]
 
 MAX_AGE_DAYS = 9
-MAX_CANDIDATES = 9
+MAX_CANDIDATES = 12
 
 
 # ---------------------------------------------------------------- helpers
@@ -240,14 +322,30 @@ def parse_feed(source, blob):
 
 def fetch_all():
     def one(src):
-        try:
-            return parse_feed(src, http_get(src["url"], timeout=25))
-        except Exception as exc:
-            print("  ! تعذر جلب", src["name"], ":", exc, file=sys.stderr)
-            return []
+        for wait in (0, 6, 15):
+            if wait:
+                time.sleep(wait)
+            try:
+                return parse_feed(src, http_get(src["url"], timeout=25))
+            except urllib.error.HTTPError as exc:
+                if exc.code == 429 and wait != 15:
+                    print("  … تجاوز حد الطلبات على", src["name"], "— إعادة المحاولة", file=sys.stderr)
+                    continue
+                print("  ! تعذر جلب", src["name"], ":", exc, file=sys.stderr)
+                return []
+            except Exception as exc:
+                print("  ! تعذر جلب", src["name"], ":", exc, file=sys.stderr)
+                return []
+        return []
 
-    with ThreadPoolExecutor(max_workers=len(SOURCES)) as pool:
-        chunks = list(pool.map(one, SOURCES))
+    # المصادر العادية بالتوازي، وجوجل نيوز بالتقسيط لتفادي 429
+    normal = [s for s in SOURCES if not s.get("google")]
+    google = [s for s in SOURCES if s.get("google")]
+    with ThreadPoolExecutor(max_workers=max(1, len(normal))) as pool:
+        chunks = list(pool.map(one, normal))
+    for src in google:
+        chunks.append(one(src))
+        time.sleep(1.5)
 
     now = datetime.now(timezone.utc)
     fresh, seen = [], set()
@@ -272,7 +370,14 @@ def fetch_all():
             if not any(k.lower() in blob for k in KEYWORDS):
                 continue
 
-            if it["topic"] == "sudan":
+            if it["topic"] == "unis":
+                if re.search(r"إعفاء|تعيين وزير|رئيس الوزراء|مجلس الوزراء|وزير الصحة|وزراء|حكومة|سياسي", blob):
+                    continue
+                if not any(h.lower() in blob for h in UNI_HINTS):
+                    continue
+                if not (any(h in blob for h in UNI_SUDAN) or any(h in blob for h in UNI_RANK)):
+                    continue
+            elif it["topic"] == "sudan":
                 if not any(h in blob for h in ECON_HINTS):
                     continue
                 # الجزيرة نت (اقتصاد عام): نقبل فقط ما يخص السودان
@@ -288,6 +393,9 @@ def fetch_all():
         hits = sum(1 for k in KEYWORDS if k.lower() in blob)
         econ = sum(1 for h in ECON_HINTS if h in blob) if it["topic"] == "sudan" else 0
         prof = sum(1 for h in PROF_HINTS if h.lower() in blob) if it["topic"] == "profession" else 0
+        uni = sum(1 for h in UNI_HINTS if h.lower() in blob) if it["topic"] == "unis" else 0
+        if it["topic"] == "unis" and any(h in blob for h in UNI_SUDAN):
+            uni += 4
         recency = 0
         if it["published"]:
             try:
@@ -295,7 +403,7 @@ def fetch_all():
                 recency = max(0, 96 - age) / 24
             except Exception:
                 pass
-        return hits + econ * 2 + prof * 2 + it["weight"] + recency
+        return hits + econ * 2 + prof * 2 + uni * 2 + it["weight"] + recency
 
     fresh.sort(key=score, reverse=True)
 
@@ -332,17 +440,19 @@ PROMPT_TEMPLATE = """أنت محرر محتوى أكاديمي لمنصة طلا
 مهنة ومعايير
 مهارات وسوق العمل
 اقتصاد السودان
+الجامعات والتصنيفات
 
 لكل قسم: من نقطة إلى نقطتين تبدأ كل واحدة بـ«• »، وفي نهاية كل نقطة اسم المصدر بالعربية بين قوسين كما هو مكتوب في القائمة (مثلاً: الجزيرة نت، سودان اندبندنت، أكونتينغ ويب).
 
 قواعد صارمة:
 - استخدم فقط الأخبار الموجودة في القائمة أدناه، وضع كل خبر في القسم الأنسب له.
 - اذكر فقط الأقسام التي لديها أخبار فعلاً؛ احذف القسم الذي لا يوجد له خبر (لا تكتب «لا يوجد»).
-- 3 نقاط إلى 5 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة). اجعل لكل قسم نقطتين إن توفرت مادة كافية.
+- 4 نقاط إلى 6 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة). اجعل لكل قسم نقطتين إن توفرت مادة كافية.
 - كل نقطة لها مصدر واحد فقط بين قوسين؛ إن ورد الخبر من أكثر من جهة فاختر واحدة.
 - اكتب كل النص بالعربية. لا تكتب أي جملة إنجليزية، ولا تنسخ العنوان الأصلي كما هو، ولا تكتب اسم المصدر بحروف إنجليزية.
 - ركّز على الجانب الاقتصادي والمالي والعملي: أسعار العملات، البنوك، التضخم، الميزانية، الضرائب، الزمالات، الشهادات، سوق العمل.
 - في قسم «اقتصاد السودان» لا تدخل أخباراً سياسية أو أمنية: اقتصادية فقط (سعر الدولار/الجنيه، البنوك، التضخم، الميزانية، الصادرات، الضرائب).
+- في قسم «الجامعات والتصنيفات»: أخبار الجامعات السودانية (قبول، تسجيل، امتحانات، قرارات تعليم عالي) وتصنيفات الجامعات العالمية والإقليمية (QS، التايمز، شنغهاي)، بلا أخبار سياسية.
 - لا تذكر تواريخ أو روابط أو أرقاماً غير موجودة في الخبر، ولا تخترع تفاصيل.
 - اكتب الأرقام بالأرقام كما وردت (مثال: 3.14 مليار دولار، معيار IFRS 18)، ولا تحوّلها إلى كلمات.
 - إن كان اسم المصدر إنجليزياً فاكتبه بالعربية المختصرة (Dabanga ← دبنقا، Reuters ← رويترز).
@@ -382,19 +492,47 @@ def call_gemini(env, prompt, temperature=0.5):
             },
         },
     }
-    status, data, _ = http_json(url, method="POST", payload=payload, timeout=90)
-    if status != 200:
-        raise RuntimeError("Gemini HTTP %s: %s" % (status, str(data)[:400]))
-    text = data["candidates"][0]["content"]["parts"][0]["text"]
-    return json.loads(text), data.get("usageMetadata", {})
+    last = None
+    for wait in (0, 8, 20):
+        if wait:
+            time.sleep(wait)
+        status, data, _ = http_json(url, method="POST", payload=payload, timeout=90)
+        if status == 200:
+            text = data["candidates"][0]["content"]["parts"][0]["text"]
+            return json.loads(text), data.get("usageMetadata", {})
+        last = (status, data)
+        if status not in (429, 500, 502, 503, 504):
+            break
+        print("  … ردّ الخادم %s، إعادة المحاولة" % status)
+    raise RuntimeError("Gemini HTTP %s: %s" % (last[0], str(last[1])[:400]))
 
 
-SECTION_TITLES = ["مهنة ومعايير", "مهارات وسوق العمل", "اقتصاد السودان"]
+AR_SOURCES = {
+    "accountingweb": "أكونتينغ ويب",
+    "economy news": "الاقتصادي نيوز",
+    "dabanga": "دبنقا",
+    "sudan tribune": "سودان تريبيون",
+    "al jazeera": "الجزيرة",
+    "reuters": "رويترز",
+    "bloomberg": "بلومبرغ",
+    "cnbc": "سي إن بي سي",
+}
+
+
+def ar_clean(text):
+    for en, ar in AR_SOURCES.items():
+        text = re.sub(r"\(\s*" + re.escape(en) + r"\s*\)", "(" + ar + ")", text, flags=re.I)
+    # أي قوس لا يزال فيه حروف لاتينية يُحذف
+    text = re.sub(r"\([^()]*[A-Za-z][^()]*\)", "", text)
+    return re.sub(r"[ \t]{2,}", " ", text)
+
+
+SECTION_TITLES = ["مهنة ومعايير", "مهارات وسوق العمل", "اقتصاد السودان", "الجامعات والتصنيفات"]
 
 
 def validate(parsed):
     problems = []
-    body = (parsed.get("body") or "").strip()
+    body = ar_clean((parsed.get("body") or "").strip())
     if len(body) < 300:
         problems.append("النص قصير جداً (%d حرفاً)" % len(body))
     if len(body) > 2600:
@@ -402,9 +540,9 @@ def validate(parsed):
     if not any(sec in body for sec in SECTION_TITLES):
         problems.append("لا يوجد أي عنوان قسم")
     bullets = body.count("•")
-    if bullets < 3:
+    if bullets < 4:
         problems.append("نقاط قليلة (%d)" % bullets)
-    if bullets > 6:
+    if bullets > 7:
         problems.append("نقاط كثيرة (%d)" % bullets)
     if "http" in body:
         problems.append("يحتوي روابط")
@@ -443,6 +581,21 @@ def save_draft(env, body, news, meta):
         "x-brief-key": env.get("BRIEF_TOKEN", ""),
         "Prefer": "return=minimal",
     }
+    # 1) دالة الاستبدال (تحذف مسودة الأسبوع الآلية ثم تكتب الجديدة)
+    rpc = env["SUPABASE_URL"].rstrip("/") + "/rest/v1/rpc/ai_brief_repl"
+    st, dt, _ = http_json(rpc, method="POST", payload={
+        "p_secret": env.get("BRIEF_TOKEN", ""),
+        "p_title": title,
+        "p_body": body,
+        "p_week": week_start,
+        "p_stats": payload["stats"],
+    }, headers={"apikey": key, "Authorization": "Bearer " + key})
+    if st in (200, 204):
+        return 200, dt, week_start, title
+    if st not in (404, 405):
+        print("  ! دالة الاستبدال ردّت:", st, str(dt)[:200], file=sys.stderr)
+
+    # 2) الإدراج المباشر (بدون حذف)
     status, data, _ = http_json(url, method="POST", payload=payload, headers=headers)
     return status, data, week_start, title
 
@@ -482,6 +635,7 @@ def main():
         print("فشل التوليد:", problems)
         return 3
 
+    body = re.sub(r"(?<=[\u0600-\u06FF])\d+(?=[\u0600-\u06FF])", "", body)
     print("\n=== النص ===\n" + body + "\n")
     print("tokens:", meta)
 

@@ -654,6 +654,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       "• ",
       "",
       "اقتصاد السودان",
+      "• ",
+      "",
+      "الجامعات والتصنيفات",
       "• "
     ].join("\n");
     if (el.title) el.title.value = "بريف الأسبوع — " + briefDateText(new Date());
