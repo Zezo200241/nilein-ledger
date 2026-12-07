@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="لعبة تحدي المحاسب لطلاب محاسبة النيلين: خمسة أسئلة سريعة ولوحة متصدرين.">
+  <link rel="canonical" href="https://acc-batch33.onrender.com/challenge.html">
+  <title>تحدي المحاسب — ركن الطلاب | محاسبة النيلين</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("neelain-theme") ||
+          ((window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="css/styles.css?v=v38-corner">
+  <link rel="stylesheet" href="css/polish.css?v=v38-corner">
+  <link rel="stylesheet" href="css/modern.css?v=v38-corner">
+  <link rel="manifest" href="/manifest.json">
+</head>
+<body>
+  <header class="site-header" id="top">
+    <nav class="navbar container" aria-label="التنقل الرئيسي">
+      <a class="brand" href="index.html" aria-label="محاسبة النيلين - الرئيسية">
+        <span class="brand-mark"><svg class="brand-calc-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="8" y="6" width="48" height="52" rx="14" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.08"/>
+        <rect x="16" y="13" width="32" height="17" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
+        <text x="32" y="25.5" text-anchor="middle" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="13.5" letter-spacing="-0.04em">33</text>
+        <rect x="16" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+        <rect x="27.75" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+        <rect x="39.5" y="35" width="8.5" height="6.5" rx="2" fill="#34d399"/>
+        <rect x="16" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+        <rect x="27.75" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+        <rect x="39.5" y="44.5" width="8.5" height="6.5" rx="2" fill="#38bdf8"/>
+      </svg></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">الرئيسية</a>
+        <a href="students.html">ركن الطلاب</a>
+        <a href="challenge.html">تحدي المحاسب</a>
+        <a href="wall.html">جدار الدفعة</a>
+        <a href="index.html#library">المكتبة</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-button" id="themeToggle" aria-label="تبديل الوضع الليلي" title="تبديل المظهر"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+
+    <section class="section container nx-page-head">
+      <nav class="nx-crumb" aria-label="مسار التصفح"><a href="index.html">الرئيسية</a><span>/</span><a href="students.html">ركن الطلاب</a><span>/</span><strong>تحدي المحاسب</strong></nav>
+      <span class="eyebrow"><i></i> مساحة ترفيهية</span>
+      <div class="nx-head-row">
+        <h1 id="challengeTitle">تحدي المحاسب</h1>
+        <span class="heading-chip" id="challengeBest">أفضل نتيجة: —</span>
+      </div>
+      <p>خمسة أسئلة عشوائية في المحاسبة والاقتصاد، 15 ثانية لكل سؤال، ولوحة متصدرين تُحفظ عبر الجولات.</p>
+    </section>
+    <!-- مساحة ترفيهية: تحدي المحاسب -->
+    <section class="section container nx-game-section" id="challenge" aria-labelledby="challengeTitle">
+      <div class="nx-quiz-card reveal" id="quizCard">
+        <div class="nx-quiz-bar">
+          <span class="nx-quiz-step" id="quizStep">5 أسئلة · 15 ثانية للسؤال</span>
+          <span class="nx-quiz-timer" id="quizTimer" hidden>15</span>
+          <span class="nx-quiz-score" id="quizScore">0 / 5</span>
+        </div>
+
+        <div class="nx-quiz-intro" id="quizIntro">
+          <p>جاهز تقيس سرعتك في القيد والمعادلة والمصطلحات؟ الجولة عشوائية من بنك الأسئلة، وكل جولة أسئلتها مختلفة.</p>
+          <button class="button button-primary" type="button" id="quizStartBtn">ابدأ التحدي ←</button>
+          <p class="nx-quiz-hint">نتيجتك تُسجَّل في لوحة المتصدرين بالاسم الذي تختاره بعد الجولة.</p>
+        </div>
+
+        <div class="nx-quiz-play" id="quizPlay" hidden>
+          <p class="nx-quiz-question" id="quizQuestion"></p>
+          <div class="nx-quiz-options" id="quizOptions"></div>
+          <p class="nx-quiz-feedback" id="quizFeedback" hidden></p>
+          <button class="button button-primary" type="button" id="quizNextBtn" hidden>التالي ←</button>
+        </div>
+
+        <div class="nx-quiz-result" id="quizResult" hidden>
+          <div class="nx-quiz-result-score"><strong id="quizFinalScore">0</strong><span>من 5</span></div>
+          <p id="quizResultText"></p>
+          <form class="nx-quiz-save" id="quizSaveForm">
+            <label for="quizName">اسمك في لوحة الصدارة</label>
+            <input id="quizName" maxlength="20" required autocomplete="nickname" placeholder="مثال: محمد ع.">
+            <button class="button button-primary" type="submit" id="quizSaveBtn">سجّل نتيجتي</button>
+          </form>
+          <button class="button button-quiet button-sm" type="button" id="quizAgainBtn">جولة أخرى</button>
+        </div>
+      </div>
+
+      <div class="nx-quiz-board reveal">
+        <div class="nx-board-head">
+          <div>
+            <span class="eyebrow"><i></i> صدارة التحدي</span>
+            <h3>لوحة المتصدرين</h3>
+          </div>
+          <div class="leaderboard-tabs" id="quizTabs">
+            <button type="button" class="lb-tab active" data-quiz-period="week">هذا الأسبوع</button>
+            <button type="button" class="lb-tab" data-quiz-period="all">الكل</button>
+          </div>
+        </div>
+        <ol class="nx-quiz-list" id="quizBoard"><li class="nx-loading">جارٍ تحميل النتائج...</li></ol>
+      </div>
+    </section>
+
+
+  </main>
+
+  <footer class="site-footer" id="footer">
+    <div class="container footer-inner footer-inner-balanced">
+      <a class="brand footer-brand" href="index.html"><span class="brand-copy"><strong>محاسبة النيلين</strong><small>الدفعة 33</small></span></a>
+      <div class="footer-center-stack">
+        <p class="footer-tagline">صُنع بحب لطلاب محاسبة النيلين – الدفعة 33</p>
+      </div>
+      <div class="footer-meta"><a class="back-home" href="students.html">ركن الطلاب</a></div>
+    </div>
+    <div class="container footer-bottom"><span>© <span id="yearNow">2026</span> محاسبة النيلين</span><span>معاً نحو التميز</span></div>
+  </footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+<script src="js/supabase-config.js?v=v38-corner"></script>
+<script src="js/corner.js?v=v38-corner"></script>
+  <script src="js/challenge.js?v=v38-corner"></script>
+
+</body>
+</html>

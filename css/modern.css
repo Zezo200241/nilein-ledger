@@ -1054,3 +1054,168 @@ body { line-height: 1.78; }
   .nx-quiz-card { padding: 16px; }
   .nx-wall-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
+
+/* ===== 17) ركن الطلاب: صفحة رئيسية + صفحات مستقلة + إعجابات الجدار ===== */
+.nx-page-head {
+  padding-top: 34px;
+  display: grid;
+  gap: 8px;
+  scroll-margin-top: 160px;
+}
+.nx-page-head h1 { margin: 4px 0 0; font-size: clamp(26px, 4vw, 38px); line-height: 1.35; }
+.nx-page-head > p { margin: 0; color: var(--muted); max-width: 62ch; line-height: 1.85; }
+
+.nx-crumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.nx-crumb a { color: var(--primary); text-decoration: none; }
+.nx-crumb a:hover { text-decoration: underline; }
+.nx-crumb strong { color: var(--text); font-weight: 700; }
+
+.nx-corner-hero {
+  padding-top: 42px;
+  display: grid;
+  gap: 10px;
+}
+.nx-corner-hero h1 { margin: 4px 0 0; font-size: clamp(30px, 5vw, 46px); line-height: 1.3; }
+.nx-corner-hero p { margin: 0; color: var(--muted); max-width: 66ch; line-height: 1.9; font-size: 16px; }
+
+.nx-corner-pills { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.nx-corner-pills span {
+  font-size: 12.5px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+  color: var(--primary);
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, transparent);
+}
+
+.nx-corner-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  gap: 18px;
+}
+
+.nx-corner-card {
+  --nx-tint: 16, 185, 129;
+  position: relative;
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 24px;
+  border-radius: var(--nx-radius);
+  border: 1px solid var(--nx-hairline);
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(var(--nx-tint), .16), transparent 60%),
+    var(--nx-glass-strong);
+  box-shadow: var(--nx-shadow-soft);
+  text-decoration: none;
+  color: var(--text);
+  overflow: hidden;
+  transition: transform .22s var(--nx-ease), box-shadow .22s var(--nx-ease), border-color .22s;
+}
+.nx-corner-card:hover { transform: translateY(-4px); box-shadow: var(--nx-shadow-lift); border-color: rgba(var(--nx-tint), .45); }
+.nx-corner-wall { --nx-tint: 56, 189, 248; }
+
+.nx-corner-icon {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 18px;
+  background: rgba(var(--nx-tint), .16);
+  color: rgb(var(--nx-tint));
+  margin-bottom: 4px;
+}
+.nx-corner-icon svg { width: 28px; height: 28px; }
+
+.nx-corner-card h2 { margin: 0; font-size: 22px; }
+.nx-corner-card p { margin: 0; color: var(--muted); line-height: 1.85; font-size: 14.5px; }
+
+.nx-corner-list { margin: 4px 0 0; padding: 0 18px 0 0; display: grid; gap: 6px; list-style: none; }
+.nx-corner-list li { position: relative; font-size: 13.5px; color: var(--muted); padding-inline-start: 16px; }
+.nx-corner-list li::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: .55em;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--nx-tint));
+}
+
+.nx-corner-go {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  color: rgb(var(--nx-tint));
+  font-size: 14.5px;
+}
+.nx-corner-go i { font-style: normal; transition: transform .3s var(--nx-ease); }
+.nx-corner-card:hover .nx-corner-go i { transform: translateX(-4px); }
+
+.nav-links a.active { color: var(--primary); font-weight: 800; }
+
+.nx-wall-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+.nx-like-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  background: color-mix(in srgb, var(--surface) 90%, transparent);
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .16s var(--nx-ease), background .16s, color .16s, border-color .16s;
+}
+.nx-like-btn svg { width: 16px; height: 16px; }
+.nx-like-btn:hover { transform: translateY(-1px); border-color: rgba(239, 68, 68, .45); color: #e11d48; }
+.nx-like-btn.is-liked { background: rgba(239, 68, 68, .12); border-color: rgba(239, 68, 68, .5); color: #e11d48; }
+.nx-like-btn.is-liked svg { fill: #e11d48; stroke: #e11d48; }
+.nx-like-btn.is-busy { opacity: .65; }
+.nx-like-btn[disabled] { cursor: default; }
+
+/* بطاقة ركن الطلاب في شبكة الوصول السريع */
+.nx-bento-card.nx-card-corner {
+  --nx-tint: 236, 72, 153;
+  grid-column: span 12;
+  min-height: 148px;
+  background:
+    radial-gradient(90% 140% at 100% 0%, rgba(var(--nx-tint), .18), transparent 62%),
+    color-mix(in srgb, var(--surface) 84%, transparent);
+}
+
+.nx-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 2px 0 2px;
+}
+.nx-head-row h1 { margin: 0; }
+@media (max-width: 620px) {
+  .nx-head-row { align-items: flex-start; }
+  .nx-head-row h1 { font-size: 26px; }
+}
