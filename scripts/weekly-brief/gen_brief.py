@@ -56,6 +56,62 @@ SOURCES = [
         "weight": 4,
     },
     {
+        "name": "سودانايل",
+        "url": "https://sudanile.com/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 5,
+        "max_age": 10,
+    },
+    {
+        "name": "سودافاكس",
+        "url": "https://www.sudafax.com/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 5,
+        "max_age": 10,
+    },
+    {
+        "name": "تاق برس",
+        "url": "https://tagpress.net/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 4,
+        "max_age": 10,
+    },
+    {
+        "name": "كوش نيوز",
+        "url": "https://kushnews.net/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 4,
+        "max_age": 10,
+    },
+    {
+        "name": "النيلين",
+        "url": "https://alnilin.com/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 4,
+        "max_age": 10,
+    },
+    {
+        "name": "دبنقا",
+        "url": "https://www.dabangasudan.org/ar/feed",
+        "topic": "sudan",
+        "categories": None,
+        "weight": 4,
+        "max_age": 10,
+    },
+    {
+        "name": "وزارة التعليم العالي",
+        "url": "https://mohe.gov.sd/feed",
+        "topic": "unis",
+        "categories": None,
+        "weight": 4,
+        "max_age": 45,
+    },
+    {
         "name": "الجزيرة نت",
         "url": "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9",
         "topic": "sudan",
@@ -206,6 +262,7 @@ PROF_HINTS = ["محاسب", "محاسبة قانونية", "مراجع", "مرا
               "ai ", "artificial intelligence", "automation"]
 
 # الجامعات والتصنيفات
+SUDAN_UNI_SOURCES = {"وزارة التعليم العالي"}
 UNI_SUDAN = ["السودان", "سوداني", "الخرطوم", "النيلين", "كرري", "الفاشر", "أم درمان",
              "الجزيرة", "شندي", "بخت الرضا", "الأحفاد", "الدلنج", "القضارف", "كسلا"]
 UNI_RANK = ["qs", "التايمز", "the", "شنغهاي", "تصنيف عالمي", "تصنيف عربي",
@@ -220,7 +277,10 @@ POLITICS_BLOCK = ["حرب", "البرهان", "حميدتي", "الدعم الس
                   "اعتقال", "محكمة جنايات", "جنائي", "اغتيال", "تفجير", "هجوم",
                   "ضحايا", "مجاعة", "لاجئ", "نازح", "السلام", "وساطة"]
 BLOCK_WORDS = ["died", "dies", "death", "obituary", "funeral", "tributes", "killed",
-               "توفي", "وفاة", "جنازة", "عزاء"]
+               "توفي", "وفاة", "جنازة", "عزاء",
+               # أخبار ضبط ومخالفات لا تناسب بريفاً مهنياً
+               "مباحث", "تموين", "فاسد", "منتهي الصلاحية", "مهرب", "تهريب",
+               "جريمة", "سرقة", "ضبط كميات", "مخالفات"]
 BLOCK_SOURCES = ["facebook", "youtube", "x", "twitter", "instagram", "tiktok"]
 
 MAX_AGE_DAYS = 9
@@ -367,7 +427,7 @@ def fetch_all():
             blob = (it["title"] + " " + it["summary"]).lower()
             if any(w in blob for w in BLOCK_WORDS) or any(w in blob for w in POLITICS_BLOCK):
                 continue
-            if not any(k.lower() in blob for k in KEYWORDS):
+            if it["topic"] != "unis" and not any(k.lower() in blob for k in KEYWORDS):
                 continue
 
             if it["topic"] == "unis":
@@ -376,7 +436,7 @@ def fetch_all():
                 if not any(h.lower() in blob for h in UNI_HINTS):
                     continue
                 # التصنيفات تخص الطالب السوداني فقط: لا بد من ذكر السودان/جامعاته
-                if not any(h in blob for h in UNI_SUDAN):
+                if it["source"] not in SUDAN_UNI_SOURCES and not any(h in blob for h in UNI_SUDAN):
                     continue
             elif it["topic"] == "sudan":
                 if not any(h in blob for h in ECON_HINTS):
@@ -448,7 +508,7 @@ PROMPT_TEMPLATE = """أنت محرر محتوى أكاديمي لمنصة طلا
 قواعد صارمة:
 - استخدم فقط الأخبار الموجودة في القائمة أدناه، وضع كل خبر في القسم الأنسب له.
 - اذكر فقط الأقسام التي لديها أخبار فعلاً؛ احذف القسم الذي لا يوجد له خبر (لا تكتب «لا يوجد»).
-- 4 نقاط إلى 6 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة). اجعل لكل قسم نقطتين إن توفرت مادة كافية.
+- 5 نقاط إلى 7 نقاط إجمالاً، ونقطتان لكل قسم إن توفرت له أخبار كافية (ولا تختلق أخباراً)، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة). اجعل لكل قسم نقطتين إن توفرت مادة كافية.
 - كل نقطة لها مصدر واحد فقط بين قوسين؛ إن ورد الخبر من أكثر من جهة فاختر واحدة.
 - اكتب كل النص بالعربية. لا تكتب أي جملة إنجليزية، ولا تنسخ العنوان الأصلي كما هو، ولا تكتب اسم المصدر بحروف إنجليزية.
 - ركّز على الجانب الاقتصادي والمالي والعملي: أسعار العملات، البنوك، التضخم، الميزانية، الضرائب، الزمالات، الشهادات، سوق العمل.
@@ -549,8 +609,8 @@ def validate(parsed):
     if not any(sec in body for sec in SECTION_TITLES):
         problems.append("لا يوجد أي عنوان قسم")
     bullets = body.count("•")
-    if bullets < 4:
-        problems.append("نقاط قليلة (%d)" % bullets)
+    if bullets < 5:
+        problems.append("نقاط قليلة (%d) — المطلوب 5 على الأقل" % bullets)
     if bullets > 7:
         problems.append("نقاط كثيرة (%d)" % bullets)
     if "http" in body:
