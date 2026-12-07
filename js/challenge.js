@@ -29,16 +29,24 @@
   const boardEl = document.getElementById("quizBoard");
   const tabsEl = document.getElementById("quizTabs");
   const bestChip = document.getElementById("challengeBest");
+  const badgesBox = document.getElementById("quizBadges");
 
   const ROUND = 10;
   const LEVELS = [
     { id: "easy", label: "سهلة", seconds: 20 },
     { id: "mid", label: "متوسطة", seconds: 15 },
-    { id: "hard", label: "صعبة", seconds: 12 }
+    { id: "hard", label: "صعبة", seconds: 12 },
+    { id: "daily", label: "تحدي اليومي", seconds: 15 }
   ];
   const COMPOSITION = { easy: 4, mid: 3, hard: 3 };
   const DEFAULT_LEVEL = "mid";
   const BEST_KEY = "nilein_quiz_best_v1";
+  const BADGES_KEY = "nilein_quiz_badges_v1";
+  const BADGES = [
+    { id: "perfect", icon: "🏆", label: "محاسب الدفعة", desc: "10/10 في تحدي المحاسب" },
+    { id: "sharp", icon: "💪", label: "محاسب ماهر", desc: "7+ نقطة في جولة" },
+    { id: "steady", icon: "📖", label: "محاسب مسترشق", desc: "2+ نقطة في جولة" }
+  ];
 
   let db = null;
   try {
@@ -383,6 +391,45 @@
     else paintQuestion();
   }
 
+  function evaluateBadges(sc) {
+    let record = {};
+    try { record = JSON.parse(localStorage.getItem(BADGES_KEY) || "{}"); } catch (_) { record = {}; }
+    const earnedIds = [];
+    for (const b of BADGES) {
+      const ok = b.id === "perfect" ? (sc === ROUND) : (b.id === "sharp" ? (sc >= 7) : (sc >= 2));
+      if (ok && !record[b.id]) {
+        record[b.id] = { at: Date.now(), score: sc };
+        earnedIds.push(b.id);
+      }
+    }
+    try { localStorage.setItem(BADGES_KEY, JSON.stringify(record)); } catch (_) {}
+    paintBadges(record);
+    return earnedIds;
+  }
+
+  function paintBadges(record) {
+    const box = document.getElementById("quizBadges");
+    const grid = document.getElementById("quizBadgesGrid");
+    if (!box || !grid) return;
+    box.hidden = false;
+    grid.innerHTML = "";
+    for (const b of BADGES) {
+      const el = document.createElement("div");
+      el.className = "nx-quiz-badge" + (record[b.id] ? "" : " is-locked");
+      const icon = document.createElement("span");
+      icon.className = "nx-quiz-badge-icon";
+      icon.textContent = record[b.id] ? b.icon : "🔒";
+      const label = document.createElement("span");
+      label.className = "nx-quiz-badge-label";
+      label.textContent = b.label;
+      const desc = document.createElement("span");
+      desc.className = "nx-quiz-badge-desc";
+      desc.textContent = record[b.id] ? b.desc : "جرّب تحدي اليوم";
+      el.append(icon, label, desc);
+      grid.appendChild(el);
+    }
+  }
+
   function finish() {
     stopTimer();
     if (playEl) playEl.hidden = true;
@@ -398,6 +445,7 @@
         "لا تزعل، القيد بيجي بالتمرين. جرّب مرة أخرى 💪";
       resultTextEl.textContent = "مستوى " + LEVEL_LABEL(currentLevel) + " — " + base;
     }
+    evaluateBadges(score);
     saved = false;
     if (saveForm) saveForm.hidden = false;
     if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = "سجّل نتيجتي"; }
@@ -405,6 +453,41 @@
       if (score > bestScore()) localStorage.setItem(BEST_KEY, String(score));
     } catch (_) {}
     paintBest();
+  }
+
+  function daySeed() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), 0, 0);
+    const dayOfYear = Math.floor((now - start) / 86400000);
+    return now.getFullYear() * 10000 + dayOfYear;
+  }
+
+  function seededShuffle(arr) {
+    const a = arr.slice();
+    let h = daySeed() >>> 0;
+    const rnd = () => {
+      h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    };
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startDailyRound() {
+    currentLevel = "daily";
+    queue = seededShuffle(BANK).slice(0, ROUND);
+    index = 0;
+    score = 0;
+    if (introEl) introEl.hidden = true;
+    if (resultEl) resultEl.hidden = true;
+    if (playEl) playEl.hidden = false;
+    if (badgesBox) badgesBox.hidden = true;
+    setBar();
+    paintQuestion();
   }
 
   function startRound(levelId) {
@@ -415,6 +498,8 @@
       const mid = shuffle(BANK.filter((q) => q.d === "mid")).slice(0, COMPOSITION.mid);
       const hard = shuffle(BANK.filter((q) => q.d === "hard")).slice(0, COMPOSITION.hard);
       pool = shuffle([...easy, ...mid, ...hard]);
+    } else if (currentLevel === "daily") {
+      pool = seededShuffle(BANK).slice(0, ROUND);
     } else {
       pool = shuffle(BANK.filter((q) => q.d === currentLevel)).slice(0, ROUND);
     }
@@ -532,5 +617,6 @@
   } catch (_) {}
 
   paintBest();
+  paintBadges({});
   loadBoard();
 })();
