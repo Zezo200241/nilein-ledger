@@ -1199,7 +1199,7 @@ body { line-height: 1.78; }
 /* بطاقة ركن الطلاب في شبكة الوصول السريع */
 .nx-bento-card.nx-card-corner {
   --nx-tint: 236, 72, 153;
-  grid-column: span 12;
+  grid-column: 1 / -1;
   min-height: 148px;
   background:
     radial-gradient(90% 140% at 100% 0%, rgba(var(--nx-tint), .18), transparent 62%),

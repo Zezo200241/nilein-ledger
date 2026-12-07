@@ -69,12 +69,12 @@
   function arDate(value) {
     const d = new Date(value);
     if (Number.isNaN(d.getTime())) return "";
-    try { return d.toLocaleDateString("ar-EG", { day: "numeric", month: "long" }); } catch (_) { return ""; }
+    try { return d.toLocaleDateString("ar-EG-u-nu-latn", { day: "numeric", month: "long" }); } catch (_) { return ""; }
   }
 
   function arCount(n) {
     const v = Number(n) || 0;
-    try { return v.toLocaleString("ar-EG"); } catch (_) { return String(v); }
+    try { return v.toLocaleString("en-US"); } catch (_) { return String(v); }
   }
 
   function publicUrl(path) {
