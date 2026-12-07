@@ -285,7 +285,7 @@
     boardEl.innerHTML = '<li class="nx-loading">جارٍ تحميل النتائج...</li>';
     let q = db.from("quiz_scores").select("name,score,total,created_at");
     if (period === "week") q = q.gte("created_at", weekStartISO());
-    const { data, error } = await q.order("score", { ascending: false }).order("created_at", { ascending: true }).limit(10);
+    const { data, error } = await q.order("score", { ascending: false }).order("created_at", { ascending: true }).limit(25);
     if (error) {
       boardEl.innerHTML = '<li class="nx-loading">تعذّر تحميل اللوحة الآن.</li>';
       return;
