@@ -1039,7 +1039,15 @@ body { line-height: 1.78; }
   transition: transform .2s var(--nx-ease), box-shadow .2s;
 }
 .nx-wall-card:hover { transform: translateY(-3px); box-shadow: var(--nx-shadow-lift); }
-.nx-wall-card img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #0b1729; }
+/* صورة الجدار بجودة كاملة من الطالب دون اقتطاع (كامل الحجم المتناسق) */
+.nx-wall-card img {
+  width: 100%;
+  height: auto;
+  max-height: 340px;
+  object-fit: contain;
+  display: block;
+  background: #0b1729;
+}
 .nx-wall-card figcaption { padding: 12px 14px; display: grid; gap: 4px; }
 .nx-wall-card strong { font-size: 13.5px; }
 .nx-wall-card p { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--muted); }
