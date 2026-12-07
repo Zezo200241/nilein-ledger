@@ -16,6 +16,7 @@ import sys
 import html
 import urllib.request
 import urllib.error
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 import xml.etree.ElementTree as ET
@@ -28,9 +29,12 @@ LOG_DIR = os.path.join(HERE, "logs")
 UA = "Mozilla/5.0 (compatible; NileinBrief/1.0)"
 
 # topic: أين يُعرض الخبر في البريف
+GOOGLE_NEWS = "https://news.google.com/rss/search?q=%s&hl=ar&gl=SD&ceid=SD:ar"
+
 SOURCES = [
     {
-        "name": "AccountingWEB",
+        "name": "أكونتينغ ويب",
+        "name_original": "AccountingWEB",
         "url": "https://www.accountingweb.co.uk/rss.xml",
         "topic": "profession",
         "categories": None,
@@ -58,42 +62,84 @@ SOURCES = [
         "weight": 3,
     },
     {
-        "name": "BBC Business",
-        "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
-        "topic": "skills",
+        "name": "اقتصاد السودان",
+        "url": GOOGLE_NEWS % urllib.parse.quote("اقتصاد السودان when:7d"),
+        "topic": "sudan",
         "categories": None,
-        "weight": 1,
+        "weight": 5,
+        "google": True,
+        "max_age": 8,
     },
     {
-        "name": "CNBC",
-        "url": "https://www.cnbc.com/id/100003114/device/rss/rss.html",
-        "topic": "skills",
+        "name": "بنك السودان",
+        "url": GOOGLE_NEWS % urllib.parse.quote("بنك السودان when:7d"),
+        "topic": "sudan",
         "categories": None,
-        "weight": 1,
+        "weight": 5,
+        "google": True,
+        "max_age": 8,
+    },
+    {
+        "name": "أسعار العملات في السودان",
+        "url": GOOGLE_NEWS % urllib.parse.quote("الدولار السوداني when:4d"),
+        "topic": "sudan",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 5,
+    },
+    {
+        "name": "المحاسبة والمراجعة",
+        "url": GOOGLE_NEWS % urllib.parse.quote("المحاسب القانوني when:14d"),
+        "topic": "profession",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+    },
+    {
+        "name": "المعايير المحاسبية",
+        "url": GOOGLE_NEWS % urllib.parse.quote("المعايير الدولية للتقرير المالي when:30d"),
+        "topic": "profession",
+        "categories": None,
+        "weight": 4,
+        "google": True,
+        "max_age": 21,
     },
 ]
 
 # كلمات تدل على صلة الخبر بالمحاسبة/المال/الاقتصاد
+# كلمات تدل على صلة الخبر بالمحاسبة/المال/الاقتصاد
 KEYWORDS = [
     "account", "accounting", "audit", "tax", "finance", "financial", "bank",
     "inflation", "budget", "economy", "market", "invest", "IFRS", "IAS",
-    "CPA", "ACCA", "payroll", "bookkeeping", "ERP", "AI", "software",
-    "محاسب", "محاسبة", "مراجعة", "ضرائب", "ضريبة", "مالية", "بنك", "بنوك",
-    "تضخم", "ميزانية", "اقتصاد", "استثمار", "أسواق", "تجارة", "شركات",
-    "دولار", "عملة", "صادرات", "واردات", "تمويل", "مصارف", "الجنيه",
+    "CPA", "ACCA", "payroll", "bookkeeping", "ERP",
+    "محاسب", "محاسبة", "مراجعة", "مراجع", "تدقيق", "ضرائب", "ضريبة", "مالية",
+    "بنك", "بنوك", "مصرف", "مصارف", "تضخم", "ميزانية", "اقتصاد", "اقتصادي",
+    "استثمار", "أسواق", "تجارة", "شركات", "دولار", "عملة", "عملات", "صادرات",
+    "واردات", "تمويل", "الجنيه", "معايير", "شهادة", "زمالة", "تقرير مالي",
+    "المراجعة", "المحاسبة القانونية",
 ]
 
-# أخبار الاقتصاد العام لا تدخل إلا إذا كانت تخص السودان
-SUDAN_HINTS = ["السودان", "سوداني", "الخرطوم", "بنك السودان", "الجنيه السوداني", "بورتسودان"]
+# الاقتصاد السوداني: لازم كلمة اقتصادية صريحة
+ECON_HINTS = ["دولار", "جنيه", "تضخم", "بنك", "مصرف", "ميزانية", "ضريب", "اقتصاد",
+              "اقتصادي", "أسعار", "سعر", "تمويل", "استثمار", "صادرات", "واردات",
+              "تجاري", "العجز", "احتياطي", "تحويلات", "عمالة", "سوق", "أسواق"]
 
-# أخبار الأسواق العالمية لا تدخل قسم المهارات إلا بهذه الكلمات
-SKILLS_HINTS = ["skill", "job", "jobs", "career", "hiring", "workforce", "labor",
-                "labour", "training", "exam", "qualification", "certification",
-                "students", "payroll", "bookkeeping", "automation", "employment"]
+# مهنة المحاسبة: لازم إشارة صريحة للمهنة
+PROF_HINTS = ["محاسب", "محاسبة قانونية", "مراجع", "مراجعة", "تدقيق", "ضريب",
+              "معيار", "معايير", "IFRS", "CPA", "ACCA", "زمالة", "شهادة مهنية",
+              "تقرير مالي", "دفتر", "قوائم مالية", "مكتب محاسبة", "account",
+              "audit", "tax", "bookkeep", "erp", "payroll", "software",
+              "ai ", "artificial intelligence", "automation"]
 
-# أخبار لا تناسب بريفاً أكاديمياً
+# أخبار سياسية/أمنية لا تناسب بريفاً أكاديمياً
+POLITICS_BLOCK = ["حرب", "البرهان", "حميدتي", "الدعم السريع", "الجيش", "معارك",
+                  "قتال", "غزة", "إسرائيل", "الاحتلال", "انتخابات", "متظاهر",
+                  "اعتقال", "محكمة جنايات", "جنائي", "اغتيال", "تفجير", "هجوم",
+                  "ضحايا", "مجاعة", "لاجئ", "نازح", "السلام", "وساطة"]
 BLOCK_WORDS = ["died", "dies", "death", "obituary", "funeral", "tributes", "killed",
-               "توفي", "وفاة", "جنازة"]
+               "توفي", "وفاة", "جنازة", "عزاء"]
+BLOCK_SOURCES = ["facebook", "youtube", "x", "twitter", "instagram", "tiktok"]
 
 MAX_AGE_DAYS = 9
 MAX_CANDIDATES = 9
@@ -163,6 +209,12 @@ def parse_feed(source, blob):
         cats = [clean_text(c.text or "", 40) for c in node.findall("category")]
         if not title or not link:
             continue
+        name = source["name"]
+        if source.get("google"):
+            outlet = clean_text(node.findtext("source") or "", 60) or "مصدر"
+            name = outlet
+            # جوجل نيوز يضيف « - اسم الموقع» في نهاية العنوان
+            title = re.sub(r"\s+-\s+" + re.escape(outlet) + r"\s*$", "", title).strip()
         published = None
         if pub:
             try:
@@ -177,10 +229,11 @@ def parse_feed(source, blob):
             "title": title,
             "url": link,
             "summary": desc,
-            "source": source["name"],
+            "source": name,
             "topic": source["topic"],
             "published": published.isoformat() if published else "",
             "weight": source["weight"],
+            "max_age": source.get("max_age", MAX_AGE_DAYS),
         })
     return out
 
@@ -188,7 +241,7 @@ def parse_feed(source, blob):
 def fetch_all():
     def one(src):
         try:
-            return parse_feed(src, http_get(src["url"]))
+            return parse_feed(src, http_get(src["url"], timeout=25))
         except Exception as exc:
             print("  ! تعذر جلب", src["name"], ":", exc, file=sys.stderr)
             return []
@@ -200,36 +253,41 @@ def fetch_all():
     fresh, seen = [], set()
     for items in chunks:
         for it in items:
-            key = it["title"].lower()
+            key = re.sub(r"[^\w\u0600-\u06FF ]", "", it["title"].lower())[:60]
             if key in seen:
                 continue
             seen.add(key)
             if it["published"]:
                 try:
-                    if (now - datetime.fromisoformat(it["published"])).days > MAX_AGE_DAYS:
+                    if (now - datetime.fromisoformat(it["published"])).days > it["max_age"]:
                         continue
                 except Exception:
                     pass
-            blob = (it["title"] + " " + it["summary"]).lower()
+            if it["source"].lower() in BLOCK_SOURCES:
+                continue
 
-            # الجزيرة: أخبار الاقتصاد العام تُقبل فقط إن كانت تخص السودان
-            if it["source"] == "الجزيرة نت" and not any(h in blob for h in SUDAN_HINTS):
+            blob = (it["title"] + " " + it["summary"]).lower()
+            if any(w in blob for w in BLOCK_WORDS) or any(w in blob for w in POLITICS_BLOCK):
                 continue
-            # أخبار الوفيات والأشخاص لا تدخل البريف
-            if any(w in blob for w in BLOCK_WORDS):
-                continue
-            # الأسواق العالمية: فقط ما يخص المهارات/الوظائف في العنوان نفسه
-            if it["topic"] == "skills":
-                head = it["title"].lower()
-                if not any(h.lower() in head for h in SKILLS_HINTS):
-                    continue
             if not any(k.lower() in blob for k in KEYWORDS):
                 continue
+
+            if it["topic"] == "sudan":
+                if not any(h in blob for h in ECON_HINTS):
+                    continue
+                # الجزيرة نت (اقتصاد عام): نقبل فقط ما يخص السودان
+                if it["source"] == "الجزيرة نت" and not any(h in blob for h in SUDAN_HINTS):
+                    continue
+            else:
+                if not any(h.lower() in blob for h in PROF_HINTS):
+                    continue
             fresh.append(it)
 
     def score(it):
         blob = (it["title"] + " " + it["summary"]).lower()
         hits = sum(1 for k in KEYWORDS if k.lower() in blob)
+        econ = sum(1 for h in ECON_HINTS if h in blob) if it["topic"] == "sudan" else 0
+        prof = sum(1 for h in PROF_HINTS if h.lower() in blob) if it["topic"] == "profession" else 0
         recency = 0
         if it["published"]:
             try:
@@ -237,16 +295,30 @@ def fetch_all():
                 recency = max(0, 96 - age) / 24
             except Exception:
                 pass
-        return hits * 2 + it["weight"] + recency
+        return hits + econ * 2 + prof * 2 + it["weight"] + recency
 
     fresh.sort(key=score, reverse=True)
 
-    picked, per_source = [], {}
+    def tokens(it):
+        return set(re.findall(r"[\w\u0600-\u06FF]{3,}", (it["title"] + " " + it["summary"]).lower()))
+
+    def similar(a, b):
+        ta, tb = tokens(a), tokens(b)
+        if not ta or not tb:
+            return False
+        return len(ta & tb) / min(len(ta), len(tb)) >= 0.55
+
+    picked, per_source, per_topic = [], {}, {}
     for it in fresh:
         if per_source.get(it["source"], 0) >= 2:
             continue
+        if per_topic.get(it["topic"], 0) >= 4:
+            continue
+        if any(similar(it, p) for p in picked):
+            continue
         picked.append(it)
         per_source[it["source"]] = per_source.get(it["source"], 0) + 1
+        per_topic[it["topic"]] = per_topic.get(it["topic"], 0) + 1
         if len(picked) >= MAX_CANDIDATES:
             break
     return picked
@@ -261,22 +333,27 @@ PROMPT_TEMPLATE = """أنت محرر محتوى أكاديمي لمنصة طلا
 مهارات وسوق العمل
 اقتصاد السودان
 
-لكل قسم: من نقطة إلى نقطتين تبدأ كل واحدة بـ«• »، وفي نهاية كل نقطة اسم المصدر بين قوسين.
+لكل قسم: من نقطة إلى نقطتين تبدأ كل واحدة بـ«• »، وفي نهاية كل نقطة اسم المصدر بالعربية بين قوسين كما هو مكتوب في القائمة (مثلاً: الجزيرة نت، سودان اندبندنت، أكونتينغ ويب).
 
 قواعد صارمة:
 - استخدم فقط الأخبار الموجودة في القائمة أدناه، وضع كل خبر في القسم الأنسب له.
 - اذكر فقط الأقسام التي لديها أخبار فعلاً؛ احذف القسم الذي لا يوجد له خبر (لا تكتب «لا يوجد»).
-- 3 نقاط إلى 5 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة).
-- لخّص العنوان بالعربية ولا تنسخه كما هو، ولا تذكر تواريخ أو روابط أو أرقاماً غير موجودة في الخبر.
+- 3 نقاط إلى 5 نقاط إجمالاً، وكل نقطة جملة أو جملتان قصيرتان (20–35 كلمة). اجعل لكل قسم نقطتين إن توفرت مادة كافية.
+- كل نقطة لها مصدر واحد فقط بين قوسين؛ إن ورد الخبر من أكثر من جهة فاختر واحدة.
+- اكتب كل النص بالعربية. لا تكتب أي جملة إنجليزية، ولا تنسخ العنوان الأصلي كما هو، ولا تكتب اسم المصدر بحروف إنجليزية.
+- ركّز على الجانب الاقتصادي والمالي والعملي: أسعار العملات، البنوك، التضخم، الميزانية، الضرائب، الزمالات، الشهادات، سوق العمل.
+- في قسم «اقتصاد السودان» لا تدخل أخباراً سياسية أو أمنية: اقتصادية فقط (سعر الدولار/الجنيه، البنوك، التضخم، الميزانية، الصادرات، الضرائب).
+- لا تذكر تواريخ أو روابط أو أرقاماً غير موجودة في الخبر، ولا تخترع تفاصيل.
+- اكتب الأرقام بالأرقام كما وردت (مثال: 3.14 مليار دولار، معيار IFRS 18)، ولا تحوّلها إلى كلمات.
+- إن كان اسم المصدر إنجليزياً فاكتبه بالعربية المختصرة (Dabanga ← دبنقا، Reuters ← رويترز).
 - لا تذكر إحصائيات المكتبة ولا أعداد الملفات أو التنزيلات.
-- لا تذكر وفيات أو أخبار أشخاص إلا إذا كانت متعلقة مباشرة بالمهنة أو الدراسة.
+- لا تذكر وفيات ولا أخبار أشخاص إلا إذا كانت متعلقة مباشرة بالمهنة أو الدراسة.
 - بلا تحية ولا خاتمة ولا إيموجي ولا تعداد مرقّم.
 - إجمالي النص بين 150 و260 كلمة.
 
 الأخبار المتاحة (اختر منها فقط):
 {news}
 """
-
 
 def build_prompt(news):
     lines = []
@@ -333,6 +410,8 @@ def validate(parsed):
         problems.append("يحتوي روابط")
     if re.search(r"تنزيل|ملفاً جديد|المكتبة", body):
         problems.append("يذكر إحصائيات المكتبة")
+    if re.search(r"\((?:[A-Za-z][A-Za-z .&]*)\)", body):
+        problems.append("اسم مصدر بحروف إنجليزية بين قوسين")
     return problems, body
 
 

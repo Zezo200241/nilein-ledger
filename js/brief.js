@@ -51,6 +51,22 @@
     });
   }
 
+  /* أسماء عربية للمصادر الأجنبية حتى لا يظهر نص إنجليزي على الواجهة */
+  const SOURCE_AR = {
+    "AccountingWEB": "أكونتينغ ويب",
+    "BBC Business": "بي بي سي للأعمال",
+    "CNBC": "سي إن بي سي",
+    "Reuters": "رويترز",
+    "Dabanga Radio TV Online": "راديو دبنقا",
+    "Al Jazeera": "الجزيرة نت"
+  };
+  const arabicName = (name) => {
+    const key = String(name || "").trim();
+    if (SOURCE_AR[key]) return SOURCE_AR[key];
+    if (/[\u0600-\u06FF]/.test(key)) return key;
+    return "مصدر";
+  };
+
   function renderSources(list) {
     if (!sourcesEl) return;
     if (!Array.isArray(list) || list.length === 0) {
@@ -58,14 +74,17 @@
       sourcesEl.innerHTML = "";
       return;
     }
-    sourcesEl.innerHTML = list.slice(0, 4).map((s) => {
+    const seen = new Set();
+    const chips = [];
+    list.forEach((s) => {
       const url = String((s && s.url) || "");
-      const name = String((s && s.name) || "مصدر");
-      const title = String((s && s.title) || "");
-      if (!/^https?:\/\//i.test(url)) return "";
-      const label = (name + (title ? " · " + title : "")).replace(/[<>"]/g, "");
-      return '<a href="' + url.replace(/"/g, "%22") + '" target="_blank" rel="noopener nofollow"><span>' + label + "</span></a>";
-    }).join("");
+      if (!/^https?:\/\//i.test(url)) return;
+      const label = arabicName(s && s.name);
+      if (seen.has(label)) return;
+      seen.add(label);
+      chips.push('<a href="' + url.replace(/"/g, "%22") + '" target="_blank" rel="noopener nofollow"><span>' + label + "</span></a>");
+    });
+    sourcesEl.innerHTML = chips.slice(0, 4).join("");
     sourcesEl.hidden = sourcesEl.innerHTML.trim() === "";
   }
 
