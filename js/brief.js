@@ -93,6 +93,7 @@
     const open = bodyEl.classList.toggle("is-open");
     moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
     moreBtn.textContent = open ? "أقل" : "اقرأ المزيد";
+    if (open && window.NXTrack) window.NXTrack("brief-expand");
   });
 
   async function loadPublishedBrief() {
@@ -115,6 +116,7 @@
       if (dateEl) dateEl.textContent = arDate(brief.week_start || brief.published_at || brief.created_at);
       if (sourceEl) sourceEl.textContent = "بريف منشور من مشرفي المنصة";
       section.hidden = false;
+      if (window.NXTrack) window.NXTrack("brief-open");
     } catch (_) { /* صامت: يبقى القسم مخفياً */ }
   }
 

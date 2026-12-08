@@ -673,6 +673,7 @@
           else el.classList.add("is-dim");
         });
         const ok = i === item.a;
+        if (window.NXTrack) window.NXTrack(ok ? "daily-right" : "daily-wrong");
         if (dailyFbEl) {
           const why = ruleFor(item);
           dailyFbEl.hidden = false;
@@ -788,6 +789,7 @@
         "لا تزعل، القيد بيجي بالتمرين. جرّب مرة أخرى 💪";
       resultTextEl.textContent = LEVEL_TITLE(currentLevel) + " — " + base;
     }
+    if (window.NXTrack) window.NXTrack("quiz-finish-" + currentLevel, score + " من " + roundLen);
     const earnedNow = evaluateBadges(score);
     if (earnedEl) {
       earnedEl.hidden = !earnedNow.length;
@@ -886,6 +888,7 @@
     if (whyEl) { whyEl.hidden = true; whyEl.textContent = ""; }
     queueDots();
     setBar();
+    if (window.NXTrack) window.NXTrack("quiz-start-" + currentLevel);
     paintQuestion();
   }
   function queueDots() {

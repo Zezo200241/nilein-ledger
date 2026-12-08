@@ -241,6 +241,7 @@
         status: "pending"
       });
       if (ins.error) throw ins.error;
+      if (window.NXTrack) window.NXTrack("wall-post");
 
       showStatus("تم الإرسال ✔ سيظهر منشورك بعد مراجعة المشرفين.");
       form.reset();

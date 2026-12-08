@@ -261,7 +261,17 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
   }
 
+  const __trackedSearches = new Set();
+  function trackSearch() {
+    if (!window.NXTrack) return;
+    const q = String(document.getElementById("searchInput")?.value || "").trim();
+    if (q.length < 2 || __trackedSearches.has(q)) return;
+    __trackedSearches.add(q);
+    window.NXTrack("library-search");
+  }
+
   function refresh() {
+    trackSearch();
     renderSemesters();
     renderResources();
     const list = currentList();
