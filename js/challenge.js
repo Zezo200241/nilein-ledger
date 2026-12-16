@@ -431,6 +431,7 @@
   function paintTime(total) {
     const ratio = Math.max(0, Math.min(1, left / total));
     if (timeFill) timeFill.style.width = (ratio * 100) + "%";
+    if (timerWrap) timerWrap.style.setProperty("--p", String(ratio * 100));
     const low = left <= Math.max(4, Math.round(total * 0.3));
     if (timerWrap) timerWrap.classList.toggle("is-low", low);
     if (timebar) timebar.classList.toggle("is-low", low);
@@ -444,6 +445,7 @@
     if (timerWrap) timerWrap.hidden = false;
     if (timebar) timebar.hidden = false;
     if (timeFill) timeFill.style.width = "100%";
+    if (timerWrap) timerWrap.style.setProperty("--p", "100");
     if (timerWrap) timerWrap.classList.remove("is-low");
     if (timebar) timebar.classList.remove("is-low");
     timerId = setInterval(() => {

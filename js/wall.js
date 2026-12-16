@@ -124,29 +124,24 @@
       const fig = document.createElement("figure");
       fig.className = "nx-wall-card";
 
+      const media = document.createElement("div");
+      media.className = "nx-wall-media";
+
       const img = document.createElement("img");
       img.loading = "lazy";
       img.decoding = "async";
       img.alt = row.caption ? String(row.caption).slice(0, 80) : "صورة من جدار الدفعة";
-      img.src = publicUrl(row.image_path);
+      const src = publicUrl(row.image_path);
+      const bg = 'url("' + String(src).replace(/"/g, "%22") + '")';
+      media.style.backgroundImage = bg;
+      img.src = src;
       img.addEventListener("error", () => { fig.remove(); });
-
-      const cap = document.createElement("figcaption");
-      const who = document.createElement("strong");
-      who.textContent = row.name || "طالب من الدفعة";
-      cap.appendChild(who);
-      if (row.caption) {
-        const p = document.createElement("p");
-        p.textContent = row.caption;
-        cap.appendChild(p);
-      }
-
-      const foot = document.createElement("div");
-      foot.className = "nx-wall-foot";
-
-      const when = document.createElement("time");
-      when.dateTime = row.created_at || "";
-      when.textContent = arDate(row.created_at);
+      const blur = document.createElement("span");
+      blur.className = "nx-wall-blur";
+      blur.setAttribute("aria-hidden", "true");
+      blur.style.backgroundImage = bg;
+      media.appendChild(blur);
+      media.appendChild(img);
 
       const isLiked = liked.has(row.id);
       const likeBtn = document.createElement("button");
@@ -158,11 +153,25 @@
       const countEl = likeBtn.querySelector("span");
       countEl.textContent = arCount((counts && counts[row.id]) || 0);
       likeBtn.addEventListener("click", () => toggleLike(row.id, likeBtn, countEl));
+      media.appendChild(likeBtn);
 
-      foot.append(likeBtn, when);
-      cap.appendChild(foot);
+      const cap = document.createElement("figcaption");
+      const meta = document.createElement("div");
+      meta.className = "nx-wall-meta";
+      const who = document.createElement("strong");
+      who.textContent = row.name || "طالب من الدفعة";
+      const when = document.createElement("time");
+      when.dateTime = row.created_at || "";
+      when.textContent = arDate(row.created_at);
+      meta.append(who, when);
+      cap.appendChild(meta);
+      if (row.caption) {
+        const p = document.createElement("p");
+        p.textContent = row.caption;
+        cap.appendChild(p);
+      }
 
-      fig.append(img, cap);
+      fig.append(media, cap);
       gridEl.appendChild(fig);
     });
   }

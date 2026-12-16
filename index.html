@@ -31,6 +31,7 @@
   <link rel="stylesheet" href="css/styles.css?v=v34-modern10">
   <link rel="stylesheet" href="css/polish.css?v=v34-modern10">
   <link rel="stylesheet" href="css/modern.css?v=v39-corner">
+  <link rel="stylesheet" href="css/design-v2.css?v=v52-phase4">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -122,7 +123,9 @@
   </header>
 
   <main>
-    <section class="hero section container" id="home">
+    <!-- المرحلة 1: شريط الهيرو الداكن -->
+    <div class="hero-band">
+      <section class="hero section container" id="home">
       <div class="hero-grid"></div>
       <div class="hero-copy reveal">
         <span class="eyebrow"><i></i> مساحة أكاديمية تجمعنا</span>
@@ -152,9 +155,11 @@
           <div><strong data-count="4">4</strong><span>سنوات دراسية</span></div>
           <div><strong data-count="8">8</strong><span>سمسترات</span></div>
           <div><strong data-count="33">33</strong><span>هوية الدفعة</span></div>
+          <div><strong data-count="216">216</strong><span>سؤالًا في البنك</span></div>
         </div>
       </div>
     </section>
+    </div>
 
     <!-- بريف الأسبوع: موجز أخبار مهنة المحاسبة (يظهر فقط عند وجود بريف منشور) -->
     <section class="section container nx-brief-section" id="weekly" aria-labelledby="briefTitle" hidden>
@@ -330,13 +335,15 @@
       </details>
     </section>
 
-    <section class="section container" id="years">
-      <div class="section-heading reveal">
-        <div><span class="eyebrow">رحلتك الأكاديمية</span><h2>السنوات الدراسية</h2><p>اختر السنة ثم السمستر للوصول إلى المواد.</p></div>
-        <span class="heading-chip">4 سنوات <b>•</b> 8 سمسترات</span>
-      </div>
-      <div class="years-grid" id="yearsGrid"></div>
-    </section>
+    <div class="nx-band nx-band--tint">
+      <section class="section container" id="years">
+        <div class="section-heading reveal">
+          <div><span class="eyebrow">رحلتك الأكاديمية</span><h2>السنوات الدراسية</h2><p>اختر السنة ثم السمستر للوصول إلى المواد.</p></div>
+          <span class="heading-chip">4 سنوات <b>•</b> 8 سمسترات</span>
+        </div>
+        <div class="years-grid" id="yearsGrid"></div>
+      </section>
+    </div>
 
     <section class="section library-section" id="library">
       <div class="container">
@@ -688,5 +695,6 @@
 </script>
 <!-- SPLASH_FAILSAFE_END -->
 
+  <script src="js/design-v3.js?v=v52-phase4" defer></script>
 </body>
 </html>

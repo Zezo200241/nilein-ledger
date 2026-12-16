@@ -200,6 +200,23 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
          + (add.length ? (both ? head("المراجع والملفات الإضافية") : "") + add.map(card).join("") : "");
   }
 
+  const SUBJECT_HUES = [162, 205, 255, 32, 338, 188, 45, 272];
+  function subjectHue(name) {
+    const str = String(name || "");
+    let h = 0;
+    for (let i = 0; i < str.length; i++) h = (h * 33 + str.charCodeAt(i)) >>> 0;
+    return SUBJECT_HUES[h % SUBJECT_HUES.length];
+  }
+  function highlightMatch(text, q) {
+    const safe = esc(text);
+    const raw = String(q || "").trim();
+    if (raw.length < 2) return safe;
+    try {
+      const re = new RegExp("(" + raw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "gi");
+      return safe.replace(re, '<mark class="hit">$1</mark>');
+    } catch (_) { return safe; }
+  }
+
   function renderResources() {
     if (!resourceGrid) return;
     const fullList = currentList();
@@ -219,13 +236,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       groups.get(key).total += Number(downloadCounts[r.id] || 0);
     });
     resourceGrid.innerHTML = [...groups].map(([, g]) => `
-      <section class="subject-group">
-        <header class="subject-heading"><h3>${esc(g.name)}</h3><span class="badge">↓ ${g.total} تنزيل</span></header>
+      <section class="subject-group" style="--subj-h:${subjectHue(g.name)}">
+        <header class="subject-heading"><div class="subject-title"><span class="subject-dot" aria-hidden="true"></span><h3>${esc(g.name)}</h3><span class="subject-count">${g.items.length} ملف</span></div><span class="badge">↓ ${g.total} تنزيل</span></header>
         <div class="subject-resources">${__sectioned(sortByLectureNumber(g.items), r => `
           <article class="resource-card" data-resource-card data-id="${esc(r.id)}" data-type="${esc(r.display_type)}">
             <div class="file-icon">${esc(r.format)}</div>
             <div class="resource-info">
-              <h3>${esc(r.title)}</h3>
+              <h3>${highlightMatch(r.title, q)}</h3>
               <p class="resource-sub">${esc(r.year_label)} · ${esc(r.semester_label)}</p>
               <div class="resource-meta resource-meta-compact">
                 <span class="meta-item"><span>${esc(r.format || r.display_type)}</span><i class="meta-dot">•</i></span>
@@ -259,6 +276,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       empty.hidden = list.length > 0;
       resourceGrid.hidden = list.length === 0;
     }
+
+    /* المرحلة 2: عدّاد على شرائح الفلترة */
+    const kindCounts = { lecture: 0, sheet: 0, exam: 0, summary: 0 };
+    resources.forEach(r => { const k = kindOf(r); if (k in kindCounts) kindCounts[k]++; });
+    document.querySelectorAll(".filter-chip").forEach(ch => {
+      const f = ch.dataset.filter;
+      if (!f || f === "محفوظاتي") return;
+      const n = f === "الكل" ? resources.length : (kindCounts[KIND_FILTER_LABELS[f]] || 0);
+      ch.dataset.count = String(n);
+    });
   }
 
   const __trackedSearches = new Set();

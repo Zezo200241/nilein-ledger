@@ -35,10 +35,38 @@
     }
   };
 
+  /* تقطيع نص البريف الطويل إلى فقرات مقروءة (بلا تغيير في الكلمات) */
+  function splitParagraphs(text) {
+    const raw = String(text || "").replace(/\r/g, "").trim();
+    if (!raw) return [];
+    let parts = raw.split(/\n{2,}/).map((s) => s.trim()).filter(Boolean);
+    if (parts.length === 1) parts = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
+    const out = [];
+    parts.forEach((part) => {
+      if (part.length <= 300) { out.push(part); return; }
+      const sentences = part.match(/[^.؟!]+[.؟!]+["»”]?|[^.؟!]+$/g) || [part];
+      let buf = "";
+      sentences.forEach((piece) => {
+        const sentence = piece.trim();
+        if (!sentence) return;
+        if (buf && (buf + " " + sentence).length > 300) { out.push(buf); buf = sentence; }
+        else buf = buf ? buf + " " + sentence : sentence;
+      });
+      if (buf) out.push(buf);
+    });
+    return out;
+  }
+
   function setBody(text) {
     fullBody = String(text || "").trim();
     if (!bodyEl) return;
-    bodyEl.textContent = fullBody;
+    const parts = splitParagraphs(fullBody);
+    bodyEl.textContent = "";
+    parts.forEach((part) => {
+      const p = document.createElement("p");
+      p.textContent = part;
+      bodyEl.appendChild(p);
+    });
     bodyEl.classList.remove("is-open");
     if (moreBtn) {
       moreBtn.hidden = true;
