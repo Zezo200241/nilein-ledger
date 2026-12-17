@@ -105,19 +105,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   function resolveAdminIdentity(currentUser, rolesList) {
     const email = String(currentUser?.email || "").trim().toLowerCase();
     const meta = currentUser?.user_metadata || {};
-    const profiles = {
-      "zullkifl8@gmail.com": {
-        name: "ذوالكفل حسن", title: "مصمم الموقع",
-        badge: "مصمم الموقع • محاسبة النيلين (الدفعة 33)", emblem: "ذ",
-        quote: "أهلاً بك يا مصمم الموقع؛ كل تفصيل في هذه المنصة يحمل بصمتك وخبرتك لخدمة طلاب الدفعة الثالثة والثلاثين."
-      },
-      "ahmdabraralamin@gmail.com": {
-        name: "أبرار الأمين", title: "ليدر الدفعة",
-        badge: "ليدر الدفعة • محاسبة النيلين (الدفعة 33)", emblem: "أ",
-        quote: "أهلاً بك يا أبرار الأمين؛ حضورك يضيف ثقة وتميزاً لمسيرة الدفعة الثالثة والثلاثين في تنظيم العلم ومشاركته."
-      }
-    };
-    const profile = profiles[email] || {};
     const roleNames = (rolesList || []).map(x => x.role);
     const defaultTitle = roleNames.includes("leader")
       ? "ليدر الدفعة"
@@ -128,16 +115,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const metaName = String(meta.full_name || meta.name || "").trim();
     const metaTitle = String(meta.admin_title || "").trim();
     const fallbackName = email.split("@")[0] || "عضو الإدارة";
-    const displayName = metaName || profile.name || fallbackName;
-    const title = metaTitle || profile.title || defaultTitle;
-    const initials = String(meta.admin_emblem || profile.emblem || displayName.trim().slice(0, 1)).toUpperCase() || "33";
+    const displayName = metaName || fallbackName;
+    const title = metaTitle || defaultTitle;
+    const initials = String(meta.admin_emblem || displayName.trim().slice(0, 1)).toUpperCase() || "33";
 
     return {
       name: displayName,
       title,
-      badge: String(meta.admin_badge || "").trim() || profile.badge || (title + " • محاسبة النيلين (الدفعة 33)"),
+      badge: String(meta.admin_badge || "").trim() || (title + " • محاسبة النيلين (الدفعة 33)"),
       emblem: initials,
-      quote: String(meta.admin_quote || "").trim() || profile.quote || "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
+      quote: String(meta.admin_quote || "").trim() || "مرحباً بك في لوحة قيادة محاسبة النيلين؛ كل ملف يُنظّم وكل مساهمة تُراجع تصنع أثراً حقيقياً لطلاب الدفعة."
     };
   }
 
