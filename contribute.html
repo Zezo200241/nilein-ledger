@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071426">
+  <meta name="description" content="ساهم مع زملائك في منصة محاسبة النيلين – الدفعة 33: ارفع مستنداً أو مرجعاً دراسياً، اقترح مادة أو أبلغ عن ملف ناقص، وتابع لوحة صدارة المساهمين.">
+  <link rel="canonical" href="https://acc-batch33.onrender.com/contribute.html" />
+  <title>ساهم معنا | محاسبة النيلين – الدفعة 33</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png">
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icon-512.png">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem("neelain-theme") ||
+          ((window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light");
+        document.documentElement.dataset.theme = t;
+        document.documentElement.style.colorScheme = t;
+      } catch (e) {}
+    })();
+  </script>
+  <script>
+    document.documentElement.classList.add("js-modern");
+    /* أمان: لو لم يُحمَّل modern.js لأي سبب، لا نترك عناصر الحركة مخفية */
+    setTimeout(function () {
+      if (!window.__NILEIN_MODERN__) document.documentElement.classList.remove("js-modern");
+    }, 3000);
+  </script>
+  <link rel="stylesheet" href="css/styles.css?v=v39-corner">
+  <link rel="stylesheet" href="css/polish.css?v=v39-corner">
+  <link rel="stylesheet" href="css/modern.css?v=v56-years">
+  <link rel="stylesheet" href="css/design-v2.css?v=v56-years">
+  <style id="cascade-groups-rule">
+  #subResourceFields:not([data-open="1"]),
+  #subSemesterGroup:not([data-open="1"]),
+  #subSubjectGroup:not([data-open="1"]) {
+    display: none;
+  }
+  #subResourceFields[data-open="1"] {
+    display: grid;
+    gap: 14px;
+    animation: slideRevealField 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  #subSemesterGroup[data-open="1"],
+  #subSubjectGroup[data-open="1"] {
+    display: grid;
+    gap: 6px;
+    animation: slideRevealField 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes slideRevealField {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  </style>
+  <link rel="manifest" href="/manifest.json">
+  <style>/* NILEIN_INPUT16 */ input,select,textarea{font-size:16px!important}.preview-close,.search-clear{overflow:visible;line-height:1;font-size:22px}</style>
+  <script src="js/analytics.js?v=v49-stats" defer></script>
+</head>
+<body class="nx-corner-body">
+  <header class="site-header" id="top">
+    <nav class="navbar container" aria-label="التنقل الرئيسي">
+      <a class="brand" href="index.html" aria-label="محاسبة النيلين - الرئيسية">
+        <span class="brand-mark"><svg class="brand-calc-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <rect x="8" y="6" width="48" height="52" rx="14" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.08"/>
+  <rect x="16" y="13" width="32" height="17" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
+  <text x="32" y="25.5" text-anchor="middle" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="13.5" letter-spacing="-0.04em">33</text>
+  <rect x="16" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+  <rect x="27.75" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+  <rect x="39.5" y="35" width="8.5" height="6.5" rx="2" fill="#34d399"/>
+  <rect x="16" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+  <rect x="27.75" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
+  <rect x="39.5" y="44.5" width="8.5" height="6.5" rx="2" fill="#38bdf8"/>
+</svg></span>
+        <span class="brand-copy"><strong>محاسبة النيلين</strong><small>الدفعة 33</small></span>
+      </a>
+      <div class="nav-links" id="navLinks">
+        <a href="index.html">الرئيسية</a>
+        <a href="years.html">السنوات الدراسية</a>
+        <a href="library.html">المكتبة</a>
+        <a href="contribute.html" class="active" aria-current="page">ساهم معنا</a>
+        <a href="updates.html">التحديثات والأسئلة</a>
+        <a href="students.html">ركن الطلاب</a>
+        <a href="challenge.html">تحدي المحاسب</a>
+        <a href="wall.html">جدار الدفعة</a>
+      </div>
+      <div class="nav-actions">
+        <button class="icon-button" id="themeToggle" aria-label="تبديل الوضع الليلي" title="تبديل المظهر"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+        <button class="menu-toggle" id="menuToggle" aria-label="فتح القائمة" aria-expanded="false"><span></span><span></span><span></span></button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="section container nx-page-head">
+      <nav class="nx-crumb" aria-label="مسار التصفح"><a href="index.html">الرئيسية</a><span>/</span><strong>ساهم معنا</strong></nav>
+      <span class="eyebrow"><i></i> بوابة المشاركة الطلابية</span>
+      <div class="nx-head-row">
+        <h1>ساهم معنا وادخل الصدارة</h1>
+      </div>
+      <p>ارفع شيتاً أو ملخصاً أو مرجعاً دراسياً، أو اقترح مادة وإبلاغاً عن ملف ناقص ليراجعه المشرفون ويُضاف للمكتبة. كل مساهمة معتمدة ترفع نقاطك في لوحة الصدارة.</p>
+      <div class="nx-corner-pills" aria-hidden="true">
+        <span>رفع ملف أو مرجع</span>
+        <span>اقتراح وبلاغ</span>
+        <span>مراجعة المشرفين</span>
+        <span>نقاط وتنزيلات</span>
+      </div>
+    </section>
+
+<section class="section container contrib-hub-section" id="contributions">
+  <div class="contrib-hub-card reveal">
+    <div class="contrib-hub-copy">
+      <span class="eyebrow"><i></i> بوابة المشاركة الطلابية</span>
+      <h2>اقترح مادة أو شارك ملفاً دراسياً</h2>
+      <p>ساعد زملاءك في الدفعة برفع شيت أو ملخص أو الإبلاغ عن مقرر ناقص ليراجعه المشرفون ويُضاف للمكتبة.</p>
+    </div>
+    <div class="contrib-hub-actions">
+      <button class="button button-primary" type="button" data-open-feedback="resource">رفع مستند أو مرجع دراسي ←</button>
+      <button class="button button-quiet" type="button" data-open-feedback="suggestion">اقتراح مادة أو ملاحظة</button>
+    </div>
+  </div>
+
+  <div class="leaderboard-panel reveal" id="leaderboardPanel">
+    <div class="leaderboard-head">
+      <div>
+        <span class="eyebrow"><i></i> صدارة الدفعة</span>
+        <h3>لوحة صدارة المساهمين</h3>
+        <p class="leaderboard-sub">النقاط = (عدد الملفات × 10) + إجمالي التنزيلات. ثبّت اسمك عند الرفع حتى تُحسب نقاطك بشكل صحيح.</p>
+      </div>
+      <div class="leaderboard-controls">
+        <div class="leaderboard-tabs" id="leaderboardTabs">
+          <button type="button" class="lb-tab active" data-lb-period="all">الكل</button>
+          <button type="button" class="lb-tab" data-lb-period="month">هذا الشهر</button>
+        </div>
+        <span class="heading-chip" id="leaderboardCount">0 مساهم</span>
+      </div>
+    </div>
+    <div class="leaderboard-status" id="leaderboardStatus">جارٍ تحميل لوحة الصدارة...</div>
+    <div class="leaderboard-list" id="leaderboardList"></div>
+    <div class="leaderboard-foot">
+      <div class="leaderboard-note" id="leaderboardNote">أسماء المساهمين تُؤخذ من المساهمات المعتمدة.</div>
+      <button class="button button-quiet button-sm" type="button" data-open-feedback="resource">ادخل الصدارة — ارفع ملفك</button>
+    </div>
+  </div>
+</section>
+  </main>
+
+  <div data-shell-footer></div>
+
+  <dialog class="preview-dialog" id="feedbackDialog" aria-labelledby="feedbackTitle">
+    <div class="preview-shell feedback-shell">
+      <button class="preview-close" id="feedbackClose" type="button" aria-label="إغلاق النافذة">×</button>
+      <span class="preview-kicker">تواصل مع المشرفين</span>
+      <h2 id="feedbackTitle">اقترح مادة أو أبلغ عن ملف ناقص</h2>
+      <p class="preview-subtitle">سيتم إرسال طلبك إلى قائمة المساهمات ليراجعه المشرفون.</p>
+      <form class="feedback-form" id="feedbackForm">
+        <div class="form-group">
+          <label for="subType">نوع المساهمة</label>
+          <select id="subType" name="submission_type" required>
+            <option value="suggestion">مقترح مادة أو تحسين</option>
+            <option value="resource">مساهمة بملف أو مرجع دراسي</option>
+            <option value="correction">بلاغ عن ملف ناقص أو خطأ</option>
+            <option value="schedule">مقترح أو تحديث جدول</option>
+            <option value="faq">سؤال مقترح للأسئلة الشائعة</option>
+            <option value="other">استفسار أو ملاحظة أخرى</option>
+          </select>
+        </div>
+
+        <div id="subResourceFields">
+          <div class="form-group">
+            <label for="subYear">1. السنة الدراسية</label>
+            <select id="subYear" name="academic_year_level">
+              <option value="">اختر السنة الدراسية</option>
+              <option value="1">السنة الأولى</option>
+              <option value="2">السنة الثانية</option>
+              <option value="3">السنة الثالثة</option>
+              <option value="4">السنة الرابعة</option>
+            </select>
+          </div>
+          <div class="form-group" id="subSemesterGroup">
+            <label for="subSemesterSelect">2. السمستر</label>
+            <select id="subSemesterSelect" name="semester_id">
+              <option value="">اختر السمستر</option>
+            </select>
+          </div>
+          <div class="form-group" id="subSubjectGroup">
+            <label for="subSubject">3. المقرر الدراسي (اختياري)</label>
+            <select id="subSubject" name="subject_id">
+              <option value="">غير محدد / عام للسمستر</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="subFile">إرفاق المستند أو الملف (PDF، مستند، صورة، إلخ)</label>
+            <input id="subFile" name="file" type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.png,.jpg,.jpeg,.webp,.zip,.rar,.txt">
+            <div class="selected-file-pill" id="selectedFilePill" hidden>
+              <span id="selectedFileInfo"></span>
+              <button type="button" id="clearSelectedFile" aria-label="إزالة الملف">×</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="subTitle">العنوان المختصر</label>
+          <input id="subTitle" name="title" type="text" maxlength="160" required placeholder="مثال: شيت محاسبة التكاليف - الفصل الأول">
+        </div>
+        <div class="form-group">
+          <label for="subName">الاسم (اختياري)</label>
+          <input id="subName" name="submitter_name" type="text" maxlength="100" placeholder="اسمك أو اتركه فارغاً">
+        </div>
+        <div class="form-group">
+          <label for="subContent">التفاصيل أو الرابط</label>
+          <textarea id="subContent" name="content" rows="3" required placeholder="اكتب اسم المادة، السمستر، أو وصف الملف المطلوب..."></textarea>
+        </div>
+
+        <div class="upload-progress-box" id="uploadProgressBox" hidden>
+          <div class="upload-progress-head">
+            <span id="uploadProgressLabel">جارٍ رفع الملف للمراجعة...</span>
+            <strong id="uploadProgressPercent">0%</strong>
+          </div>
+          <div class="upload-progress-track">
+            <div class="upload-progress-bar" id="uploadProgressBar"></div>
+          </div>
+        </div>
+
+        <div class="upload-success-box" id="uploadSuccessBox" hidden>
+          <span class="success-check-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <div>
+            <strong>تم الرفع للمراجعة بنجاح</strong>
+            <small>سيصل طلبك إلى المشرفين لمراجعته واعتماده في المكتبة.</small>
+          </div>
+        </div>
+
+        <button class="button button-primary" type="submit" id="feedbackSubmitBtn">إرسال إلى المشرفين</button>
+      </form>
+    </div>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
+  <script src="js/supabase-config.js?v=v39-corner"></script>
+  <script src="js/shell.js?v=v54-updates"></script>
+  <script src="js/app.js?v=v57-contribute"></script>
+  <script src="js/nilein-contrib.js?v=v39-corner"></script>
+  <script src="js/modern.js?v=v57-contribute"></script>
+  <script src="js/design-v3.js?v=v52-phase4" defer></script>
+</body>
+</html>

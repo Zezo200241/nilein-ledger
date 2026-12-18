@@ -3078,7 +3078,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (subjectId) window.__NILEIN_LIBRARY__?.setFilter("الكل");
   }
   const TABS = [
-    { id: "contributions", label: "المساهمات والصدارة" },
     { id: "about", label: "عن المنصة" }
   ];
 
@@ -3098,12 +3097,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function defaultTabId() {
-    if (document.getElementById("home")) return TABS[0]?.id || "contributions";
+    if (document.getElementById("home")) return TABS[0]?.id || "about";
     return standaloneSectionId() || "library";
   }
 
   function ensureTopTabsBar() {
     if (!document.getElementById("home")) return null;
+    if (TABS.length < 2) return null;
     const libraryEl = document.getElementById("library");
     const anchor = document.getElementById("college") || document.getElementById("weekly") || document.getElementById("quick") || document.getElementById("official") || libraryEl;
     if (!anchor || !anchor.parentElement) return null;
@@ -3260,7 +3260,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       } else if (href === "#library") {
         window.location.href = "library.html";
       } else if (href === "#contributions") {
-        activateTab("contributions", true);
+        window.location.href = "contribute.html";
       } else if (href === "#about") {
         activateTab("about", true);
       } else if (href === "#home" || href === "#top") {
@@ -3279,7 +3279,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   const HASH_TABS = {
     "#library": "library",
-    "#contributions": "contributions",
     "#exams": "exams",
     "#about": "about"
   };
@@ -3374,7 +3373,13 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         (s.textContent || "").includes("لوحة صدارة المساهمين")
       );
 
-    if (lbSection && lbSection.parentElement !== contribSec) {
+    if (
+      lbSection &&
+      lbSection !== contribSec &&
+      !lbSection.contains(contribSec) &&
+      !contribSec.contains(lbSection) &&
+      lbSection.parentElement !== contribSec
+    ) {
       contribSec.appendChild(lbSection);
     }
   }

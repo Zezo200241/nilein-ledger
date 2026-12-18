@@ -11,7 +11,7 @@
   window.__NILEIN_MODERN__ = true;
 
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isHome = !!document.getElementById("topSectionTabs") || !!document.getElementById("resourceGrid");
+  const isHome = !!document.getElementById("home") || !!document.getElementById("resourceGrid");
 
   /* ---------- 1) شريط التنقل السفلي ---------- */
   const ICONS = {
@@ -24,12 +24,13 @@
 
   const path = String(location.pathname || "");
   const onYears = /(?:^|\/)years\.html$/.test(path);
+  const onContribute = /(?:^|\/)contribute\.html$/.test(path);
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
     { id: "years", label: "السنوات", icon: ICONS.years, href: onYears ? "#years" : "years.html" },
     { id: "library", label: "المكتبة", icon: ICONS.library, href: "library.html" },
     { id: "exams", label: "الامتحانات", icon: ICONS.exams, href: "library.html#exams" },
-    { id: "contributions", label: "ساهم", icon: ICONS.contributions, href: isHome ? "#contributions" : "index.html#contributions" }
+    { id: "contributions", label: "ساهم", icon: ICONS.contributions, href: onContribute ? "#contributions" : "contribute.html" }
   ];
 
   function buildBottomNav() {
@@ -103,7 +104,7 @@
   }
 
   function syncActiveFromTabs() {
-    if (!isHome) { setActive(onYears ? "years" : "home"); return; }
+    if (!isHome) { setActive(onYears ? "years" : onContribute ? "contributions" : "home"); return; }
     if (window.scrollY < 220) { setActive("home"); return; }
     const active = document.querySelector("#topSectionTabs .top-tab-btn.active");
     setActive(active ? active.dataset.topTab : "library");
