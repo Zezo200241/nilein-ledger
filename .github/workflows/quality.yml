@@ -1,0 +1,49 @@
+name: NILEIN quality gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Chrome (for service-worker gate)
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+
+      - name: Expose Chromium on PATH
+        run: |
+          CHROME="${{ steps.setup-chrome.outputs.chrome-path }}"
+          if [ -z "$CHROME" ]; then CHROME="$(command -v chrome || true)"; fi
+          test -n "$CHROME"
+          test -x "$CHROME"
+          sudo ln -sf "$CHROME" /usr/local/bin/chromium
+          chromium --version
+
+      - name: Design system gate
+        run: python3 scripts/quality/design_gate.py --root .
+
+      - name: Reliability gate (syntax, JSON, sitemap, crawl, esc, SW offline)
+        run: python3 scripts/quality/reliability_gate.py --root .
+
+      - name: UI smoke (Chromium CDP)
+        run: node scripts/quality/ui_smoke.mjs --root . --chromium chromium
