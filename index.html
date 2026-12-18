@@ -383,52 +383,13 @@
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <!-- نافذة معاينة المادة -->
-  <dialog class="preview-dialog" id="previewDialog" aria-labelledby="previewTitle">
-    <div class="preview-shell">
-      <button class="preview-close" id="previewClose" type="button" aria-label="إغلاق المعاينة">×</button>
-      <span class="preview-kicker">معاينة المورد الدراسي</span>
-      <div class="preview-file-mark" id="previewFileMark">PDF</div>
-      <h2 id="previewTitle">اسم المادة</h2>
-      <p class="preview-subtitle" id="previewSubtitle">تفاصيل الملف</p>
-      <div class="preview-details" id="previewDetails"></div>
-      <div class="preview-note">تفاصيل المورد الدراسي.</div>
-      <div id="inlineFileViewer" class="inline-file-viewer" hidden>
-        <div class="inline-viewer-toolbar">
-          <div class="inline-viewer-controls">
-            <button type="button" class="inline-viewer-btn" id="viewerZoomOut" aria-label="تصغير">−</button>
-            <span class="inline-viewer-zoom-label" id="viewerZoomLabel">100%</span>
-            <button type="button" class="inline-viewer-btn" id="viewerZoomIn" aria-label="تكبير">+</button>
-            <button type="button" class="inline-viewer-btn" id="viewerZoomReset">إعادة</button>
-          </div>
-          <div class="inline-viewer-nav" id="viewerNavControls" hidden>
-            <button type="button" class="inline-viewer-btn" id="viewerPrevItem">السابق</button>
-            <span class="inline-viewer-zoom-label" id="viewerPageIndicator">1 / 1</span>
-            <button type="button" class="inline-viewer-btn" id="viewerNextItem">التالي</button>
-          </div>
-        </div>
-        <div class="inline-viewer-canvas" id="inlineViewerCanvas"></div>
-      </div>
-      <div class="preview-actions-row">
-        <button class="button button-primary preview-action" id="previewAction" type="button" disabled>الملف غير متاح حالياً</button>
-        <button class="button button-quiet preview-action-print" id="previewActionPrint" type="button" disabled>🖨 طباع الملف</button>
-        <button class="button button-quiet preview-share" id="previewShare" type="button" aria-label="مشاركة المادة">
-          <span>مشاركة</span> ↗
-        </button>
-        <button class="button button-quiet preview-share-wa" id="previewShareWhatsApp" type="button" aria-label="مشاركة عبر واتساب">
-          <span>مشاركة واتساب</span> 💬
-        </button>
-      </div>
-    </div>
-  </dialog>
 
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
   <script src="js/supabase-config.js?v=v39-corner"></script>
-  <script src="js/shell.js?v=v60-shell"></script>
-  <script src="js/app.js?v=v59-splash"></script>
+  <script src="js/shell.js?v=v62-shell"></script>
+  <script src="js/app.js?v=v64-split"></script>
   <script src="js/nilein-contrib.js?v=v39-corner"></script>
-  <script src="js/nilein-viewer.js?v=v39-corner"></script>
   <script src="js/modern.js?v=v58-about"></script>
 <script>
 (() => {

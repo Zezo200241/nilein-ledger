@@ -18,7 +18,6 @@
   window.MutationObserver.prototype = Native.prototype;
 })();
 
-window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين – الدفعة 33»؟", "a": "هي مساحة أكاديمية تنظيمية صممها ويديرها طلاب الدفعة 33 بكلية التجارة – جامعة النيلين، بهدف تجميع المقررات الدراسية، الشيتات، الملخصات، والامتحانات السابقة في مكان واحد يسهل الوصول إليه دون عناء البحث في القنوات المتفرقة."}, {"q": "كيف أصل إلى مواد وملفات سمستر معين؟", "a": "يمكنك التوجه إلى قسم «السنوات الدراسية» واختيار السنة ثم السمستر المطلوب، أو استخدام شريط البحث السريع في «المكتبة الدراسية» (أو اختصار Ctrl + K) للبحث باسم المقرر أو تصنيف الملف (محاضرات، شيتات، امتحانات، ملخصات)."}, {"q": "كيف تعمل ميزة «محفوظاتي»؟", "a": "تتيح لك ميزة «محفوظاتي» وضع علامة نجمة (★) على المقررات أو الملفات المهمة لديك لتتمكن من الوصول إليها بسرعة لاحقاً دون الحاجة لإعادة البحث عنها في كل مرة."}, {"q": "لديّ شيتات أو ملخصات، كيف أشاركها مع الدفعة؟", "a": "يمكنك المساهمة بسهولة من خلال الضغط على زر «رفع مستند أو مرجع دراسي» في قسم بوابة المشاركة الطلابية، ثم تحديد السنة والسمستر والمقرر وإرفاق الملف (PDF أو صورة). سيصل الملف إلى المشرفين لمراجعته واعتماده في المكتبة."}, {"q": "كم يستغرق ظهور الملف الذي قمت برفعه في المكتبة؟", "a": "تخضع جميع الملفات المرفوعة لمراجعة سريعة من قبل مشرفي المنصة للتأكد من وضوحها وصحة تصنيفها وعدم تكرارها، وتُعتمد وتُنشر في المكتبة عادةً خلال 24 ساعة."}, {"q": "وجدت ملفاً ناقصاً أو خطأً في اسم مقرر، كيف أبلغ عنه؟", "a": "من خلال نافذة «تواصل مع المشرفين»، اختر نوع المساهمة (بلاغ عن ملف ناقص أو خطأ، أو مقترح تحديث جدول)، واكتب التفاصيل وسنقوم بالتعديل فوراً."}, {"q": "هل المنصة رسمية وتابعة لإدارة الكلية؟", "a": "المنصة هي مبادرة طلابية مستقلة لخدمة وتنظيم شؤون طلاب الدفعة 33 وتسهيل دراستهم، ولا تُغني عن متابعة الإعلانات الرسمية الصادرة عن إدارة كلية التجارة أو منصة التعليم الإلكتروني للجامعة."}];
 (() => {
   "use strict";
   const $ = (s, r = document) => r.querySelector(s);
@@ -140,7 +139,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     yearsGrid.innerHTML = yearNames.map((n, i) => `
       <button class="year-card reveal in-view" data-year="${i + 1}" style="opacity:1;transform:none;">
         <span class="year-index">YEAR 0${i + 1}</span>
-        <h3>${n}</h3>
+        <h3>${esc(n)}</h3>
         <p>السمستر ${i * 2 + 1} و${i * 2 + 2}</p>
         <div class="year-bottom"><span>سمستران دراسيان</span><span class="year-arrow">←</span></div>
       </button>`).join("");
@@ -188,7 +187,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     const list = semesters.filter(s => s.level_no === activeYear).sort((a, b) => a.semester_no - b.semester_no);
     w.hidden = false;
     w.innerHTML = `<button class="semester-chip ${!activeSemester ? "active" : ""}" data-semester="all">الكل</button>` +
-      list.map(s => `<button class="semester-chip ${activeSemester === s.semester_no ? "active" : ""}" data-semester="${s.semester_no}">${esc(s.name || "السمستر " + s.semester_no)}</button>`).join("");
+      list.map(s => `<button class="semester-chip ${activeSemester === s.semester_no ? "active" : ""}" data-semester="${esc(s.semester_no)}">${esc(s.name || "السمستر " + s.semester_no)}</button>`).join("");
   }
 
 
@@ -810,15 +809,16 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function renderPreviewMeta(item) {
     if (!item) return;
+    const safeEsc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     const detEl = document.getElementById("previewDetails");
     if (!detEl) return;
     const cntMap = window.nileinData?.downloadCounts || (typeof downloadCounts !== "undefined" ? downloadCounts : {});
     const countVal = Number(cntMap?.[item.id] || 0);
     const escFn = typeof esc === "function" ? esc : (v) => String(v ?? "");
     detEl.innerHTML = `
-      <div class="preview-detail"><b>${escFn(item.year_label || "")}</b><span>السنة</span></div>
-      <div class="preview-detail"><b>${escFn(item.semester_label || "")}</b><span>السمستر</span></div>
-      <div class="preview-detail"><b>${escFn(item.size_label || "")}</b><span>الحجم</span></div>
+      <div class="preview-detail"><b>${safeEsc(item.year_label || "")}</b><span>السنة</span></div>
+      <div class="preview-detail"><b>${safeEsc(item.semester_label || "")}</b><span>السمستر</span></div>
+      <div class="preview-detail"><b>${safeEsc(item.size_label || "")}</b><span>الحجم</span></div>
       <div class="preview-detail"><b>${countVal}</b><span>التنزيلات</span></div>`;
   }
 
@@ -1660,6 +1660,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     }
 
     const items = getRecentSearches();
+    const safeEsc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
     if (!items.length) {
       bar.innerHTML = `<span class="muted" style="font-size:12px;">بحث ذكي يدعم الهمزات والتشكيل والأخطاء البسيطة · يُحفظ عند الضغط على البحث</span>`;
       return;
@@ -1671,7 +1672,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         ${items
           .map(
             (t) =>
-              `<button type="button" class="recent-search-chip" data-recent-q="${t.replace(/"/g, "&quot;")}">${t.replace(/</g, "&lt;")}</button>`
+              `<button type="button" class="recent-search-chip" data-recent-q="${safeEsc(t)}">${safeEsc(t)}</button>`
           )
           .join("")}
         <button type="button" class="recent-search-chip" id="clearRecentSearchesBtn" title="مسح سجل البحث">مسح ×</button>
@@ -3459,36 +3460,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
 // === ALL_IN_ONE_FAQS_SPACING_AND_COMPACT_FOOTER ===
 (() => {
-  const DEFAULT_FAQS = [
-    {
-      q: "ما هي منصة «محاسبة النيلين – الدفعة 33»؟",
-      a: "هي مساحة أكاديمية تنظيمية صممها ويديرها طلاب الدفعة 33 بكلية التجارة – جامعة النيلين، بهدف تجميع المقررات الدراسية، الشيتات، الملخصات، والامتحانات السابقة في مكان واحد يسهل الوصول إليه دون عناء البحث في القنوات المتفرقة."
-    },
-    {
-      q: "كيف أصل إلى مواد وملفات سمستر معين؟",
-      a: "يمكنك التوجه إلى قسم «السنوات الدراسية» واختيار السنة ثم السمستر المطلوب، أو استخدام شريط البحث السريع في «المكتبة الدراسية» (أو اختصار Ctrl + K) للبحث باسم المقرر أو تصنيف الملف (محاضرات، شيتات، امتحانات، ملخصات)."
-    },
-    {
-      q: "كيف تعمل ميزة «محفوظاتي»؟",
-      a: "تتيح لك ميزة «محفوظاتي» وضع علامة نجمة (★) على المقررات أو الملفات المهمة لديك لتتمكن من الوصول إليها بسرعة لاحقاً دون الحاجة لإعادة البحث عنها في كل مرة."
-    },
-    {
-      q: "لديّ شيتات أو ملخصات، كيف أشاركها مع الدفعة؟",
-      a: "يمكنك المساهمة بسهولة من خلال الضغط على زر «رفع مستند أو مرجع دراسي» في قسم بوابة المشاركة الطلابية، ثم تحديد السنة والسمستر والمقرر وإرفاق الملف (PDF أو صورة). سيصل الملف إلى المشرفين لمراجعته واعتماده في المكتبة."
-    },
-    {
-      q: "كم يستغرق ظهور الملف الذي قمت برفعه في المكتبة؟",
-      a: "تخضع جميع الملفات المرفوعة لمراجعة سريعة من قبل مشرفي المنصة للتأكد من وضوحها وصحة تصنيفها وعدم تكرارها، وتُعتمد وتُنشر في المكتبة عادةً خلال 24 ساعة."
-    },
-    {
-      q: "وجدت ملفاً ناقصاً أو خطأً في اسم مقرر، كيف أبلغ عنه؟",
-      a: "من خلال نافذة «تواصل مع المشرفين»، اختر نوع المساهمة (بلاغ عن ملف ناقص أو خطأ، أو مقترح تحديث جدول)، واكتب التفاصيل وسنقوم بالتعديل فوراً."
-    },
-    {
-      q: "هل المنصة رسمية وتابعة لإدارة الكلية؟",
-      a: "المنصة هي مبادرة طلابية مستقلة لخدمة وتنظيم شؤون طلاب الدفعة 33 وتسهيل دراستهم، ولا تُغني عن متابعة الإعلانات الرسمية الصادرة عن إدارة كلية التجارة أو منصة التعليم الإلكتروني للجامعة."
-    }
-  ];
+  const DEFAULT_FAQS = Array.isArray(window.NILEIN_DEFAULT_FAQS) && window.NILEIN_DEFAULT_FAQS.length
+    ? window.NILEIN_DEFAULT_FAQS
+    : [];
 
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"

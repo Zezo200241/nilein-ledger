@@ -1,4 +1,3 @@
-window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين – الدفعة 33»؟", "a": "هي مساحة أكاديمية تنظيمية صممها ويديرها طلاب الدفعة 33 بكلية التجارة – جامعة النيلين، بهدف تجميع المقررات الدراسية، الشيتات، الملخصات، والامتحانات السابقة في مكان واحد يسهل الوصول إليه دون عناء البحث في القنوات المتفرقة."}, {"q": "كيف أصل إلى مواد وملفات سمستر معين؟", "a": "يمكنك التوجه إلى قسم «السنوات الدراسية» واختيار السنة ثم السمستر المطلوب، أو استخدام شريط البحث السريع في «المكتبة الدراسية» (أو اختصار Ctrl + K) للبحث باسم المقرر أو تصنيف الملف (محاضرات، شيتات، امتحانات، ملخصات)."}, {"q": "كيف تعمل ميزة «محفوظاتي»؟", "a": "تتيح لك ميزة «محفوظاتي» وضع علامة نجمة (★) على المقررات أو الملفات المهمة لديك لتتمكن من الوصول إليها بسرعة لاحقاً دون الحاجة لإعادة البحث عنها في كل مرة."}, {"q": "لديّ شيتات أو ملخصات، كيف أشاركها مع الدفعة؟", "a": "يمكنك المساهمة بسهولة من خلال الضغط على زر «رفع مستند أو مرجع دراسي» في قسم بوابة المشاركة الطلابية، ثم تحديد السنة والسمستر والمقرر وإرفاق الملف (PDF أو صورة). سيصل الملف إلى المشرفين لمراجعته واعتماده في المكتبة."}, {"q": "كم يستغرق ظهور الملف الذي قمت برفعه في المكتبة؟", "a": "تخضع جميع الملفات المرفوعة لمراجعة سريعة من قبل مشرفي المنصة للتأكد من وضوحها وصحة تصنيفها وعدم تكرارها، وتُعتمد وتُنشر في المكتبة عادةً خلال 24 ساعة."}, {"q": "وجدت ملفاً ناقصاً أو خطأً في اسم مقرر، كيف أبلغ عنه؟", "a": "من خلال نافذة «تواصل مع المشرفين»، اختر نوع المساهمة (بلاغ عن ملف ناقص أو خطأ، أو مقترح تحديث جدول)، واكتب التفاصيل وسنقوم بالتعديل فوراً."}, {"q": "هل المنصة رسمية وتابعة لإدارة الكلية؟", "a": "المنصة هي مبادرة طلابية مستقلة لخدمة وتنظيم شؤون طلاب الدفعة 33 وتسهيل دراستهم، ولا تُغني عن متابعة الإعلانات الرسمية الصادرة عن إدارة كلية التجارة أو منصة التعليم الإلكتروني للجامعة."}];
 (() => {
   "use strict";
   const db = window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
@@ -426,15 +425,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     activeSubjectsCache = subs.filter(s => s.is_active);
 
     const yearSelect = $("#yearSelect");
-    if (yearSelect) yearSelect.innerHTML = years.map(y => `<option value="${y.id}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
-    $("#semesterSelect").innerHTML = sems.map(s => `<option value="${s.id}">السنة ${s.academic_years?.level_no || ""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
-    $("#subjectSelect").innerHTML = subs.filter(s => s.is_active).map(s => `<option value="${s.id}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no || ""} / ${esc(s.semesters?.name || "")}</option>`).join("");
+    if (yearSelect) yearSelect.innerHTML = years.map(y => `<option value="${esc(y.id)}">المستوى ${y.level_no} — ${esc(y.name)}</option>`).join("");
+    $("#semesterSelect").innerHTML = sems.map(s => `<option value="${esc(s.id)}">السنة ${s.academic_years?.level_no || ""} — ${esc(s.name)} (${s.semester_no})</option>`).join("");
+    $("#subjectSelect").innerHTML = subs.filter(s => s.is_active).map(s => `<option value="${esc(s.id)}">${esc(s.name)} — السنة ${s.semesters?.academic_years?.level_no || ""} / ${esc(s.semesters?.name || "")}</option>`).join("");
 
     $("#yearList").innerHTML = years.map(y => `
       <div class="admin-row">
         <div><strong>${esc(y.name)}</strong> (المستوى ${y.level_no}) <span class="status-pill">${y.is_active ? "نشط" : "معطّل"}</span></div>
         <div class="row-actions">
-          <button data-toggle-active="academic_years" data-id="${y.id}" data-active="${!y.is_active}">${y.is_active ? "تعطيل" : "تفعيل"}</button>
+          <button data-toggle-active="academic_years" data-id="${esc(y.id)}" data-active="${!y.is_active}">${y.is_active ? "تعطيل" : "تفعيل"}</button>
         </div>
       </div>`).join("") || "لا توجد سنوات.";
 
@@ -442,7 +441,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="admin-row">
         <div><strong>${esc(s.name)}</strong> (سمستر ${s.semester_no}) · السنة ${s.academic_years?.level_no || ""} <span class="status-pill">${s.is_active ? "نشط" : "معطّل"}</span></div>
         <div class="row-actions">
-          <button data-toggle-active="semesters" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
+          <button data-toggle-active="semesters" data-id="${esc(s.id)}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
         </div>
       </div>`).join("") || "لا توجد سمسترات.";
 
@@ -450,8 +449,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="admin-row">
         <div><strong>${esc(s.name)}</strong><small>السنة ${s.semesters?.academic_years?.level_no || ""} · ${esc(s.semesters?.name || "")} · ${s.is_active ? "نشطة" : "معطّلة"}</small></div>
         <div class="row-actions">
-          <button data-toggle-active="subjects" data-id="${s.id}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
-          <button class="danger" data-del-table="subjects" data-id="${s.id}">حذف</button>
+          <button data-toggle-active="subjects" data-id="${esc(s.id)}" data-active="${!s.is_active}">${s.is_active ? "تعطيل" : "تفعيل"}</button>
+          <button class="danger" data-del-table="subjects" data-id="${esc(s.id)}">حذف</button>
         </div>
       </div>`).join("") || "لا توجد مواد.";
   }
@@ -529,8 +528,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
           <small>${esc(r.subjects?.name || "بدون مادة")} · ${esc(r.content_kind || r.resource_type)} · ${r.status === "published" ? "منشور" : "مسودة"}</small>
         </div>
         <div class="row-actions">
-          <button data-toggle-status="resources" data-id="${r.id}" data-next="${r.status === "published" ? "draft" : "published"}">${r.status === "published" ? "تحويل لمسودة" : "نشر"}</button>
-          <button class="danger" data-del-resource="${r.id}" data-path="${esc(r.file_path || "")}">حذف</button>
+          <button data-toggle-status="resources" data-id="${esc(r.id)}" data-next="${r.status === "published" ? "draft" : "published"}">${r.status === "published" ? "تحويل لمسودة" : "نشر"}</button>
+          <button class="danger" data-del-resource="${esc(r.id)}" data-path="${esc(r.file_path || "")}">حذف</button>
         </div>
       </div>`).join("") || "لا توجد موارد بعد.";
   }
@@ -561,8 +560,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="admin-row">
         <div>${esc(x.question)}<small>${x.status === "published" ? "منشور" : "مسودة"}</small></div>
         <div class="row-actions">
-          <button data-toggle-status="faqs" data-id="${x.id}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
-          <button class="danger" data-del-table="faqs" data-id="${x.id}">حذف</button>
+          <button data-toggle-status="faqs" data-id="${esc(x.id)}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
+          <button class="danger" data-del-table="faqs" data-id="${esc(x.id)}">حذف</button>
         </div>
       </div>`).join("") || "لا توجد أسئلة.";
   }
@@ -573,8 +572,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       <div class="admin-row">
         <div>${esc(x.title)}<small>${esc(x.priority)} · ${x.status === "published" ? "منشور" : "مسودة"}</small></div>
         <div class="row-actions">
-          <button data-toggle-status="announcements" data-id="${x.id}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
-          <button class="danger" data-del-table="announcements" data-id="${x.id}">حذف</button>
+          <button data-toggle-status="announcements" data-id="${esc(x.id)}" data-next="${x.status === "published" ? "draft" : "published"}">${x.status === "published" ? "إلغاء النشر" : "نشر"}</button>
+          <button class="danger" data-del-table="announcements" data-id="${esc(x.id)}">حذف</button>
         </div>
       </div>`).join("") || "لا توجد إعلانات.";
   }
@@ -622,9 +621,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         <div class="admin-row">
           <div>${esc(x.title)}<small>${x.status === "published" ? "منشور" : x.status === "hidden" ? "مخفي" : "مسودة"} · ${esc(x.week_start || "")}</small></div>
           <div class="row-actions">
-            <button data-edit-brief="${x.id}">تعديل</button>
-            <button data-toggle-brief="${x.id}" data-next="${x.status === "published" ? "hidden" : "published"}">${x.status === "published" ? "إخفاء" : "نشر"}</button>
-            <button class="danger" data-del-brief="${x.id}">حذف</button>
+            <button data-edit-brief="${esc(x.id)}">تعديل</button>
+            <button data-toggle-brief="${esc(x.id)}" data-next="${x.status === "published" ? "hidden" : "published"}">${x.status === "published" ? "إخفاء" : "نشر"}</button>
+            <button class="danger" data-del-brief="${esc(x.id)}">حذف</button>
           </div>
         </div>`).join("") || "لا توجد بريفات بعد.";
     } catch (err) {
@@ -652,9 +651,9 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
             <p>${esc(x.caption || "—")}</p>
           </div>
           <div class="row-actions">
-            <button data-wall-status="${x.id}" data-next="approved" ${x.status === "approved" ? "disabled" : ""}>نشر</button>
-            <button data-wall-status="${x.id}" data-next="hidden" ${x.status === "hidden" ? "disabled" : ""}>إخفاء</button>
-            <button class="danger" data-wall-del="${x.id}" data-path="${esc(x.image_path || "")}">حذف</button>
+            <button data-wall-status="${esc(x.id)}" data-next="approved" ${x.status === "approved" ? "disabled" : ""}>نشر</button>
+            <button data-wall-status="${esc(x.id)}" data-next="hidden" ${x.status === "hidden" ? "disabled" : ""}>إخفاء</button>
+            <button class="danger" data-wall-del="${esc(x.id)}" data-path="${esc(x.image_path || "")}">حذف</button>
           </div>
         </div>`;
       }).join("") || "لا منشورات بعد.";
@@ -726,8 +725,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         </div>
         <div class="row-actions">
           ${x.file_path ? `<button data-preview-file="${esc(x.file_path)}" data-fname="${esc(x.file_name || "file")}">معاينة الملف</button>` : ""}
-          ${x.submission_type === "resource" ? `<button class="ok" data-publish-sub="${x.id}" data-sub-id="${esc(x.subjects?.id || x.subject_id || "")}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : `<button class="ok" data-review="${x.id}" data-state="approved">تمت المراجعة</button>${x.submission_type === "schedule" ? `<button class="ok" data-publish-announcement="${x.id}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كإعلان</button>` : ""}${x.submission_type === "faq" ? `<button class="ok" data-publish-faq="${x.id}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كسؤال شائع</button>` : ""}`}
-          <button class="danger" data-review="${x.id}" data-state="rejected">رفض</button>
+          ${x.submission_type === "resource" ? `<button class="ok" data-publish-sub="${esc(x.id)}" data-sub-id="${esc(x.subjects?.id || x.subject_id || "")}" data-title="${esc(x.title)}" data-desc="${esc(x.content || "")}" data-fpath="${esc(x.file_path || "")}" data-fname="${esc(x.file_name || "")}" data-fsize="${esc(x.file_size || 0)}">اعتماد ونشر</button>` : `<button class="ok" data-review="${esc(x.id)}" data-state="approved">تمت المراجعة</button>${x.submission_type === "schedule" ? `<button class="ok" data-publish-announcement="${esc(x.id)}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كإعلان</button>` : ""}${x.submission_type === "faq" ? `<button class="ok" data-publish-faq="${esc(x.id)}" data-title="${esc(x.title)}" data-content="${esc(x.content || "")}">نشر كسؤال شائع</button>` : ""}`}
+          <button class="danger" data-review="${esc(x.id)}" data-state="rejected">رفض</button>
         </div>
       </div>`).join("") || "لا توجد مساهمات معلقة.";
   }
@@ -952,84 +951,4 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   });
 
   start();
-})();
-
-// === ADMIN_SMART_PLACEMENT_MATCH ===
-(() => {
-  function extractPlacementMeta(text) {
-    const raw = String(text || "");
-    const yearMatch = raw.match(/السنة\s*(\d+)/);
-    const semMatch = raw.match(/السمستر\s*(\d+)/);
-    return {
-      year: yearMatch ? String(Number(yearMatch[1])) : "",
-      semester: semMatch ? String(Number(semMatch[1])) : ""
-    };
-  }
-
-  function decoratePendingCards() {
-    const cards = document.querySelectorAll('[data-publish-sub]');
-    cards.forEach((btn) => {
-      const card = btn.closest('article, .card, .item, .submission-card, li, tr, div') || btn.parentElement;
-      if (!card || card.querySelector('.admin-placement-badge')) return;
-
-      const meta = extractPlacementMeta(btn.dataset.desc || card.textContent || "");
-      if (!meta.year && !meta.semester) return;
-
-      const labelParts = [
-        meta.year ? `السنة ${meta.year}` : "",
-        meta.semester ? `السمستر ${meta.semester}` : ""
-      ].filter(Boolean);
-
-      const badge = document.createElement('div');
-      badge.className = 'admin-placement-badge';
-      badge.style.cssText = [
-        'display:inline-flex',
-        'align-items:center',
-        'gap:6px',
-        'margin:6px 0',
-        'padding:3px 9px',
-        'border-radius:999px',
-        'font-size:11.5px',
-        'font-weight:700',
-        'background:rgba(16,185,129,.12)',
-        'color:#065f46',
-        'border:1px solid rgba(16,185,129,.28)'
-      ].join(';');
-      badge.textContent = `التصنيف المقترح: ${labelParts.join(' • ')}`;
-
-      btn.parentElement?.insertBefore(badge, btn);
-    });
-  }
-
-  const origPrompt = window.prompt.bind(window);
-  window.prompt = function(message, defaultValue) {
-    const msg = String(message || "");
-    if (msg.includes("رقم المادة") || msg.includes("المادة") || msg.includes("اختر")) {
-      const activeBtn = document.activeElement?.closest?.('[data-publish-sub]') || document.querySelector('[data-publish-sub]:hover');
-      const meta = extractPlacementMeta(activeBtn?.dataset?.desc || document.body.innerText || "");
-      if (meta.year || meta.semester) {
-        const hint = [
-          meta.year ? `السنة ${meta.year}` : "",
-          meta.semester ? `السمستر ${meta.semester}` : ""
-        ].filter(Boolean).join(" • ");
-        msg = `${msg}\n[التصنيف المحدد من الطالب: ${hint}]`;
-      }
-    }
-    return origPrompt(msg, defaultValue);
-  };
-
-  function bindAdminPlacementAssist() {
-    decoratePendingCards();
-    const obs = new MutationObserver(() => {
-      clearTimeout(window.__adminPlacementTimer);
-      window.__adminPlacementTimer = setTimeout(decoratePendingCards, 120);
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", bindAdminPlacementAssist, { once: true });
-  } else {
-    bindAdminPlacementAssist();
-  }
 })();
