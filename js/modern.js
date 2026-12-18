@@ -15,14 +15,18 @@
 
   /* ---------- 1) شريط التنقل السفلي ---------- */
   const ICONS = {
+    years: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5Z"/><path d="M8 9.5h8M8 13h8M8 16.5h4.5"/></svg>',
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.4h4.4V20"/></svg>',
     library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M8 7h7"/></svg>',
     exams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>',
     contributions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>'
   };
 
+  const path = String(location.pathname || "");
+  const onYears = /(?:^|\/)years\.html$/.test(path);
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
+    { id: "years", label: "السنوات", icon: ICONS.years, href: onYears ? "#years" : "years.html" },
     { id: "library", label: "المكتبة", icon: ICONS.library, href: "library.html" },
     { id: "exams", label: "الامتحانات", icon: ICONS.exams, href: "library.html#exams" },
     { id: "contributions", label: "ساهم", icon: ICONS.contributions, href: isHome ? "#contributions" : "index.html#contributions" }
@@ -69,6 +73,16 @@
 
     const item = ITEMS.find((x) => x.id === id);
     if (item && item.href && item.href.charAt(0) !== "#") {
+      const targetPath = item.href.split("#")[0];
+      if (targetPath && path.endsWith("/" + targetPath)) {
+        if (item.href.indexOf("#") !== -1) {
+          window.location.href = item.href;
+        } else {
+          window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+          setActive(id);
+        }
+        return;
+      }
       window.location.href = item.href;
       return;
     }
@@ -89,7 +103,7 @@
   }
 
   function syncActiveFromTabs() {
-    if (!isHome) { setActive("home"); return; }
+    if (!isHome) { setActive(onYears ? "years" : "home"); return; }
     if (window.scrollY < 220) { setActive("home"); return; }
     const active = document.querySelector("#topSectionTabs .top-tab-btn.active");
     setActive(active ? active.dataset.topTab : "library");

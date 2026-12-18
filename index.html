@@ -36,6 +36,7 @@
         "#faqsSection": "updates.html#faqsSection",
         "#more": "updates.html",
         "#library": "library.html",
+        "#years": "years.html",
         "#exams": "library.html#exams"
       };
       function redirectLegacyHash() {
@@ -61,8 +62,8 @@
   </script>
   <link rel="stylesheet" href="css/styles.css?v=v34-modern10">
   <link rel="stylesheet" href="css/polish.css?v=v34-modern10">
-  <link rel="stylesheet" href="css/modern.css?v=v39-corner">
-  <link rel="stylesheet" href="css/design-v2.css?v=v53-shell">
+  <link rel="stylesheet" href="css/modern.css?v=v56-years">
+  <link rel="stylesheet" href="css/design-v2.css?v=v56-years">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -141,7 +142,7 @@
       <div class="nav-links" id="navLinks">
         <a href="#home">الرئيسية</a>
         <a href="college.html">عن الكلية</a>
-        <a href="#years">السنوات الدراسية</a>
+        <a href="years.html">السنوات الدراسية</a>
         <a href="library.html">المكتبة</a>
         <a href="updates.html">التحديثات والأسئلة</a>
         <a href="students.html">ركن الطلاب</a>
@@ -164,7 +165,7 @@
         <h1>معرفة مرتبة،<br><em>ووصول أسهل.</em></h1>
         <p>كل ما تحتاجه في رحلتك الأكاديمية بقسم المحاسبة، منظّم في مكان واحد لتصل إلى موادك وملفاتك دون عناء.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="#years">استكشف السنوات <span>←</span></a>
+          <a class="button button-primary" href="years.html">استكشف السنوات <span>←</span></a>
           <a class="button button-quiet" href="library.html">تصفح المكتبة</a>
         </div>
       </div>
@@ -219,7 +220,7 @@
           </div>
         </a>
 
-        <a class="nx-bento-card nx-card-years nx-reveal" href="#years" data-nx-goto="years">
+        <a class="nx-bento-card nx-card-years nx-reveal" href="years.html" data-nx-goto="years">
           <span class="nx-bento-icon" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 9.5h17"/><path d="M8 3v4M16 3v4"/><path d="M7.5 13h3M13.5 13h3M7.5 16.6h3M13.5 16.6h3"/></svg>
           </span>
@@ -349,16 +350,6 @@
         <p class="official-note">الروابط أعلاه خارجية ورسمية، تابعة لجامعة النيلين وللدفعة 33.</p>
       </details>
     </section>
-
-    <div class="nx-band nx-band--tint">
-      <section class="section container" id="years">
-        <div class="section-heading reveal">
-          <div><span class="eyebrow">رحلتك الأكاديمية</span><h2>السنوات الدراسية</h2><p>اختر السنة ثم السمستر للوصول إلى المواد.</p></div>
-          <span class="heading-chip">4 سنوات <b>•</b> 8 سمسترات</span>
-        </div>
-        <div class="years-grid" id="yearsGrid"></div>
-      </section>
-    </div>
 
     <section class="section container contrib-hub-section" id="contributions">
       <div class="contrib-hub-card reveal">
@@ -553,10 +544,10 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
   <script src="js/supabase-config.js?v=v39-corner"></script>
   <script src="js/shell.js?v=v54-updates"></script>
-  <script src="js/app.js?v=v55-library"></script>
+  <script src="js/app.js?v=v56-years"></script>
   <script src="js/nilein-contrib.js?v=v39-corner"></script>
   <script src="js/nilein-viewer.js?v=v39-corner"></script>
-  <script src="js/modern.js?v=v55-library"></script>
+  <script src="js/modern.js?v=v56-years"></script>
   <script>
     /* NILEIN PWA */
     if ("serviceWorker" in navigator) {

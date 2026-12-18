@@ -3078,7 +3078,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (subjectId) window.__NILEIN_LIBRARY__?.setFilter("الكل");
   }
   const TABS = [
-    { id: "years", label: "السنوات والسمسترات" },
     { id: "contributions", label: "المساهمات والصدارة" },
     { id: "about", label: "عن المنصة" }
   ];
@@ -3092,6 +3091,15 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   function allManagedSectionIds() {
     return ["library", "years", "contributions", "about"];
+  }
+
+  function standaloneSectionId() {
+    return ["library", "years", "contributions", "about"].find((id) => document.getElementById(id)) || "";
+  }
+
+  function defaultTabId() {
+    if (document.getElementById("home")) return TABS[0]?.id || "contributions";
+    return standaloneSectionId() || "library";
   }
 
   function ensureTopTabsBar() {
@@ -3137,13 +3145,30 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
   }
 
-  let activeTabId = document.getElementById("home") ? (TABS[0]?.id || "years") : "library";
+  let activeTabId = defaultTabId();
 
   function activateTab(tabId, shouldScroll = false) {
-    const validIds = new Set([...TABS.map((t) => t.id), "library", "exams"]);
-    const fallbackTab = document.getElementById("home") ? (TABS[0]?.id || "years") : "library";
+    const validIds = new Set([...TABS.map((t) => t.id), "library", "years", "exams"]);
+    const fallbackTab = defaultTabId();
     const currentTab = validIds.has(tabId) ? tabId : fallbackTab;
     activeTabId = currentTab;
+
+    if (currentTab === "exams") {
+      window.__NILEIN_LIBRARY__?.setFilter("امتحانات");
+    }
+
+    /* الصفحات المستقلة (بدون #home مثل المكتبة) لا نخفي قسمها الرئيسي مهما تغيّر الهاش */
+    if (!document.getElementById("home")) {
+      const own = standaloneSectionId();
+      const sec = own ? document.getElementById(own) : null;
+      if (sec && sec.dataset.empty !== "true") {
+        sec.removeAttribute("hidden");
+        sec.style.display = "";
+      }
+      styleTabButtons(currentTab);
+      return;
+    }
+
     const visibleSections = new Set(getSectionsByTab(currentTab));
 
     allManagedSectionIds().forEach((secId) => {
@@ -3158,10 +3183,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     });
 
     styleTabButtons(currentTab);
-
-    if (currentTab === "exams") {
-      window.__NILEIN_LIBRARY__?.setFilter("امتحانات");
-    }
 
     if (shouldScroll) {
       /* مع شريط التبويبات الثابت، ننتقل إلى بداية قسم التبويب نفسه لا إلى الشريط فقط */
@@ -3235,7 +3256,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       if (!link) return;
       const href = link.getAttribute("href") || "";
       if (href === "#years") {
-        activateTab("years", true);
+        window.location.href = "years.html";
       } else if (href === "#library") {
         window.location.href = "library.html";
       } else if (href === "#contributions") {
@@ -3258,7 +3279,6 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   const HASH_TABS = {
     "#library": "library",
-    "#years": "years",
     "#contributions": "contributions",
     "#exams": "exams",
     "#about": "about"
@@ -3291,7 +3311,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     if (initHash.startsWith("#subject:")) {
       applySubject(initHashRaw.slice("#subject:".length).trim());
     }
-    activateTab(tabFromHash() || (document.getElementById("home") ? (TABS[0]?.id || "years") : "library"), false);
+    activateTab(tabFromHash() || defaultTabId(), false);
     bindStableSearch();
     bindHashAndNavLinks();
     scrollToHashTarget();
@@ -3330,7 +3350,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 // === STAGE3_HERO_TAB_HOOK ===
 (() => {
   document.addEventListener("click", (e) => {
-    const a = e.target.closest("a[href='#years'], a[href='#contributions'], a[href='#about']");
+    const a = e.target.closest("a[href='#contributions'], a[href='#about']");
     if (!a) return;
     const href = a.getAttribute("href");
     const targetId = href ? href.slice(1) : "";
