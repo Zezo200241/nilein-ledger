@@ -132,4 +132,5 @@ create policy "wall images public read" on storage.objects
 
 drop policy if exists "wall images public upload" on storage.objects;
 create policy "wall images public upload" on storage.objects
-  for insert to anon, authenticated with check (bucket_id = 'wall');
+  for insert to anon, authenticated
+  with check (bucket_id = 'wall' and name like 'wall/%');

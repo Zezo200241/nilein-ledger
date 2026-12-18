@@ -10,7 +10,8 @@
   function $(id){ return document.getElementById(id); }
   function db(){ return window.supabaseClient || window._supabase; }
   function toast(m){ var t=$("toast"); if(t){ t.textContent=m; t.classList.add("show"); setTimeout(function(){t.classList.remove("show");},3500);} else alert(m); }
-  function opt(sel, items, ph){ sel.innerHTML = '<option value="">'+ph+'</option>' + items.map(function(x){ return '<option value="'+x.id+'">'+String(x.name||"").replace(/</g,"&lt;")+'</option>'; }).join(""); }
+  function escContrib(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(c){ return { "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c]; }); }
+  function opt(sel, items, ph){ sel.innerHTML = '<option value="">'+escContrib(ph)+'</option>' + (items||[]).map(function(x){ return '<option value="'+escContrib(x.id)+'">'+escContrib(x.name||"")+'</option>'; }).join(""); }
 
   function init(){
     var form=$("feedbackForm"), dlg=$("feedbackDialog"); if(!form||!dlg||form.dataset.nileinContrib) return;
@@ -32,7 +33,17 @@
       if(note) note.textContent = isRes ? "ملاحظة إضافية للمشرفين (اختياري)" : "التفاصيل أو الملاحظة";
     }
     type && type.addEventListener("change", sync);
-    document.addEventListener("click", function(e){ if(e.target.closest("[data-open-feedback]")) setTimeout(sync,0); });
+    document.addEventListener("click", function(e){
+      var tr = e.target.closest("[data-open-feedback]");
+      if (tr && dlg) {
+        var p = tr.getAttribute("data-open-feedback");
+        if (p && type) type.value = p;
+        sync();
+        if (!dlg.open) dlg.showModal();
+        return;
+      }
+      if (e.target.closest("#feedbackClose") && dlg && dlg.open) dlg.close();
+    });
     dlg.addEventListener("toggle",function(){
       sync();
       if(dlg.open){dlg.classList.remove("nilein-contrib-closing");var sh=dlg.querySelector(".feedback-shell");
@@ -172,10 +183,12 @@
       var d = await c.rpc("get_resource_download_counts");
       var map = {};
       ((d && d.data) || []).forEach(function (x) { map[String(x.resource_id)] = Number(x.download_count) || 0; });
-      window.nileinData = {
-        resources: (a.data || []).map(function (x) { return { id: String(x.resource_id), contributor_name: x.submitter_name || "" }; }),
-        downloadCounts: map
-      };
+      var prevData = window.nileinData || {};
+      var rpcResources = (a.data || []).map(function (x) { return { id: String(x.resource_id), contributor_name: x.submitter_name || "" }; });
+      window.nileinData = Object.assign({}, prevData, {
+        resources: (Array.isArray(prevData.resources) && prevData.resources.length) ? prevData.resources : rpcResources,
+        downloadCounts: (prevData.downloadCounts && Object.keys(prevData.downloadCounts).length) ? prevData.downloadCounts : map
+      });
       if (window.__nileinRenderLB) window.__nileinRenderLB();
     } catch (e) { console.error("leaderboard failed", e); }
   }
@@ -183,78 +196,3 @@
   else setTimeout(loadLeaderboard, 300);
   document.addEventListener("visibilitychange", function(){ if (!document.hidden) loadLeaderboard(); });
 })();
-
-// NILEIN_SUCCESS_CLEAN_FIX_START
-(() => {
-  const SVG_CHECK = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>`;
-
-  function isDarkThemeActive() {
-    const html = document.documentElement;
-    const body = document.body;
-    const themeAttr = ((html && html.getAttribute("data-theme")) || (body && body.getAttribute("data-theme")) || "").toLowerCase();
-    if (themeAttr === "dark") return true;
-    if (themeAttr === "light") return false;
-    const cls = `${html ? html.className : ""} ${body ? body.className : ""}`.toLowerCase();
-    if (/(?:^|\s)(dark|dark-mode|theme-dark)(?:\s|$)/.test(cls)) return true;
-    if (/(?:^|\s)(light|light-mode|theme-light)(?:\s|$)/.test(cls)) return false;
-    try {
-      if (body) {
-        const bg = getComputedStyle(body).backgroundColor || "";
-        const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/i);
-        if (m) {
-          const lum = 0.2126 * Number(m[1]) + 0.7152 * Number(m[2]) + 0.0722 * Number(m[3]);
-          if (lum < 95) return true;
-        }
-      }
-    } catch (_) {}
-    return false;
-  }
-
-  function applySuccessDialogContrast() {
-    const dlg = document.getElementById("nileinContributionSuccessDialog");
-    if (!dlg) return;
-    const dark = isDarkThemeActive();
-    const card = dlg.querySelector(".nilein-contrib-success-card");
-    const title = dlg.querySelector("#nileinContributionSuccessTitle, strong");
-    const desc = dlg.querySelector("p");
-    const mark = dlg.querySelector(".nilein-contrib-success-mark");
-
-    if (mark && !mark.querySelector("svg")) {
-      mark.innerHTML = SVG_CHECK;
-    }
-
-    if (card) {
-      card.style.setProperty("background-color", dark ? "#111827" : "#ffffff", "important");
-      card.style.setProperty("color", dark ? "#f8fafc" : "#000000", "important");
-      card.style.setProperty("opacity", "1", "important");
-    }
-    if (title) {
-      title.style.setProperty("color", dark ? "#f8fafc" : "#000000", "important");
-      title.style.setProperty("opacity", "1", "important");
-    }
-    if (desc) {
-      desc.style.setProperty("color", dark ? "#cbd5e1" : "#1e293b", "important");
-      desc.style.setProperty("opacity", "1", "important");
-    }
-    if (mark) {
-      mark.style.setProperty("background-color", dark ? "rgba(16, 185, 129, 0.18)" : "rgba(21, 128, 61, 0.14)", "important");
-      mark.style.setProperty("color", dark ? "#34d399" : "#15803d", "important");
-    }
-  }
-
-  const origDone = typeof window.done === "function" ? window.done : null;
-  if (origDone && !origDone.__nileinCleanWrapped) {
-    const wrappedDone = function(message) {
-      const ret = origDone.apply(this, arguments);
-      applySuccessDialogContrast();
-      requestAnimationFrame(applySuccessDialogContrast);
-      return ret;
-    };
-    wrappedDone.__nileinCleanWrapped = true;
-    window.done = wrappedDone;
-  }
-
-  document.addEventListener("DOMContentLoaded", applySuccessDialogContrast);
-  window.addEventListener("load", applySuccessDialogContrast);
-})();
-// NILEIN_SUCCESS_CLEAN_FIX_END

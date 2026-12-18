@@ -1,6 +1,7 @@
 (() => {
   "use strict";
-  const db = window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
+  const db = window.supabaseClient || window._supabase || window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
+  window.supabaseClient = window._supabase = db;
   const $ = s => document.querySelector(s);
   const $$ = s => [...document.querySelectorAll(s)];
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -8,25 +9,6 @@
   let activeSubjectsCache = [];
   const message = s => { $("#adminMessage").textContent = s; };
 
-  /* WAVE2 OPS: export backup JSON of the core tables (admin session, RLS applies) */
-  async function exportBackupJson() {
-    const tables = ["semesters", "subjects", "resources", "announcements", "faqs", "submissions"];
-    const out = {};
-    for (const t of tables) {
-      const { data, error } = await db.from(t).select("*");
-      out[t] = error ? { error: error.message } : (Array.isArray(data) ? data : []);
-    }
-    const blob = new Blob([JSON.stringify(out, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "nilein-backup-" + new Date().toISOString().slice(0, 10) + ".json";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    message("تم تصدير نسخة احتياطية JSON.");
-  }
   const AUTH_ERROR_TEXT = {
     invalid_credentials: "البريد الإلكتروني أو كلمة المرور غير صحيحة. تأكد ألا تكون هناك مسافة زائدة في البريد، وأن كلمة المرور هي الكلمة الجديدة بعد آخر استعادة (لا القديمة المحفوظة في المتصفح).",
     email_not_confirmed: "لم يتم تأكيد هذا البريد بعد. افتح رسالة التأكيد في بريدك ثم أعد المحاولة.",
@@ -101,6 +83,7 @@
     other: "أخرى"
   };
 
+  /* العرض فقط من user_metadata (الاسم/اللقب/الشعار)؛ الصلاحيات تُقرأ حصراً من جدول user_roles عبر loadRoles(). */
   function resolveAdminIdentity(currentUser, rolesList) {
     const email = String(currentUser?.email || "").trim().toLowerCase();
     const meta = currentUser?.user_metadata || {};
@@ -386,9 +369,6 @@
   }
   $$("[data-tab]").forEach(b => b.addEventListener("click", () => showAdminTab(b.dataset.tab)));
   window.addEventListener("hashchange", restoreAdminTab);
-
-  /* WAVE2 OPS: backup export button */
-  $("#exportBackupBtn")?.addEventListener("click", exportBackupJson);
 
   /* رسالة نجاح بعد العودة من صفحة تعيين كلمة المرور */
   (function handleResetReturn() {
