@@ -25,6 +25,7 @@
   const path = String(location.pathname || "");
   const onYears = /(?:^|\/)years\.html$/.test(path);
   const onContribute = /(?:^|\/)contribute\.html$/.test(path);
+  const onAbout = /(?:^|\/)about\.html$/.test(path);
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
     { id: "years", label: "السنوات", icon: ICONS.years, href: onYears ? "#years" : "years.html" },
@@ -104,7 +105,7 @@
   }
 
   function syncActiveFromTabs() {
-    if (!isHome) { setActive(onYears ? "years" : onContribute ? "contributions" : "home"); return; }
+    if (!isHome) { setActive(onAbout ? "" : onYears ? "years" : onContribute ? "contributions" : "home"); return; }
     if (window.scrollY < 220) { setActive("home"); return; }
     const active = document.querySelector("#topSectionTabs .top-tab-btn.active");
     setActive(active ? active.dataset.topTab : "library");

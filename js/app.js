@@ -3077,9 +3077,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     window.__NILEIN_LIBRARY__?.setSubject(subjectId);
     if (subjectId) window.__NILEIN_LIBRARY__?.setFilter("الكل");
   }
-  const TABS = [
-    { id: "about", label: "عن المنصة" }
-  ];
+  const TABS = [];
 
   function getSectionsByTab(tabId) {
     if (tabId === "years") return ["years"];
@@ -3097,7 +3095,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
   }
 
   function defaultTabId() {
-    if (document.getElementById("home")) return TABS[0]?.id || "about";
+    if (document.getElementById("home")) return TABS[0]?.id || "";
     return standaloneSectionId() || "library";
   }
 
@@ -3262,7 +3260,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
       } else if (href === "#contributions") {
         window.location.href = "contribute.html";
       } else if (href === "#about") {
-        activateTab("about", true);
+        window.location.href = "about.html";
       } else if (href === "#home" || href === "#top") {
         activateTab("library", false);
       }
@@ -3279,8 +3277,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 
   const HASH_TABS = {
     "#library": "library",
-    "#exams": "exams",
-    "#about": "about"
+    "#exams": "exams"
   };
 
   function tabFromHash() {

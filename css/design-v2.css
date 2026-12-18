@@ -1025,3 +1025,62 @@ body:has(.hero-band) .site-header:not(.is-condensed) .brand-copy strong { color:
   .years-steps li { padding: 13px 14px; }
   .years-help-card { padding: 16px; border-radius: 20px; }
 }
+
+/* ===== صفحة عن المنصة ===== */
+.about-story-section { padding-top: 14px; }
+.about-pillars-section { padding-top: 10px; }
+.about-pillars {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.about-pillar {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 12px 30px -24px rgba(10, 40, 70, .55);
+  transition: transform .25s var(--ease, ease), border-color .25s, box-shadow .25s;
+}
+.about-pillar:hover,
+.about-pillar:focus-visible {
+  transform: translateY(-4px);
+  border-color: color-mix(in srgb, var(--emerald) 40%, var(--line));
+  box-shadow: 0 20px 42px -24px rgba(10, 40, 70, .55);
+}
+.about-pillar-num {
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--emerald) 12%, transparent);
+  color: var(--emerald);
+  font: 800 12px Manrope, sans-serif;
+  letter-spacing: .04em;
+}
+.about-pillar strong {
+  font-family: "Cairo", "IBM Plex Sans Arabic", sans-serif;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.about-pillar p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.about-pillar .about-go {
+  margin-top: auto;
+  padding-top: 4px;
+  color: var(--emerald);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .about-pillars { grid-template-columns: 1fr; }
+  .about-pillar { padding: 17px; border-radius: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .about-pillar:hover, .about-pillar:focus-visible { transform: none; }
+}
