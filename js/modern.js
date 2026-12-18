@@ -23,8 +23,8 @@
 
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
-    { id: "library", label: "المكتبة", icon: ICONS.library, href: isHome ? "#library" : "index.html#library" },
-    { id: "exams", label: "الامتحانات", icon: ICONS.exams, href: isHome ? "#exams" : "index.html#exams" },
+    { id: "library", label: "المكتبة", icon: ICONS.library, href: "library.html" },
+    { id: "exams", label: "الامتحانات", icon: ICONS.exams, href: "library.html#exams" },
     { id: "contributions", label: "ساهم", icon: ICONS.contributions, href: isHome ? "#contributions" : "index.html#contributions" }
   ];
 
@@ -60,16 +60,16 @@
       return;
     }
 
-    if (!isHome) {
-      const item = ITEMS.find((x) => x.id === id);
-      window.location.href = item ? item.href : "index.html";
-      return;
-    }
-
-    const btn = topTabButton(id);
+    const btn = isHome ? topTabButton(id) : null;
     if (btn) {
       btn.click();
       setActive(id);
+      return;
+    }
+
+    const item = ITEMS.find((x) => x.id === id);
+    if (item && item.href && item.href.charAt(0) !== "#") {
+      window.location.href = item.href;
       return;
     }
 
