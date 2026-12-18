@@ -18,10 +18,11 @@
   const sourcesEl = document.getElementById("briefSources");
 
   let fullBody = "";
-  let db = null;
+  let db = window.supabaseClient || window._supabase || null;
   try {
-    if (window.supabase && window.NILEIN_SUPABASE_URL && window.NILEIN_SUPABASE_KEY) {
+    if (!db && window.supabase && window.NILEIN_SUPABASE_URL && window.NILEIN_SUPABASE_KEY) {
       db = window.supabase.createClient(window.NILEIN_SUPABASE_URL, window.NILEIN_SUPABASE_KEY);
+      window.supabaseClient = window._supabase = db;
     }
   } catch (_) { db = null; }
 

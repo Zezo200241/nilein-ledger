@@ -518,35 +518,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     document.getElementById("library")?.scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("#previewClose")?.addEventListener("click", () => $("#previewDialog")?.close());
-  const THEME_KEY = "neelain-theme";
-  const themeToggle = $("#themeToggle");
-  const systemDark = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
-  const themeMeta = document.querySelector('meta[name="theme-color"]');
-  function applyTheme(theme, persist) {
-    const t = theme === "dark" ? "dark" : "light";
-    document.documentElement.dataset.theme = t;
-    document.documentElement.style.colorScheme = t;
-    if (persist) { try { localStorage.setItem(THEME_KEY, t); } catch (_) {} }
-    if (themeToggle) {
-      themeToggle.setAttribute("aria-pressed", String(t === "dark"));
-      themeToggle.setAttribute("aria-label", t === "dark" ? "التبديل إلى الوضع النهاري" : "التبديل إلى الوضع الليلي");
-      themeToggle.setAttribute("title", t === "dark" ? "الوضع النهاري" : "الوضع الليلي");
-    }
-    if (themeMeta) themeMeta.setAttribute("content", t === "dark" ? "#071426" : "#f6f8fb");
-  }
-  let storedTheme = null;
-  try { storedTheme = localStorage.getItem(THEME_KEY); } catch (_) {}
-  applyTheme(storedTheme || (systemDark && systemDark.matches ? "dark" : "light"), false);
-  themeToggle?.addEventListener("click", () => {
-    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    applyTheme(next, true);
-  });
-  systemDark?.addEventListener?.("change", (e) => {
-    let saved = null;
-    try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
-    if (!saved) applyTheme(e.matches ? "dark" : "light", false);
-  });
-  $("#menuToggle")?.addEventListener("click", () => $("#navLinks")?.classList.toggle("open"));
+  /* الثيم وقائمة الجوال أصبحا في js/shell.js (الهيكل المشترك) */
   const dlg = $("#feedbackDialog"), frm = $("#feedbackForm"), typeSel = $("#subType"), resFields = $("#subResourceFields");
   const syncFields = () => { if (resFields && typeSel) resFields.hidden = typeSel.value !== "resource"; };
   typeSel?.addEventListener("change", syncFields);
@@ -3088,20 +3060,20 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     { id: "library", label: "المكتبة والملفات" },
     { id: "years", label: "السنوات والسمسترات" },
     { id: "contributions", label: "المساهمات والصدارة" },
-    { id: "more", label: "الإعلانات والأسئلة وحول المنصة" },
+    { id: "about", label: "عن المنصة" },
     { id: "exams", label: "بنك الامتحانات" }
   ];
 
   function getSectionsByTab(tabId) {
     if (tabId === "years") return ["years"];
     if (tabId === "contributions") return ["contributions"];
-    if (tabId === "more") return ["announcementsSection", "faqsSection", "about"];
+    if (tabId === "about") return ["about"];
     if (tabId === "exams") return ["library"];
     return ["library"];
   }
 
   function allManagedSectionIds() {
-    return ["library", "years", "contributions", "announcementsSection", "faqsSection", "about"];
+    return ["library", "years", "contributions", "about"];
   }
 
   function ensureTopTabsBar() {
@@ -3249,8 +3221,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
         activateTab("library", true);
       } else if (href === "#contributions") {
         activateTab("contributions", true);
-      } else if (["#announcementsSection", "#faqsSection", "#about"].includes(href)) {
-        activateTab("more", true);
+      } else if (href === "#about") {
+        activateTab("about", true);
       } else if (href === "#home" || href === "#top") {
         activateTab("library", false);
       }
@@ -3269,11 +3241,8 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
     "#library": "library",
     "#years": "years",
     "#contributions": "contributions",
-    "#more": "more",
     "#exams": "exams",
-    "#announcementssection": "more",
-    "#faqssection": "more",
-    "#about": "more",
+    "#about": "about",
     "#home": "library",
     "#top": "library"
   };
@@ -3341,7 +3310,7 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 // === STAGE3_HERO_TAB_HOOK ===
 (() => {
   document.addEventListener("click", (e) => {
-    const a = e.target.closest("a[href='#years'], a[href='#library'], a[href='#contributions'], a[href='#announcementsSection'], a[href='#faqsSection'], a[href='#about']");
+    const a = e.target.closest("a[href='#years'], a[href='#library'], a[href='#contributions'], a[href='#about']");
     if (!a) return;
     const href = a.getAttribute("href");
     const targetId = href ? href.slice(1) : "";
