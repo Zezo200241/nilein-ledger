@@ -556,99 +556,37 @@ window.NILEIN_FAQS = [{"q": "ما هي منصة «محاسبة النيلين �
 })();
 (() => {
   const sp = document.getElementById("splash");
-  const typedEl = document.getElementById("splashTypedText");
-  const msg = "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
-  if (sp && typedEl) {
-    typedEl.textContent = "";
-    let idx = 0;
-    const timer = setInterval(() => {
-      typedEl.textContent += msg.charAt(idx);
-      idx += 1;
-      if (idx >= msg.length) clearInterval(timer);
-    }, 65);
-  }
-  if (sp) {
-    setTimeout(() => {
-      sp.classList.add("is-leaving", "is-done");
-      sp.style.pointerEvents = "none";
-      setTimeout(() => sp.parentNode && sp.remove(), 450);
-    }, 5600);
-    setTimeout(() => sp.parentNode && sp.remove(), 6500);
-  }
+  const enter = document.getElementById("splashEnter");
   document.querySelectorAll("[data-count]").forEach(el => {
     const v = Number(el.getAttribute("data-count"));
     if (!Number.isNaN(v) && v > 0) el.textContent = String(v);
   });
-})();
-(() => {
-  const sp = document.getElementById("splash");
   if (!sp) return;
-  let target = document.getElementById("splashTypedText");
-  if (!target) {
-    target = sp.querySelector("p, .splash-tagline, .splash-sub, h2") || document.createElement("p");
-    if (!target.parentNode) sp.appendChild(target);
-  }
-  const fullText = (target.textContent || "").trim() || "منصة محاسبة النيلين – الدفعة 33";
-  target.textContent = "";
-  let i = 0;
-  setTimeout(() => { /* بعد ظهور النص بالحركة، كي تُرى الكتابة كاملة */
-    const step = setInterval(() => {
-      target.textContent += fullText.charAt(i);
-      i += 1;
-      if (i >= fullText.length) clearInterval(step);
-    }, 60);
-  }, 700);
-  setTimeout(() => {
-    sp.classList.add("splash-go-up", "swipe-up-exit", "is-leaving");
-    setTimeout(() => {
-      if (sp && sp.parentNode) sp.remove();
-    }, 950);
-  }, 5300);
-  setTimeout(() => {
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let closed = false;
+  function removeSplash() {
     if (sp && sp.parentNode) sp.remove();
-  }, 6300);
+  }
+  function finish(instant) {
+    if (closed) return;
+    closed = true;
+    try { sessionStorage.setItem("nilein_splash_seen", "1"); } catch (_) {}
+    sp.style.pointerEvents = "none";
+    if (instant) { removeSplash(); return; }
+    sp.classList.add("ga-exit");
+    setTimeout(removeSplash, 460);
+  }
+  let alreadySeen = false;
+  try { alreadySeen = sessionStorage.getItem("nilein_splash_seen") === "1"; } catch (_) {}
+  if (alreadySeen) { removeSplash(); return; }
+  window.__NILEIN_SPLASH_READY__ = true;
+  if (enter) enter.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    finish(reduce);
+  });
 })();
 // === PHASE_0_APP_LOGIC ===
 (() => {
-  // 1. شاشة الترحيب الموحدة (مرة واحدة لكل جلسة + زر تخطَّ + كتابة + سحبة للأعلى)
-  const sp = document.getElementById("splash");
-  const skipBtn = document.getElementById("splashSkipBtn");
-  let splashClosed = false;
-  window.triggerSmoothSplashExit = function () {
-    if (splashClosed) return;
-    splashClosed = true;
-    try { sessionStorage.setItem("nilein_splash_seen", "1"); } catch (_) {}
-    if (!sp) return;
-    sp.classList.remove("is-leaving", "is-swiping-up", "swipe-up-exit", "splash-go-up", "is-done");
-    sp.classList.add("splash-exit-smooth");
-    setTimeout(() => {
-      if (sp && sp.parentNode) sp.remove();
-    }, 800);
-  };
-  if (sp) {
-    let alreadySeen = false;
-    try { alreadySeen = sessionStorage.getItem("nilein_splash_seen") === "1"; } catch (_) {}
-    if (alreadySeen) {
-      sp.remove();
-    } else {
-      if (skipBtn) skipBtn.addEventListener("click", window.triggerSmoothSplashExit);
-      sp.addEventListener("click", window.triggerSmoothSplashExit); /* اضغط لتخطي */
-      const typedEl = document.getElementById("splashTypedText");
-      const text = (typedEl?.textContent || "").trim() || "أهلاً بك في منصة محاسبة النيلين – الدفعة 33";
-      let exitDelay = 5200;
-      if (typedEl) {
-        typedEl.textContent = "";
-        let idx = 0;
-        const speed = 50;
-        exitDelay = Math.min(4400, Math.max(2500, text.length * speed + 850));
-        const t = setInterval(() => {
-          typedEl.textContent += text.charAt(idx++);
-          if (idx >= text.length) clearInterval(t);
-        }, speed);
-      }
-      setTimeout(window.triggerSmoothSplashExit, exitDelay);
-    }
-  }
   // 2. توحيد إظهار حقول المساهمة + القوائم المتتالية (السنة -> السمستر -> المقرر)
   const typeSel = document.getElementById("contribType") || document.querySelector('#contribForm select[name="type"]');
   const academicGroup = document.getElementById("contribAcademicFields");

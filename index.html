@@ -62,10 +62,10 @@
       if (!window.__NILEIN_MODERN__) document.documentElement.classList.remove("js-modern");
     }, 3000);
   </script>
-  <link rel="stylesheet" href="css/styles.css?v=v34-modern10">
+  <link rel="stylesheet" href="css/styles.css?v=v60-shell">
   <link rel="stylesheet" href="css/polish.css?v=v34-modern10">
   <link rel="stylesheet" href="css/modern.css?v=v56-years">
-  <link rel="stylesheet" href="css/design-v2.css?v=v58-about">
+  <link rel="stylesheet" href="css/design-v2.css?v=v59-splash">
 
 <style id="cascade-groups-rule">
   #subResourceFields:not([data-open="1"]),
@@ -96,24 +96,39 @@
 <body>
   <div class="scroll-progress" id="scrollProgress"></div>
 
-  <div class="splash" id="splash" aria-label="شاشة ترحيب">
-    <div class="splash-glow"></div>
-    <div class="splash-content">
-      <div class="splash-mark splash-logo-wrap"><svg class="brand-calc-logo" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <rect x="8" y="6" width="48" height="52" rx="14" stroke="currentColor" stroke-width="3.2" fill="currentColor" fill-opacity="0.08"/>
-  <rect x="16" y="13" width="32" height="17" rx="5" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2"/>
-  <text x="32" y="25.5" text-anchor="middle" fill="currentColor" font-family="Manrope, sans-serif" font-weight="800" font-size="13.5" letter-spacing="-0.04em">33</text>
-  <rect x="16" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
-  <rect x="27.75" y="35" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
-  <rect x="39.5" y="35" width="8.5" height="6.5" rx="2" fill="#34d399"/>
-  <rect x="16" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
-  <rect x="27.75" y="44.5" width="8.5" height="6.5" rx="2" fill="currentColor" fill-opacity="0.88"/>
-  <rect x="39.5" y="44.5" width="8.5" height="6.5" rx="2" fill="#38bdf8"/>
-</svg></div>
-      <h1>محاسبة النيلين</h1>
-      <p>الدفعة الثالثة والثلاثون <span>•</span> كلية التجارة</p>
-      <div class="splash-track"><span></span></div>
-      <small>مساحتكم الأكاديمية</small>
+  <div class="splash ga-splash" id="splash" role="dialog" aria-modal="true" aria-label="شاشة ترحيب">
+    <div class="ga-stage">
+      <div class="ga-grid" aria-hidden="true">
+        <div class="ga-row">
+          <span class="ga-cell"></span><span class="ga-cell is-key"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-sky"></span>
+        </div>
+        <div class="ga-row">
+          <span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-key"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span>
+        </div>
+        <div class="ga-row">
+          <span class="ga-cell"></span><span class="ga-cell is-sky"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-key"></span><span class="ga-cell"></span><span class="ga-cell"></span>
+        </div>
+        <div class="ga-row">
+          <span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-key"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-sky"></span>
+        </div>
+        <div class="ga-row">
+          <span class="ga-cell is-key"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell is-sky"></span><span class="ga-cell"></span><span class="ga-cell"></span><span class="ga-cell"></span>
+        </div>
+      </div>
+      <div class="ga-figures" aria-hidden="true">
+        <div class="ga-fig-row"><span class="ga-num">MB-33</span><span class="ga-num is-accent">1,240.00</span><span class="ga-num">Dr</span><span class="ga-num is-sky">7,850</span></div>
+        <div class="ga-fig-row"><span class="ga-num">33.00</span><span class="ga-num is-sky">2026</span><span class="ga-num">Cr</span><span class="ga-num is-accent">4,520</span></div>
+        <div class="ga-fig-row"><span class="ga-num is-accent">#033</span><span class="ga-num">1010</span><span class="ga-num">12/18</span><span class="ga-num">0.00</span></div>
+        <div class="ga-fig-row"><span class="ga-num">1,845</span><span class="ga-num is-accent">31/12</span><span class="ga-num">Dr</span><span class="ga-num is-sky">820.50</span></div>
+        <div class="ga-fig-row"><span class="ga-num is-sky">2,033</span><span class="ga-num">9,310</span><span class="ga-num is-accent">33</span><span class="ga-num">2026</span></div>
+      </div>
+      <div class="ga-content">
+        <div class="ga-emblem" aria-hidden="true">33</div>
+        <p class="ga-eyebrow">لوحة محاسبية • الدفعة 33</p>
+        <h1>محاسبة النيلين</h1>
+        <p class="ga-sub">الدفعة الثالثة والثلاثون <span>•</span> كلية التجارة</p>
+        <button type="button" class="ga-enter" id="splashEnter">دخول للمنصة <span class="ga-enter-arrow" aria-hidden="true">←</span></button>
+      </div>
     </div>
   </div>
 
@@ -410,22 +425,11 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1"></script>
   <script src="js/supabase-config.js?v=v39-corner"></script>
-  <script src="js/shell.js?v=v54-updates"></script>
-  <script src="js/app.js?v=v58-about"></script>
+  <script src="js/shell.js?v=v60-shell"></script>
+  <script src="js/app.js?v=v59-splash"></script>
   <script src="js/nilein-contrib.js?v=v39-corner"></script>
   <script src="js/nilein-viewer.js?v=v39-corner"></script>
   <script src="js/modern.js?v=v58-about"></script>
-  <script>
-    /* NILEIN PWA */
-    if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").then(
-          () => console.info("NILEIN_SW_REGISTERED"),
-          (err) => console.warn("NILEIN_SW_FAIL", err)
-        );
-      });
-    }
-  </script>
 <script>
 (() => {
   const KEY = "nilein_memorial_dismissed_v1";
@@ -494,10 +498,22 @@
       if (sp && sp.parentNode) sp.style.display = "none";
     }, 350);
   }
+  var enter = document.getElementById("splashEnter");
+  if (enter) {
+    enter.addEventListener("click", function (ev) {
+      if (window.__NILEIN_SPLASH_READY__) return;
+      ev.preventDefault();
+      hideSplashSafely();
+    });
+  }
+  function hideIfNotReady() {
+    if (window.__NILEIN_SPLASH_READY__) return;
+    hideSplashSafely();
+  }
   window.addEventListener("load", function () {
-    setTimeout(hideSplashSafely, 7000);
+    setTimeout(hideIfNotReady, 5000);
   });
-  setTimeout(hideSplashSafely, 9000);
+  setTimeout(hideIfNotReady, 7000);
 })();
 </script>
 <!-- SPLASH_FAILSAFE_END -->

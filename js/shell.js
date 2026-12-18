@@ -147,6 +147,16 @@
     else (document.body || document.documentElement).appendChild(footer);
   }
 
+  function registerServiceWorker() {
+    if (!("serviceWorker" in navigator)) return;
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("/sw.js").then(
+        function () { console.info("NILEIN_SW_REGISTERED"); },
+        function (err) { console.warn("NILEIN_SW_FAIL", err); }
+      );
+    });
+  }
+
   function init() {
     initTheme();
     initMenu();
@@ -154,6 +164,7 @@
     initScrollProgress();
     initActiveNav();
     mountFooter();
+    registerServiceWorker();
   }
 
   window.NileinShell = {
