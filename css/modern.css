@@ -1505,6 +1505,15 @@ body { line-height: 1.78; }
 }
 .qz-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 34px var(--c-fn-92950478c1); }
 .qz-cta:active { transform: translateY(0) scale(.985); }
+:root[data-theme="dark"] .qz-cta:not(.qz-cta-sm) {
+  color: var(--c-eaf2fb);
+  background: linear-gradient(180deg, var(--c-04231a), var(--c-06382c));
+  border: 1px solid var(--c-fn-bab0b826ab);
+  box-shadow: 0 12px 26px var(--c-fn-1ef7e8f027);
+}
+:root[data-theme="dark"] .qz-cta:not(.qz-cta-sm):hover {
+  box-shadow: 0 18px 34px var(--c-fn-92950478c1);
+}
 .qz-cta-sm { padding: 11px 20px; font-size: 14px; color: var(--c-fff); background: linear-gradient(135deg, var(--c-059669), var(--c-0ea5e9)); box-shadow: 0 10px 22px var(--c-fn-fce9db0774); }
 
 /* بطاقات المستويات */

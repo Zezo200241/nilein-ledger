@@ -36,6 +36,17 @@
     if (!saved) paint(e.matches ? "dark" : "light", false);
   });
 
+  window.addEventListener("pageshow", (e) => {
+    if (!e.persisted) return;
+    let saved = null;
+    try { saved = localStorage.getItem(THEME_KEY); } catch (_) {}
+    paint(saved || (systemDark && systemDark.matches ? "dark" : "light"), false);
+  });
+
+  window.addEventListener("storage", (e) => {
+    if (e.key === THEME_KEY) paint(e.newValue === "dark" ? "dark" : "light", false);
+  });
+
   const menuBtn = document.getElementById("menuToggle");
   const navLinks = document.getElementById("navLinks");
   menuBtn?.addEventListener("click", () => {

@@ -49,6 +49,18 @@
     });
   }
 
+  function initThemeSync() {
+    window.addEventListener("pageshow", function (e) {
+      if (!e.persisted) return;
+      var t = savedTheme() || (systemDark && systemDark.matches ? "dark" : "light");
+      applyTheme(t, false);
+    });
+    window.addEventListener("storage", function (e) {
+      if (e.key !== KEY) return;
+      applyTheme(e.newValue === "dark" ? "dark" : "light", false);
+    });
+  }
+
   function initMenu() {
     var btn = document.getElementById("menuToggle");
     var nav = document.getElementById("navLinks");
@@ -157,6 +169,7 @@
 
   function init() {
     initTheme();
+    initThemeSync();
     initMenu();
     initYear();
     initScrollProgress();

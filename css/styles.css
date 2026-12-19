@@ -528,6 +528,7 @@ button { cursor: pointer; }
 .resource-card:hover { transform:translateY(-4px); border-color:var(--c-38bdf855); box-shadow:var(--shadow-hover); }
 .file-icon { flex:0 0 44px; width:44px; height:48px; display:grid; place-items:center; border-radius:var(--r-0939007802); color:var(--c-0d9488); background:linear-gradient(145deg,var(--c-d9f5ed),var(--c-e5f2ff)); font:800 11px Manrope,sans-serif; }
 :root[data-theme="dark"] .file-icon { background:linear-gradient(145deg,var(--c-153b3a),var(--c-1a3450)); color:var(--c-6ee7c1); }
+:root[data-theme="dark"] .preview-file-mark { background:linear-gradient(145deg,var(--c-153b3a),var(--c-1a3450)); color:var(--c-6ee7c1); border:1px solid var(--line); }
 .resource-info { min-width:0; flex:1; }
 .resource-info h3 { margin:0 0 4px; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .resource-info p { margin:0; color:var(--muted); font-size:10px; }
