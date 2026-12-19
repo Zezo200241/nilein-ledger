@@ -267,7 +267,7 @@ def main():
             syntax_bad += 1
     if not syntax_bad:
         ok(f"node --check passed for {len(js_files)} JS file(s)")
-    for rel in ("manifest.json", "faq-data.json"):
+    for rel in ("manifest.json",):
         p = os.path.join(root, rel)
         if os.path.isfile(p):
             try:

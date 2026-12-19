@@ -139,6 +139,8 @@
   let index = 0;
   let score = 0;
   let answered = false;
+  let currentOptions = [];
+  let currentAnswer = -1;
   let currentLevel = DEFAULT_LEVEL;
   let timerId = null;
   let left = LEVEL_SECONDS(DEFAULT_LEVEL);
@@ -158,6 +160,15 @@
     }
     return a;
   };
+
+  function mixedOptions(item) {
+    const options = Array.isArray(item && item.o) ? item.o : [];
+    const order = shuffle(options.map((_, i) => i));
+    return {
+      options: order.map((i) => options[i]),
+      answer: order.indexOf(Number(item && item.a))
+    };
+  }
 
   function bestScore() {
     try { return Number(localStorage.getItem(BEST_KEY) || 0) || 0; } catch (_) { return 0; }
@@ -255,10 +266,13 @@
     if (feedbackEl) { feedbackEl.hidden = true; feedbackEl.textContent = ""; feedbackEl.classList.remove("is-bad"); }
     if (whyEl) { whyEl.hidden = true; whyEl.textContent = ""; }
     if (nextBtn) nextBtn.hidden = true;
+    const view = mixedOptions(item);
+    currentOptions = view.options;
+    currentAnswer = view.answer;
     if (optionsEl) {
       optionsEl.innerHTML = "";
       const letters = ["أ", "ب", "ج", "د"];
-      item.o.forEach((text, i) => {
+      currentOptions.forEach((text, i) => {
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = "qz-option";
@@ -288,7 +302,8 @@
     answered = true;
     stopTimer();
     const item = queue[index];
-    const correct = item.a;
+    const options = currentOptions.length ? currentOptions : item.o;
+    const correct = currentAnswer >= 0 ? currentAnswer : Number(item.a);
     const buttons = optionsEl ? Array.from(optionsEl.querySelectorAll("button")) : [];
     buttons.forEach((b, i) => {
       b.disabled = true;
@@ -298,7 +313,7 @@
     });
     const isRight = picked === correct;
     if (isRight) score += 1;
-    else mistakes.push({ q: item.q, o: item.o.slice(), a: correct, d: item.d, picked });
+    else mistakes.push({ q: item.q, o: options.slice(), a: correct, d: item.d, picked });
     if (dotsEl && dotsEl.children[index]) {
       dotsEl.children[index].classList.remove("is-now");
       dotsEl.children[index].classList.add(isRight ? "is-done" : "is-wrong");
@@ -307,9 +322,9 @@
     if (feedbackEl) {
       feedbackEl.hidden = false;
       feedbackEl.classList.toggle("is-bad", !isRight);
-      if (picked === -1) feedbackEl.textContent = "انتهى الوقت — الإجابة الصحيحة: " + item.o[correct];
+      if (picked === -1) feedbackEl.textContent = "انتهى الوقت — الإجابة الصحيحة: " + options[correct];
       else if (isRight) feedbackEl.textContent = "صح ✔";
-      else feedbackEl.textContent = "الإجابة الصحيحة: " + item.o[correct];
+      else feedbackEl.textContent = "الإجابة الصحيحة: " + options[correct];
     }
     if (whyEl) {
       const why = ruleFor(item);
@@ -438,7 +453,10 @@
     dailyOptsEl.dataset.done = "";
     if (dailyFbEl) { dailyFbEl.hidden = true; dailyFbEl.textContent = ""; }
     const letters = ["أ", "ب", "ج", "د"];
-    item.o.forEach((text, i) => {
+    const view = mixedOptions(item);
+    const options = view.options;
+    const correct = view.answer;
+    options.forEach((text, i) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "qz-daily-opt";
@@ -453,17 +471,17 @@
         dailyOptsEl.dataset.done = "1";
         Array.from(dailyOptsEl.children).forEach((el, j) => {
           el.disabled = true;
-          if (j === item.a) el.classList.add("is-correct");
+          if (j === correct) el.classList.add("is-correct");
           else if (j === i) el.classList.add("is-wrong");
           else el.classList.add("is-dim");
         });
-        const ok = i === item.a;
+        const ok = i === correct;
         if (window.NXTrack) window.NXTrack(ok ? "daily-right" : "daily-wrong");
         if (dailyFbEl) {
           const why = ruleFor(item);
           dailyFbEl.hidden = false;
           dailyFbEl.className = "qz-daily-fb " + (ok ? "is-ok" : "is-bad");
-          dailyFbEl.textContent = (ok ? "صح ✔ " : "الصح: " + item.o[item.a] + " — ") + (why ? "القاعدة: " + why : "");
+          dailyFbEl.textContent = (ok ? "صح ✔ " : "الصح: " + options[correct] + " — ") + (why ? "القاعدة: " + why : "");
         }
       });
       dailyOptsEl.appendChild(btn);
