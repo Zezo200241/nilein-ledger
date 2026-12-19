@@ -1,0 +1,35 @@
+:root {
+  --c-2563eb: #2563eb;
+  --c-047857: #047857;
+  --c-b91c1c: #b91c1c;
+  --c-0369a1: #0369a1;
+  --r-998b02c207: 20px;
+  --r-4bd46d4017: 11px;
+  --r-9bc5fefa1a: 8px;
+  --r-933cc73310: 10px;
+}
+
+.reset-wrap{width:min(520px,calc(100% - 28px));margin:6vh auto 40px}
+.reset-panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-998b02c207);padding:24px}
+.reset-panel h1{font-size:clamp(22px,5vw,30px);margin:10px 0 6px}
+.reset-sub{margin:0 0 16px;font-size:13px;line-height:1.8;color:var(--muted)}
+.reset-form{display:grid;gap:13px}
+.reset-form label{display:grid;gap:7px;color:var(--muted);font-size:13px;font-weight:600}
+.reset-form input{width:100%;padding:13px;border:1px solid var(--line);border-radius:var(--r-4bd46d4017);background:var(--surface-2);color:var(--text);font-family:inherit}
+.reset-form input:focus-visible{outline:2px solid var(--c-2563eb);outline-offset:1px}
+.pw-field{position:relative;display:block}
+.pw-field input{padding-inline-end:82px}
+.pw-toggle{position:absolute;inset-inline-end:6px;top:50%;transform:translateY(-50%);border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:var(--r-9bc5fefa1a);padding:5px 10px;font-size:11px;font-weight:700;font-family:inherit;cursor:pointer}
+.pw-toggle:focus-visible{outline:2px solid var(--c-2563eb);outline-offset:2px}
+.pw-hint{font-size:12px;font-weight:600;margin:0;min-height:18px;color:var(--muted)}
+.pw-hint.ok{color:var(--c-047857)}.pw-hint.bad{color:var(--c-b91c1c)}
+.reset-status{min-height:24px;margin:12px 0 0;color:var(--muted);font-size:13px;line-height:1.8}
+.reset-status.error{color:var(--c-b91c1c)}
+.reset-status.success{color:var(--c-047857)}
+.reset-status.info{color:var(--c-0369a1)}
+.reset-email{padding:8px 12px;border-radius:var(--r-933cc73310);background:var(--surface-2);border:1px solid var(--line);font-size:12px;color:var(--muted);direction:ltr;text-align:left;overflow-wrap:anywhere}
+.reset-actions{display:grid;gap:9px;margin-top:14px}
+.reset-help{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.reset-help h2{font-size:14px;margin:0}
+.reset-help p{margin:0;font-size:12px;color:var(--muted);line-height:1.75}
+.reset-back{display:inline-block;margin-top:12px;font-size:12.5px;color:var(--muted);text-decoration:underline;text-underline-offset:3px}

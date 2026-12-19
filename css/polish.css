@@ -19,7 +19,7 @@ body {
 h1, h2, h3 { text-wrap: balance; }
 p { text-wrap: pretty; }
 .badge, .year-index, [data-count] { font-variant-numeric: tabular-nums; }
-::selection { background: rgba(56, 189, 248, .28); }
+::selection { background: var(--c-fn-1229ddf4e7); }
 * { scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 
 /* ===== حلقة تركيز واضحة (لوحة المفاتيح وقارئات الشاشة) ===== */
@@ -73,7 +73,7 @@ p { text-wrap: pretty; }
 }
 .nl-viewer-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .inline-file-viewer .inline-viewer-btn { min-height: 36px; padding: 6px 12px; }
-.inline-viewer-btn.nl-primary { color: #fff; border-color: transparent; background: linear-gradient(120deg, #2563eb, #0f9f83); }
+.inline-viewer-btn.nl-primary { color: var(--c-fff); border-color: transparent; background: linear-gradient(120deg, var(--c-2563eb), var(--c-0f9f83)); }
 .inline-file-viewer.nl-collapsed .nl-viewer-head { border-bottom: 0; }
 .inline-file-viewer.nl-collapsed .inline-viewer-toolbar,
 .inline-file-viewer.nl-collapsed .inline-viewer-canvas { display: none; }
@@ -86,7 +86,7 @@ dialog.nl-full {
   background: var(--bg); color: var(--text); overflow: hidden;
 }
 dialog.nl-full[open] { display: flex; flex-direction: column; }
-dialog.nl-full::backdrop { background: rgba(3, 12, 25, .85); }
+dialog.nl-full::backdrop { background: var(--c-fn-9e02a64d9c); }
 .nl-full-bar {
   display: flex; align-items: center; gap: 10px; padding: 10px 12px;
   padding-top: calc(10px + env(safe-area-inset-top, 0px));
@@ -94,7 +94,7 @@ dialog.nl-full::backdrop { background: rgba(3, 12, 25, .85); }
 }
 .nl-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; font-size: 14px; }
 .nl-btn {
-  min-width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line);
+  min-width: 40px; height: 40px; border-radius: var(--r-0939007802); border: 1px solid var(--line);
   background: var(--surface-2); color: var(--text); font-size: 20px; line-height: 1; font-weight: 700; cursor: pointer;
 }
 .nl-btn:active { transform: scale(.94); }
@@ -102,10 +102,10 @@ dialog.nl-full::backdrop { background: rgba(3, 12, 25, .85); }
 .nl-zoom-label { min-width: 46px; text-align: center; font-size: 12px; font-weight: 700; }
 .nl-full-body { flex: 1; overflow: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: 8px; background: var(--surface-2); }
 .nl-pages { width: calc(var(--nl-zoom, 100) * 1%); margin-inline: auto; display: flex; flex-direction: column; gap: 8px; }
-.nl-page { position: relative; width: 100%; background: #fff; border-radius: 6px; box-shadow: var(--shadow); }
-.nl-page canvas { display: block; width: 100%; height: auto; border-radius: 6px; }
+.nl-page { position: relative; width: 100%; background: var(--c-fff); border-radius: var(--r-d6eb23604c); box-shadow: var(--shadow); }
+.nl-page canvas { display: block; width: 100%; height: auto; border-radius: var(--r-d6eb23604c); }
 .nl-img { display: block; width: calc(var(--nl-zoom, 100) * 1%); max-width: none; height: auto; margin-inline: auto; }
-.nl-frame { width: 100%; height: 100%; min-height: 70vh; border: 0; background: #fff; }
+.nl-frame { width: 100%; height: 100%; min-height: 70vh; border: 0; background: var(--c-fff); }
 .nl-msg { padding: 40px 16px; text-align: center; color: var(--muted); }
 .nl-full-foot {
   display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 12px;
