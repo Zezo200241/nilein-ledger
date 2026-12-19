@@ -116,7 +116,8 @@ def main():
     total_imp = 0
     imp_counts = {}
     for dirpath, _, files in os.walk(root):
-        if any(part in dirpath for part in (".git", ".backup_stage1", "node_modules", "docs")):
+        norm_dir = dirpath.replace(os.sep, "/")
+        if any(part in dirpath for part in (".git", ".backup_stage1", "node_modules", "docs")) or "/vendor" in norm_dir:
             continue
         for fn in files:
             if not fn.endswith((".css", ".html", ".js")):

@@ -30,7 +30,7 @@
 </svg></span>
       <span class="brand-copy"><strong>محاسبة النيلين</strong><small>لوحة الإدارة</small></span>
     </a>
-    <button class="button button-quiet" id="logout" hidden>تسجيل الخروج</button>
+    <button type="button" class="button button-quiet" id="logout" hidden>تسجيل الخروج</button>
   </div>
 
   <section class="admin-panel login-panel" id="loginPanel">
@@ -41,7 +41,9 @@
     </div>
     <div id="loginNotice" class="admin-notice" role="status" aria-live="polite" hidden></div>
     <form id="loginForm" class="admin-form">
-      <label class="wide">البريد الإلكتروني<input name="email" id="loginEmail" type="email" inputmode="email" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label class="wide">البريد الإلكتروني
+        <input name="email" id="loginEmail" type="email" inputmode="email" dir="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+      </label>
       <label class="wide">كلمة المرور
         <span class="pw-field">
           <input name="password" id="loginPassword" type="password" autocomplete="current-password" required>
@@ -55,7 +57,9 @@
       <button type="button" class="link-btn" id="showForgot">نسيت كلمة المرور؟</button>
     </div>
     <form id="forgotForm" class="admin-form hidden admin-forgot-form">
-      <label class="wide">البريد الإلكتروني لاستعادة كلمة المرور<input name="email" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" required></label>
+      <label class="wide">البريد الإلكتروني لاستعادة كلمة المرور
+        <input name="email" type="email" inputmode="email" dir="ltr" autocomplete="email" autocapitalize="off" spellcheck="false" required>
+      </label>
       <button class="button button-primary wide" type="submit" id="forgotSubmit">إرسال رابط الاستعادة</button>
       <button type="button" class="button button-quiet wide" id="cancelForgot">العودة لتسجيل الدخول</button>
     </form>
@@ -90,14 +94,14 @@
         <button class="button button-quiet" id="exportBackupBtn" type="button">تصدير نسخة احتياطية (JSON)</button>
       </div>
       <div class="admin-tabs">
-        <button class="active" data-tab="resources">الموارد</button>
-        <button data-tab="structure">السنوات والمواد</button>
-        <button data-tab="faqs">الأسئلة الشائعة</button>
-        <button data-tab="announcements">الإعلانات</button>
-        <button data-tab="briefs">بريف الأسبوع</button>
-        <button data-tab="wall">جدار الدفعة</button>
-        <button data-tab="submissions">المساهمات</button>
-        <button data-tab="stats">الإحصائيات</button>
+        <button type="button" class="active" data-tab="resources">الموارد</button>
+        <button type="button" data-tab="structure">السنوات والمواد</button>
+        <button type="button" data-tab="faqs">الأسئلة الشائعة</button>
+        <button type="button" data-tab="announcements">الإعلانات</button>
+        <button type="button" data-tab="briefs">بريف الأسبوع</button>
+        <button type="button" data-tab="wall">جدار الدفعة</button>
+        <button type="button" data-tab="submissions">المساهمات</button>
+        <button type="button" data-tab="stats">الإحصائيات</button>
       </div>
       <p id="adminMessage" class="status admin-message" role="status"></p>
     </section>
@@ -205,7 +209,8 @@
       <p class="status" id="briefStatusText">تقرير أسبوعي يُنشأ من بيانات المنصة، وتضيف عليه ملاحظاتك قبل النشر. الزوار يرون النسخة المنشورة فقط.</p>
 
       <form id="briefForm" class="admin-form">
-        <label class="wide">العنوان<input name="title" maxlength="120" required placeholder="مثال: أسبوع المكتبة — ٦ ديسمبر"></label>
+        <label class="wide">العنوان<input name="title" maxlength="120" required
+          placeholder="مثال: أسبوع المكتبة — ٦ ديسمبر"></label>
         <label class="wide">النص<textarea name="body" rows="7" required placeholder="اكتب التقرير أو اضغط «توليد مسودة من الإحصائيات» ثم عدّل النص."></textarea></label>
         <label>الأسبوع<input type="date" name="week_start"></label>
         <label>الحالة
