@@ -1,25 +1,311 @@
 /* ============================================================
-   NILEIN — دليل الطالب (v69)
+   NILEIN — دليل الطالب (v70)
    طبقة خامسة بعد design-v2.css؛ تعتمد رموز التصميم فقط:
    --surface/--surface-2/--text/--muted/--line/--primary/--warning
    --v2-radius/--v2-radius-sm/--v2-pill. بلا ألوان أو أنصاف أقطار خام.
    ============================================================ */
 
-/* ===== مدخل الرئيسية: بطاقة دليل الطالب ===== */
+/* ===== رابط «دليل الطالب» المميز في الهيدر ===== */
+.nav-links a[href="guide.html"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: 1px solid color-mix(in srgb, var(--primary) 28%, transparent);
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+  color: var(--primary);
+  font-weight: 800;
+}
+.nav-links a[href="guide.html"]::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+:root[data-theme="dark"] .nav-links a[href="guide.html"] { color: var(--emerald); }
+:root:not([data-theme="dark"]) body:has(.hero-band) .site-header:not(.is-condensed) .nav-links a[href="guide.html"] {
+  color: var(--c-a7f3d0);
+  border-color: color-mix(in srgb, var(--c-34d399) 40%, transparent);
+  background: color-mix(in srgb, var(--c-34d399) 14%, transparent);
+}
+:root:not([data-theme="dark"]) body:has(.hero-band) .site-header:not(.is-condensed) .nav-links a[href="guide.html"]::before {
+  background: var(--c-34d399);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-34d399) 22%, transparent);
+}
+.nav-links a[href="guide.html"]:hover { color: var(--primary); }
+
+/* ===== مدخل الرئيسية: زر الهيرو + بطاقة Bento + الزر العائم ===== */
+.ng-guide-cta {
+  position: relative;
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--primary) 30%, transparent);
+}
+.ng-guide-cta-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--c-fff) 22%, transparent);
+  color: var(--c-fff);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.6;
+}
 .nx-bento-card.nx-card-guide {
   --nx-tint: 20, 184, 166;
   grid-column: 1 / -1;
-  min-height: 148px;
+  order: -1;
+  min-height: 162px;
+  border-color: color-mix(in srgb, var(--primary) 30%, var(--line));
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 10%, var(--surface)), color-mix(in srgb, var(--accent-sky) 6%, var(--surface)) 58%, var(--surface));
+}
+.ng-guide-fab {
+  position: fixed;
+  z-index: 80;
+  bottom: 24px;
+  inset-inline-start: 24px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 16px 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 40%, var(--line));
+  border-radius: var(--v2-pill);
+  background: linear-gradient(125deg, var(--primary), var(--accent-sky));
+  color: var(--c-fff);
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: var(--shadow-elevated);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition: transform .22s var(--ease), opacity .22s, visibility .22s;
+}
+.ng-guide-fab.is-visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+.ng-guide-fab-ico {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--c-fff) 20%, transparent);
+  font-size: 13px;
 }
 
-/* ===== ترويسة صفحة الدليل والتنبيه ===== */
-.ng-page-head { padding-block: 30px 0; }
-.ng-page-head .ng-head-pills { margin-top: 8px; }
+/* ===== ترويسة صفحة الدليل: هيرو حديث ===== */
+.ng-page-head { padding-block: 24px 0; }
+.ng-page-head .nx-crumb { margin-bottom: 12px; }
+.ng-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
+  gap: clamp(18px, 3vw, 32px);
+  align-items: stretch;
+  padding: clamp(20px, 3.6vw, 38px);
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--line));
+  border-radius: var(--v2-radius);
+  background:
+    radial-gradient(60% 85% at 8% 0%, color-mix(in srgb, var(--primary) 17%, transparent), transparent 62%),
+    radial-gradient(55% 75% at 100% 10%, color-mix(in srgb, var(--accent-sky) 13%, transparent), transparent 60%),
+    linear-gradient(150deg, color-mix(in srgb, var(--surface) 92%, var(--primary)), var(--surface) 62%);
+  box-shadow: var(--shadow-elevated);
+  overflow: hidden;
+}
+.ng-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--primary) 10%, transparent) 1px, transparent 1px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--primary) 10%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(70% 70% at 100% 0%, var(--c-000), transparent 72%);
+  -webkit-mask-image: radial-gradient(70% 70% at 100% 0%, var(--c-000), transparent 72%);
+  pointer-events: none;
+  opacity: .55;
+}
+.ng-hero-copy,
+.ng-hero-side { position: relative; z-index: 1; }
+.ng-hero-copy {
+  display: grid;
+  align-content: center;
+  gap: 12px;
+}
+.ng-page-head .ng-hero-copy .eyebrow {
+  justify-self: start;
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line));
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--surface) 76%, transparent);
+  color: var(--primary);
+}
+.ng-page-head .ng-hero h1 {
+  margin: 0;
+  font-size: clamp(28px, 4.4vw, 46px);
+  line-height: 1.22;
+  letter-spacing: -.02em;
+  color: var(--text);
+}
+.ng-hero h1 em {
+  font-style: normal;
+  background: linear-gradient(100deg, var(--primary), var(--accent-sky));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.ng-hero-copy > p {
+  margin: 0;
+  max-width: 58ch;
+  color: var(--muted);
+  font-size: clamp(13.5px, 1.5vw, 15px);
+  line-height: 1.95;
+}
+.ng-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.ng-hero-actions .button {
+  min-height: 46px;
+  border-radius: var(--v2-pill);
+}
+.ng-hero-cta {
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--primary) 26%, transparent);
+}
+.ng-share-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 8px 18px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--line));
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1.4;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s var(--ease), border-color .16s, background .16s;
+}
+.ng-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+.ng-hero-stat {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+}
+.ng-hero-stat strong {
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(18px, 2.3vw, 24px);
+  line-height: 1.1;
+  color: var(--primary);
+}
+.ng-hero-stat span {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+.ng-hero-side {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-radius);
+  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+.ng-hero-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ng-updated-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.ng-quick-grid { display: grid; gap: 7px; }
+.ng-quick-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 50px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform .18s var(--ease), border-color .18s, background .18s;
+}
+.ng-quick-link > span:not(.ng-quick-ico) {
+  display: grid;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+.ng-quick-link strong { font-size: 12.5px; line-height: 1.5; }
+.ng-quick-link small {
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+.ng-quick-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-size: 15px;
+  line-height: 1;
+}
+.ng-quick-link i {
+  font-style: normal;
+  color: var(--muted);
+  font-size: 13px;
+  transition: transform .18s var(--ease), color .18s;
+}
 .ng-disclaimer {
   display: flex;
   gap: 10px;
   align-items: flex-start;
-  margin: 4px 0 0;
+  margin: 14px 0 0;
   padding: 12px 16px;
   border: 1px dashed color-mix(in srgb, var(--primary) 42%, var(--line));
   border-radius: var(--v2-radius-sm);
@@ -43,7 +329,7 @@
 }
 
 /* ===== بطاقة الحالة والمواعيد ===== */
-.ng-status-section { padding-block: 26px 0; }
+.ng-status-section { padding-block: 22px 0; }
 .ng-status {
   display: grid;
   gap: 16px;
@@ -51,6 +337,7 @@
   border: 1px solid var(--line);
   border-radius: var(--v2-radius);
   background:
+    radial-gradient(70% 80% at 96% 0%, color-mix(in srgb, var(--primary) 10%, transparent), transparent 60%),
     linear-gradient(160deg, color-mix(in srgb, var(--primary) 5%, var(--surface)), var(--surface) 55%);
   box-shadow: var(--shadow-soft);
 }
@@ -94,6 +381,128 @@
 }
 .ng-status-cta { min-height: 44px; }
 
+/* العدّاد التنازلي والحدث القادم */
+.ng-event {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: clamp(14px, 2.2vw, 20px);
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--line));
+  border-radius: var(--v2-radius);
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--primary) 14%, var(--surface)), color-mix(in srgb, var(--accent-sky) 9%, var(--surface)) 58%, var(--surface));
+  overflow: hidden;
+}
+.ng-event::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: -40px;
+  top: -60px;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--primary) 20%, transparent), transparent 68%);
+  pointer-events: none;
+}
+.ng-event[hidden] { display: none; }
+.ng-event-copy {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 5px;
+  justify-items: start;
+  flex: 1 1 260px;
+  min-width: 0;
+}
+.ng-event-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.ng-event-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-size: 10px;
+  font-weight: 800;
+}
+.ng-event-live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.ng-event h3 {
+  margin: 0;
+  font-size: clamp(16.5px, 2.2vw, 21px);
+  line-height: 1.45;
+}
+.ng-event-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.75;
+}
+.ng-event-link {
+  min-height: 36px;
+  padding-block: 0;
+  font-size: 12px;
+}
+.ng-event-link[hidden] { display: none; }
+.ng-countdown {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ng-countdown-unit {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 68px;
+  padding: 10px 8px 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: var(--shadow-soft);
+}
+.ng-countdown-unit strong {
+  font-family: "Manrope", sans-serif;
+  font-size: clamp(20px, 2.8vw, 28px);
+  font-weight: 800;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.02em;
+}
+.ng-countdown-unit[data-unit="seconds"] strong { color: var(--primary); }
+.ng-countdown-unit span {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.ng-status[data-mode="compact"] .ng-event { padding: 13px 15px; }
+.ng-status[data-mode="compact"] .ng-countdown-unit {
+  min-width: 58px;
+  padding: 8px 6px 6px;
+}
+.ng-status[data-mode="compact"] .ng-countdown-unit strong { font-size: 20px; }
+
 .ng-status-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
@@ -101,25 +510,33 @@
 }
 .ng-status-card {
   --ng-accent: var(--primary);
+  position: relative;
   display: grid;
   gap: 9px;
   align-content: start;
-  padding: 15px 16px 14px;
+  padding: 16px 16px 14px;
   border: 1px solid var(--line);
-  border-inline-start: 3px solid var(--ng-accent);
   border-radius: var(--v2-radius);
-  background: var(--surface);
-  transition: transform .2s var(--ease), border-color .2s;
+  background: linear-gradient(165deg, color-mix(in srgb, var(--ng-accent) 8%, var(--surface)), var(--surface) 58%);
+  overflow: hidden;
+  transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
+}
+.ng-status-card::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 3px;
+  background: linear-gradient(to bottom, var(--ng-accent), color-mix(in srgb, var(--ng-accent) 35%, transparent));
 }
 .ng-status-card[data-tone="open"],
 .ng-status-card[data-tone="active"] { --ng-accent: var(--primary); }
-.ng-status-card[data-tone="upcoming"] { --ng-accent: var(--accent-sky); }
+.ng-status-card[data-tone="upcoming"] {
+  --ng-accent: var(--accent-sky);
+  background: linear-gradient(160deg, color-mix(in srgb, var(--accent-sky) 12%, var(--surface)), var(--surface) 62%);
+}
 .ng-status-card[data-tone="new"] { --ng-accent: var(--blue); }
 .ng-status-card[data-tone="deadline"] { --ng-accent: var(--warning); }
-.ng-status-card:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--ng-accent) 45%, var(--line));
-}
 .ng-status-card-head {
   display: flex;
   justify-content: space-between;
@@ -202,8 +619,225 @@
   line-height: 1.75;
 }
 
+/* ===== شريط وبطاقة إشعارات دليل الطالب ===== */
+.ng-notify-compact-wrap { margin-top: 14px; }
+.ng-notify-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--line));
+  border-radius: var(--v2-radius);
+  background: linear-gradient(120deg, color-mix(in srgb, var(--primary) 9%, var(--surface)), var(--surface) 65%);
+  box-shadow: var(--shadow-soft);
+}
+.ng-notify-bar-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  font-size: 17px;
+}
+.ng-notify-bar-copy {
+  flex: 1 1 200px;
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.ng-notify-bar-copy strong { font-size: 13px; line-height: 1.5; }
+.ng-notify-bar-copy small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.65;
+}
+.ng-notify-toggle--sm {
+  min-height: 40px;
+  padding: 6px 14px;
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--line));
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--primary) 10%, var(--surface));
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .16s var(--ease), border-color .16s, background .16s;
+}
+[data-guide-notify="compact"][data-notify-state="on"] .ng-notify-toggle--sm {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--bg);
+}
+.ng-notify-toggle--sm:disabled { opacity: .58; cursor: not-allowed; }
+.ng-notify-more { font-size: 11.5px; }
+
+.ng-notify {
+  display: grid;
+  gap: 14px;
+  padding: clamp(16px, 2.5vw, 24px);
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line));
+  border-radius: var(--v2-radius);
+  background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--primary) 12%, transparent), transparent 58%),
+    linear-gradient(150deg, color-mix(in srgb, var(--surface) 90%, var(--primary)), var(--surface) 62%);
+  box-shadow: var(--shadow-soft);
+}
+.ng-notify-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ng-notify-ico {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--line));
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  font-size: 21px;
+}
+.ng-notify-copy { display: grid; gap: 5px; min-width: 0; }
+.ng-notify-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ng-notify-head h3 {
+  margin: 0;
+  font-size: clamp(16px, 2vw, 19px);
+  line-height: 1.45;
+}
+.ng-notify-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+[data-guide-notify="full"][data-notify-state="on"] .ng-notify-status {
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--line));
+  background: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  color: var(--primary);
+}
+[data-guide-notify="full"][data-notify-state="denied"] .ng-notify-status {
+  border-color: color-mix(in srgb, var(--warning) 36%, var(--line));
+  background: color-mix(in srgb, var(--warning) 10%, var(--surface));
+  color: var(--warning);
+}
+.ng-notify-desc {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.85;
+}
+.ng-notify-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ng-notify-toggle {
+  min-height: 42px;
+  border-radius: var(--v2-pill);
+}
+.ng-notify-toggle:disabled { opacity: .58; cursor: not-allowed; }
+.ng-notify-test {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .16s var(--ease), border-color .16s, color .16s;
+}
+.ng-notify-test[hidden] { display: none; }
+.ng-notify-note {
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--primary);
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--primary) 7%, var(--surface));
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.8;
+}
+.ng-alerts {
+  display: grid;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+.ng-alerts h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+.ng-alert-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ng-alert-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-radius-sm);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+}
+.ng-alert-date {
+  flex: none;
+  min-width: 68px;
+  color: var(--primary);
+  font-family: "Manrope", sans-serif;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1.7;
+  white-space: nowrap;
+}
+.ng-alert-body { display: grid; gap: 2px; min-width: 0; }
+.ng-alert-body strong { font-size: 12.5px; line-height: 1.6; }
+.ng-alert-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.75;
+}
+.ng-alert-link {
+  justify-self: start;
+  color: var(--primary);
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+}
+.ng-alert-link:hover { text-decoration: underline; }
+.ng-alert-empty { color: var(--muted); font-size: 12px; }
+
 /* ===== الجداول الرسمية ===== */
-.ng-block-section { padding-block: 34px 0; }
+.ng-block-section { padding-block: 40px 0; }
 .ng-schedules-grid { display: grid; gap: 14px; }
 .ng-schedule-card {
   display: grid;
@@ -341,15 +975,6 @@
   background: color-mix(in srgb, var(--primary) 8%, var(--surface));
   color: var(--primary);
 }
-.ng-ics-btn:hover,
-.ng-copy-btn:hover,
-.ng-card-link:hover,
-.ng-reset-btn:hover,
-.ng-chip:hover {
-  transform: translateY(-1px);
-  border-color: var(--primary);
-  color: var(--primary);
-}
 .ng-ics-btn:focus-visible,
 .ng-copy-btn:focus-visible,
 .ng-card-link:focus-visible,
@@ -357,7 +982,13 @@
 .ng-chip:focus-visible,
 .ng-situation-btn:focus-visible,
 .ng-link-card:focus-visible,
-.ng-inline-link:focus-visible {
+.ng-inline-link:focus-visible,
+.ng-quick-link:focus-visible,
+.ng-share-btn:focus-visible,
+.ng-notify-toggle:focus-visible,
+.ng-notify-toggle--sm:focus-visible,
+.ng-notify-test:focus-visible,
+.ng-guide-fab:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
@@ -624,11 +1255,6 @@
   -webkit-tap-highlight-color: transparent;
   transition: border-color .18s, background .18s, transform .18s var(--ease);
 }
-.ng-situation-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--primary);
-  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
-}
 .ng-situation-btn.is-active {
   border-color: var(--primary);
   border-inline-start-width: 4px;
@@ -693,11 +1319,6 @@
   box-shadow: var(--shadow-soft);
   transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
 }
-.ng-link-card:hover {
-  transform: translateY(-3px);
-  border-color: var(--primary);
-  box-shadow: var(--shadow-elevated);
-}
 .ng-link-ico {
   grid-row: 1 / span 2;
   display: grid;
@@ -751,12 +1372,68 @@
 }
 .ng-warning li::marker { color: var(--warning); }
 
-/* ===== استجابة الجوال ===== */
+/* ===== تفاعلات hover على أجهزة المؤشر فقط ===== */
+@media (hover: hover) {
+  .nav-links a[href="guide.html"]:hover {
+    border-color: color-mix(in srgb, var(--primary) 48%, transparent);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+  }
+  .ng-guide-fab:hover { transform: translateY(-2px); }
+  .ng-share-btn:hover,
+  .ng-notify-toggle--sm:hover:not(:disabled),
+  .ng-notify-test:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .ng-quick-link:hover {
+    border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+    background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+    transform: translateX(-2px);
+  }
+  .ng-quick-link:hover i {
+    transform: translateX(-3px);
+    color: var(--primary);
+  }
+  .ng-status-card:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--ng-accent) 45%, var(--line));
+    box-shadow: var(--shadow-elevated);
+  }
+  .ng-ics-btn:hover,
+  .ng-copy-btn:hover,
+  .ng-card-link:hover,
+  .ng-reset-btn:hover,
+  .ng-chip:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  .ng-chip.is-active:hover { color: var(--bg); }
+  .ng-situation-btn:hover {
+    transform: translateY(-1px);
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  }
+  .ng-link-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--primary);
+    box-shadow: var(--shadow-elevated);
+  }
+  .ng-alert-link:hover,
+  .ng-inline-link:hover { text-decoration: underline; }
+}
+
+/* ===== استجابة الشاشات ===== */
 @media (min-width: 761px) {
   .ng-status[data-mode="full"] .ng-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 @media (min-width: 1200px) {
   .ng-status[data-mode="full"] .ng-status-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 960px) {
+  .ng-hero { grid-template-columns: 1fr; }
+  .ng-hero-side { max-width: none; }
 }
 @media (max-width: 860px) {
   .ng-situation-layout { grid-template-columns: 1fr; }
@@ -765,17 +1442,54 @@
 @media (min-width: 861px) {
   .ng-situation-panel { position: sticky; top: 104px; }
 }
+@media (max-width: 760px) {
+  .ng-guide-fab {
+    bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    inset-inline-start: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .ng-hero-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ng-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ng-quick-link {
+    min-height: 44px;
+    padding: 7px 8px;
+    gap: 7px;
+  }
+  .ng-quick-link small,
+  .ng-quick-link i { display: none; }
+  .ng-quick-link strong { font-size: 11.5px; }
+  .ng-quick-ico {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+  .ng-hero-cta { flex: 1 1 100%; justify-content: center; }
+}
 @media (max-width: 620px) {
   .ng-status { padding: 15px; }
   .ng-status-top { align-items: flex-start; }
   .ng-status-aside { align-items: flex-start; }
+  .ng-event { align-items: stretch; }
+  .ng-event-copy { flex-basis: 100%; }
+  .ng-countdown { flex: 1 1 100%; flex-wrap: nowrap; }
+  .ng-countdown-unit { flex: 1 1 0; min-width: 0; }
+  .ng-status[data-mode="compact"] .ng-countdown-unit { min-width: 0; }
   .ng-schedule-head { flex-direction: column; }
   .ng-search-row { flex-direction: column; align-items: stretch; }
   .ng-count-text { text-align: start; }
   .ng-search { flex-basis: auto; }
   .ng-table { min-width: 440px; }
+  .ng-notify-bar-copy { flex-basis: 100%; }
+  .ng-notify-bar .ng-notify-toggle--sm { flex: 1 1 auto; justify-content: center; }
+  .ng-alert-item { flex-direction: column; gap: 4px; }
+  .ng-alert-date { min-width: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .ng-guide-fab,
+  .ng-share-btn,
+  .ng-quick-link,
+  .ng-quick-link i,
   .ng-status-card,
   .ng-ics-btn,
   .ng-copy-btn,
@@ -783,9 +1497,15 @@
   .ng-reset-btn,
   .ng-chip,
   .ng-situation-btn,
-  .ng-link-card {
+  .ng-link-card,
+  .ng-notify-toggle--sm,
+  .ng-notify-test {
     transition: none;
   }
+  .ng-guide-fab:hover,
+  .ng-share-btn:hover,
+  .ng-quick-link:hover,
+  .ng-quick-link:hover i,
   .ng-status-card:hover,
   .ng-ics-btn:hover,
   .ng-copy-btn:hover,
@@ -796,4 +1516,7 @@
   .ng-link-card:hover {
     transform: none;
   }
+}
+@media print {
+  .ng-guide-fab { display: none; }
 }

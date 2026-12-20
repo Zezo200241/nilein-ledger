@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="css/polish.css?v=v67-dark">
   <link rel="stylesheet" href="css/modern.css?v=v68-nav">
   <link rel="stylesheet" href="css/design-v2.css?v=v68-nav">
-  <link rel="stylesheet" href="css/guide.css?v=v69-guide">
+  <link rel="stylesheet" href="css/guide.css?v=v70-guide">
   <link rel="manifest" href="/manifest.json">
   <script src="js/analytics.js?v=v49-stats" defer></script>
 </head>
@@ -73,15 +73,35 @@
   <main>
     <section class="section container nx-page-head ng-page-head">
       <nav class="nx-crumb" aria-label="مسار التصفح"><a href="index.html">الرئيسية</a><span>/</span><strong>دليل الطالب</strong></nav>
-      <span class="eyebrow"><i></i> دليل الطالب</span>
-      <div class="nx-head-row">
-        <h1>دليلك العملي لكل إجراء أكاديمي</h1>
-      </div>
-      <p>إجابات مباشرة عن النتائج والتسجيل والرسوم والملاحق وإعادة التصحيح والمراكز، مع الجداول الرسمية للمحاضرات والامتحانات ومواعيد محدّثة أولاً بأول.</p>
-      <div class="nx-corner-pills" aria-hidden="true">
-        <span>الحالة والمواعيد</span>
-        <span>الجداول الرسمية</span>
-        <span>خدمات وإجراءات</span>
+      <div class="ng-hero">
+        <div class="ng-hero-copy">
+          <span class="eyebrow"><i></i> دليل الطالب • مساحة خاصة بالدفعة</span>
+          <h1>دليلك العملي لكل <em>إجراء أكاديمي</em></h1>
+          <p>إجابات مباشرة عن النتائج والتسجيل والرسوم والملاحق وإعادة التصحيح والمراكز، مع الجداول الرسمية للمحاضرات والامتحانات ومواعيد محدّثة أولاً بأول.</p>
+          <div class="ng-hero-actions">
+            <a class="button button-primary ng-hero-cta" href="#notify"><span aria-hidden="true">🔔</span> فعّل إشعارات التغييرات</a>
+            <button type="button" class="ng-share-btn" id="guideShareBtn">انسخ رابط الدليل</button>
+            <a class="button button-quiet ng-hero-alt" href="#schedules">الجداول الرسمية ←</a>
+          </div>
+          <div class="ng-hero-stats" aria-label="ملخص محتوى الدليل">
+            <div class="ng-hero-stat"><strong data-guide-stat="statuses">5</strong><span>مواعيد وحالات</span></div>
+            <div class="ng-hero-stat"><strong data-guide-stat="schedules">3</strong><span>جداول رسمية</span></div>
+            <div class="ng-hero-stat"><strong data-guide-stat="services">9</strong><span>أقسام خدمات</span></div>
+            <div class="ng-hero-stat"><strong data-guide-stat="glossary">12</strong><span>مصطلح أكاديمي</span></div>
+          </div>
+        </div>
+        <aside class="ng-hero-side" aria-label="روابط سريعة داخل الدليل">
+          <div class="ng-hero-side-head">
+            <span class="ng-kicker">وصول سريع</span>
+            <span class="ng-updated-pill">محدّث <span data-guide-updated></span></span>
+          </div>
+          <div class="ng-quick-grid">
+            <a class="ng-quick-link" href="#status"><span class="ng-quick-ico" aria-hidden="true">◷</span><span><strong>الحالة والمواعيد</strong><small>ما الجاري الآن والحدث القادم</small></span><i aria-hidden="true">←</i></a>
+            <a class="ng-quick-link" href="#schedules"><span class="ng-quick-ico" aria-hidden="true">▤</span><span><strong>الجداول الرسمية</strong><small>المحاضرات وملاحق يناير 2027</small></span><i aria-hidden="true">←</i></a>
+            <a class="ng-quick-link" href="#services"><span class="ng-quick-ico" aria-hidden="true">⌕</span><span><strong>الخدمات والإجراءات</strong><small>بحث وفلاتر ونسخ الإجابات</small></span><i aria-hidden="true">←</i></a>
+            <a class="ng-quick-link" href="#situations"><span class="ng-quick-ico" aria-hidden="true">؟</span><span><strong>أنا في أي حالة؟</strong><small>اختر حالتك واحصل على الإجراء</small></span><i aria-hidden="true">←</i></a>
+          </div>
+        </aside>
       </div>
       <div class="ng-disclaimer">
         <span class="ng-disclaimer-mark" aria-hidden="true">!</span>
@@ -91,6 +111,17 @@
 
     <section class="section container ng-status-section" id="status" aria-label="الحالة والمواعيد">
       <div data-guide-status="full"></div>
+    </section>
+
+    <section class="section container ng-block-section" id="notify" aria-labelledby="guideNotifyTitle">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow"><i></i> تنبيهات فورية</span>
+          <h2 id="guideNotifyTitle">اشترك في إشعارات دليل الطالب</h2>
+          <p>فعّل الإشعارات ليصلك تنبيه فوري عند أي تغيير في هذا القسم: المواعيد، الجداول، الرسوم، الخدمات أو التنبيهات المهمة، مع سجل بآخر التحديثات.</p>
+        </div>
+      </div>
+      <div data-guide-notify="full"></div>
     </section>
 
     <section class="section container ng-block-section" id="schedules" aria-labelledby="guideSchedulesTitle">
@@ -170,7 +201,8 @@
 
   <script src="js/shell.js?v=v68-nav"></script>
   <script src="js/guide-data.js?v=v69-guide"></script>
-  <script src="js/guide.js?v=v69-guide"></script>
+  <script src="js/guide.js?v=v70-guide"></script>
+  <script src="js/guide-notify.js?v=v70-guide"></script>
   <script src="js/modern.js?v=v68-nav"></script>
   <script src="js/design-v3.js?v=v68-nav" defer></script>
 </body>

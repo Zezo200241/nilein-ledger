@@ -1,9 +1,11 @@
 /* ============================================================
-   NILEIN — دليل الطالب: العرض والتفاعل (v69)
+   NILEIN — دليل الطالب: العرض والتفاعل (v70)
    - بطاقة «الحالة والمواعيد» (الرئيسية / التحديثات / الدليل)
+   - عدّاد تنازلي مباشر للحدث القادم
    - الجداول الرسمية + ملف تقويم .ics
    - أقسام الخدمات مع بحث وفلاتر وزر نسخ
    - المصطلحات + «أنا في أي حالة؟» + الروابط الرسمية
+   - نسخ رابط الدليل + وصول سريع من الرئيسية
    يعتمد كلياً على DOM API (textContent) فلا يُدرج HTML ديناميكياً.
    ============================================================ */
 (() => {
@@ -109,6 +111,80 @@
     return value;
   }
 
+  /* ---------- الحدث القادم والعدّاد التنازلي ---------- */
+  function getNextEvent() {
+    const now = Date.now();
+    const candidates = [];
+    statuses.forEach((s) => {
+      if (!s.dateISO) return;
+      const target = new Date(s.dateISO);
+      if (Number.isNaN(target.getTime()) || target.getTime() <= now) return;
+      const timePhrase = s.countdown || s.id === "makeup-exams" ? " • الساعة 1:00 ظهراً بتوقيت السودان" : "";
+      candidates.push({
+        id: s.id,
+        title: s.title || "",
+        meta: (s.dateText || "") + timePhrase,
+        target: target,
+        weight: 0,
+        href: s.link && s.link.href ? s.link.href : "#schedules"
+      });
+    });
+    schedules.forEach((schedule) => {
+      if (schedule.kind !== "exams") return;
+      (schedule.rows || []).forEach((row) => {
+        if (!row.iso) return;
+        const target = new Date(row.iso + "T13:00:00+02:00");
+        if (Number.isNaN(target.getTime()) || target.getTime() <= now) return;
+        candidates.push({
+          id: schedule.id + "-" + row.iso,
+          title: "امتحان: " + (row.subject || ""),
+          meta: [row.day, row.dateText].filter(Boolean).join(" ") + " — الساعة 1:00 ظهراً بتوقيت السودان",
+          target: target,
+          weight: 1,
+          href: "#schedule-" + schedule.id
+        });
+      });
+    });
+    candidates.sort((a, b) => (a.target.getTime() - b.target.getTime()) || (a.weight - b.weight));
+    return candidates[0] || null;
+  }
+
+  function buildCountdown() {
+    const wrap = el("div", "ng-countdown");
+    wrap.setAttribute("role", "timer");
+    wrap.setAttribute("aria-live", "off");
+    const defs = [
+      { key: "days", label: "يوم" },
+      { key: "hours", label: "ساعة" },
+      { key: "minutes", label: "دقيقة" },
+      { key: "seconds", label: "ثانية" }
+    ];
+    const nodes = {};
+    defs.forEach((def) => {
+      const unit = el("div", "ng-countdown-unit");
+      unit.dataset.unit = def.key;
+      const value = el("strong", null, "00");
+      value.dataset.unit = def.key;
+      append(unit, value, el("span", null, def.label));
+      nodes[def.key] = value;
+      wrap.appendChild(unit);
+    });
+    return { node: wrap, nodes: nodes };
+  }
+
+  function paintCountdown(nodes, diffMs) {
+    const total = Math.max(0, Math.floor(diffMs / 1000));
+    const days = Math.floor(total / 86400);
+    const hours = Math.floor((total % 86400) / 3600);
+    const minutes = Math.floor((total % 3600) / 60);
+    const seconds = total % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    nodes.days.textContent = days > 99 ? String(days) : pad(days);
+    nodes.hours.textContent = pad(hours);
+    nodes.minutes.textContent = pad(minutes);
+    nodes.seconds.textContent = pad(seconds);
+  }
+
   /* ---------- 1) بطاقة الحالة والمواعيد ---------- */
   function renderStatus(container) {
     const full = container.dataset.guideStatus === "full";
@@ -144,6 +220,42 @@
     }
     append(top, titleBox, aside);
 
+    /* الحدث القادم + العدّاد التنازلي المباشر */
+    let currentEvent = getNextEvent();
+    const eventBox = el("section", "ng-event");
+    eventBox.setAttribute("aria-label", "الحدث القادم والعد التنازلي");
+    const eventCopy = el("div", "ng-event-copy");
+    const eventHead = el("div", "ng-event-head");
+    const eventKicker = el("span", "ng-kicker", "الحدث القادم");
+    const live = el("span", "ng-event-live", "مباشر");
+    append(eventHead, eventKicker, live);
+    const eventTitle = el("h3", null, "");
+    const eventMeta = el("p", "ng-event-meta", "");
+    const eventLink = el("a", "ng-inline-link ng-event-link", "عرض المواعيد ←");
+    append(eventCopy, eventHead, eventTitle, eventMeta, eventLink);
+    const countdownUI = buildCountdown();
+    append(eventBox, eventCopy, countdownUI.node);
+    eventBox.hidden = !currentEvent;
+
+    function paintEventCopy(evt) {
+      if (!evt) return;
+      eventTitle.textContent = evt.title;
+      eventMeta.textContent = evt.meta || "";
+      if (evt.href) {
+        const href = resolveHref(evt.href, onGuide);
+        eventLink.hidden = false;
+        eventLink.href = href;
+        if (isExternal(href)) {
+          eventLink.target = "_blank";
+          eventLink.rel = "noopener noreferrer";
+        }
+      } else {
+        eventLink.hidden = true;
+      }
+      countdownUI.node.setAttribute("aria-label", "العد التنازلي حتى " + evt.title);
+    }
+    if (currentEvent) paintEventCopy(currentEvent);
+
     const list = statuses
       .slice()
       .sort((a, b) => (a.order || 0) - (b.order || 0))
@@ -165,6 +277,7 @@
       if (s.countdown && s.dateISO) {
         const days = daysUntil(s.dateISO);
         const count = el("span", "ng-count", countdownText(days));
+        count.dataset.countdownTo = s.dateISO;
         foot.appendChild(count);
       }
       if (s.link && s.link.href) {
@@ -177,11 +290,37 @@
       if (foot.childNodes.length) card.appendChild(foot);
       grid.appendChild(card);
     });
-    append(wrap, top, grid);
+    append(wrap, top, eventBox, grid);
 
     const bottom = el("p", "ng-status-note", META.sourceNote || "");
     wrap.appendChild(bottom);
     container.replaceChildren(wrap);
+
+    function tick() {
+      if (currentEvent && currentEvent.target.getTime() <= Date.now()) {
+        const next = getNextEvent();
+        if (next && next.target.getTime() !== currentEvent.target.getTime()) {
+          currentEvent = next;
+          eventBox.hidden = false;
+          paintEventCopy(currentEvent);
+        } else if (!next) {
+          currentEvent = null;
+        }
+      }
+      if (currentEvent) {
+        paintCountdown(countdownUI.nodes, currentEvent.target.getTime() - Date.now());
+      } else {
+        paintCountdown(countdownUI.nodes, 0);
+        eventMeta.textContent = "انطلق الحدث";
+        eventLink.hidden = true;
+      }
+      document.querySelectorAll(".ng-count[data-countdown-to]").forEach((node) => {
+        const days = daysUntil(node.dataset.countdownTo);
+        if (days !== null) node.textContent = countdownText(days);
+      });
+    }
+    tick();
+    setInterval(tick, 1000);
   }
 
   /* ---------- 2) الجداول الرسمية ---------- */
@@ -355,6 +494,40 @@
     } catch (_) {
       return false;
     }
+  }
+
+  async function shareGuide() {
+    const btn = document.getElementById("guideShareBtn");
+    const url = location.origin + "/guide.html";
+    const ok = await copyText(url);
+    toast(ok ? "تم نسخ رابط دليل الطالب — شاركه مع زملائك" : "تعذّر نسخ الرابط تلقائياً");
+    if (btn) {
+      if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+      if (ok) {
+        btn.textContent = "تم نسخ الرابط ✓";
+        clearTimeout(shareGuide.t);
+        shareGuide.t = setTimeout(() => { btn.textContent = btn.dataset.label; }, 2000);
+      }
+    }
+  }
+
+  function initQuickFab() {
+    const fab = document.getElementById("guideQuickFab");
+    if (!fab) return;
+    let ticking = false;
+    const update = () => {
+      ticking = false;
+      const show = window.scrollY > 420;
+      fab.classList.toggle("is-visible", show);
+      fab.setAttribute("aria-hidden", show ? "false" : "true");
+      fab.tabIndex = show ? 0 : -1;
+    };
+    window.addEventListener("scroll", () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(update);
+    }, { passive: true });
+    update();
   }
 
   function buildSectionCard(section, index) {
@@ -614,12 +787,27 @@
       node.textContent = META.sourceNote || "";
     });
 
+    const counts = {
+      statuses: statuses.length,
+      schedules: schedules.length,
+      services: sections.length,
+      glossary: glossary.length
+    };
+    document.querySelectorAll("[data-guide-stat]").forEach((node) => {
+      const value = counts[node.dataset.guideStat];
+      if (value !== undefined) node.textContent = String(value);
+    });
+
+    const shareBtn = document.getElementById("guideShareBtn");
+    if (shareBtn) shareBtn.addEventListener("click", shareGuide);
+
     document.querySelectorAll("[data-guide-status]").forEach(renderStatus);
     renderSchedules();
     renderSections();
     renderGlossary();
     renderSituations();
     renderLinks();
+    initQuickFab();
 
     if (location.hash && location.hash.length > 1) {
       try {

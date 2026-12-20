@@ -29,5 +29,46 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "دليل الطالب — الحالة والمواعيد",
+      "short_name": "دليل الطالب",
+      "description": "افتح دليل الطالب مباشرة: الحالة والمواعيد والجداول الرسمية والخدمات.",
+      "url": "/guide.html",
+      "icons": [
+        {
+          "src": "/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "دليل الطالب — الجداول الرسمية",
+      "short_name": "الجداول",
+      "description": "جداول المحاضرات وامتحانات دورة الملاحق الرسمية.",
+      "url": "/guide.html#schedules",
+      "icons": [
+        {
+          "src": "/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "دليل الطالب — إشعارات التغييرات",
+      "short_name": "إشعارات الدليل",
+      "description": "اشترك في إشعارات فورية لكل تغيير في دليل الطالب.",
+      "url": "/guide.html#notify",
+      "icons": [
+        {
+          "src": "/assets/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
   ]
 }

@@ -66,7 +66,7 @@
   <link rel="stylesheet" href="css/polish.css?v=v67-dark">
   <link rel="stylesheet" href="css/modern.css?v=v68-nav">
   <link rel="stylesheet" href="css/design-v2.css?v=v68-nav">
-  <link rel="stylesheet" href="css/guide.css?v=v69-guide">
+  <link rel="stylesheet" href="css/guide.css?v=v70-guide">
   <link rel="manifest" href="/manifest.json">
   <script src="js/analytics.js?v=v49-stats" defer></script>
 </head>
@@ -162,7 +162,8 @@
         <h1>معرفة مرتبة،<br><em>ووصول أسهل.</em></h1>
         <p>كل ما تحتاجه في رحلتك الأكاديمية بقسم المحاسبة، منظّم في مكان واحد لتصل إلى موادك وملفاتك دون عناء.</p>
         <div class="hero-actions">
-          <a class="button button-primary" href="years.html">استكشف السنوات <span>←</span></a>
+          <a class="button button-primary ng-guide-cta" href="guide.html"><span class="ng-guide-cta-badge">جديد</span> دليل الطالب <span aria-hidden="true">←</span></a>
+          <a class="button button-quiet" href="years.html">استكشف السنوات</a>
           <a class="button button-quiet" href="library.html">تصفح المكتبة</a>
         </div>
       </div>
@@ -195,6 +196,9 @@
     <section class="section container ng-status-section" id="status" aria-label="الحالة والمواعيد">
       <div data-guide-status="compact"></div>
     </section>
+
+    <!-- شريط اشتراك إشعارات دليل الطالب -->
+    <div class="container ng-notify-compact-wrap" data-guide-notify="compact"></div>
 
     <!-- وصول سريع: Bento Grid -->
     <section class="section container nx-bento-section" id="quick" aria-label="وصول سريع">
@@ -380,6 +384,10 @@
 <div class="container footer-bottom"><span>© <span id="yearNow">2026</span> محاسبة النيلين</span><span>معاً نحو التميز</span></div>
   </footer>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <a class="ng-guide-fab" id="guideQuickFab" href="guide.html" aria-label="افتح دليل الطالب" aria-hidden="true" tabindex="-1">
+    <span class="ng-guide-fab-ico" aria-hidden="true">📘</span>
+    <span>دليل الطالب</span>
+  </a>
 
 
 
@@ -389,7 +397,8 @@
   <script src="js/app.js?v=v66-split"></script>
   <script src="js/faqs-defaults.js?v=v69-guide"></script>
   <script src="js/guide-data.js?v=v69-guide"></script>
-  <script src="js/guide.js?v=v69-guide"></script>
+  <script src="js/guide.js?v=v70-guide"></script>
+  <script src="js/guide-notify.js?v=v70-guide"></script>
   <script src="js/footer-ui.js?v=v65-split"></script>
   <script src="js/nilein-contrib.js?v=v66-split"></script>
   <script src="js/modern.js?v=v68-nav"></script>
