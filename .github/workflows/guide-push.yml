@@ -1,0 +1,33 @@
+name: NILEIN guide push sync
+
+# يزامن إشعارات دليل الطالب مع guide-alerts.json ويرسل الجديد عبر Web Push
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: guide-push-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger guide-push sync
+        env:
+          PUSH_SECRET: ${{ secrets.GUIDE_PUSH_SECRET }}
+        run: |
+          if [ -z "$PUSH_SECRET" ]; then
+            echo "GUIDE_PUSH_SECRET is not configured; skipping."
+            exit 0
+          fi
+          curl -fsS --max-time 90 --retry 2 --retry-delay 5 \
+            -X POST "https://jihvhxdqoufqwrryotgf.supabase.co/functions/v1/guide-push" \
+            -H "Content-Type: application/json" \
+            -H "x-guide-push-secret: $PUSH_SECRET" \
+            -d '{"action":"sync"}'
+          echo

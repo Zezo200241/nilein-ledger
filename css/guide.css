@@ -703,6 +703,8 @@
   background: color-mix(in srgb, var(--primary) 12%, var(--surface));
   font-size: 21px;
 }
+.ng-notify-ico img { display: block; width: 30px; height: 30px; border-radius: var(--v2-radius-sm); }
+.ng-notify-bar-ico img { display: block; width: 26px; height: 26px; border-radius: var(--v2-radius-sm); }
 .ng-notify-copy { display: grid; gap: 5px; min-width: 0; }
 .ng-notify-head {
   display: flex;
@@ -780,6 +782,111 @@
   color: var(--muted);
   font-size: 11.5px;
   line-height: 1.8;
+}
+.ng-push-line {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+[data-guide-notify="full"][data-push-state="subscribed"] .ng-push-line {
+  color: var(--primary);
+  font-weight: 700;
+}
+[data-guide-notify="full"][data-push-state="local"] .ng-push-line,
+[data-guide-notify="full"][data-push-state="backend"] .ng-push-line {
+  color: var(--warning);
+}
+.ng-topics {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.ng-topics-title {
+  padding: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 800;
+}
+.ng-topics-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.75;
+}
+.ng-topics-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ng-topic {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 7px 13px;
+  border: 1px solid var(--line);
+  border-radius: var(--v2-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .16s var(--ease), border-color .16s, background .16s, color .16s;
+  -webkit-tap-highlight-color: transparent;
+}
+.ng-topic::before {
+  content: "";
+  flex: none;
+  width: 15px;
+  height: 15px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--v2-pill);
+  background: transparent;
+  transition: background .16s, box-shadow .16s;
+}
+.ng-topic input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.ng-topic:has(input:checked) {
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--line));
+  background: color-mix(in srgb, var(--primary) 11%, var(--surface));
+  color: var(--primary);
+}
+.ng-topic:has(input:checked)::before {
+  background: var(--primary);
+  box-shadow: inset 0 0 0 3px var(--surface);
+}
+.ng-topic:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.ng-topic:has(input:disabled) {
+  opacity: .62;
+  cursor: not-allowed;
+}
+@media (hover: hover) {
+  .ng-topic:hover { transform: translateY(-1px); }
+  .ng-topic:has(input:disabled):hover { transform: none; }
+}
+.ng-alert-urgent {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: var(--v2-pill);
+  background: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  color: var(--warning);
+  font-size: 9.5px;
+  font-weight: 800;
+  vertical-align: middle;
 }
 .ng-alerts {
   display: grid;

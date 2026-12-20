@@ -1,25 +1,34 @@
 /* ============================================================
-   NILEIN — إشعارات وتنبيهات دليل الطالب (v70)
-   - اشتراك عبر Notification API + Service Worker
-   - فحص guide-alerts.json دورياً أثناء فتح الصفحة
-   - دعم Periodic Background Sync عند توفره + دعم push المستقبلي
+   NILEIN — إشعارات وتنبيهات دليل الطالب (v71)
+   - Web Push حقيقي عبر PushManager + Service Worker + VAPID
+   - حفظ الاشتراك في Supabase عبر دالة RPC محمية (guide_push_subscribe)
+   - تنبيهات فورية حتى لو كان الموقع مغلقاً، مع موضوعات قابلة للاختيار
+   - فحص guide-alerts.json دورياً كبديل محلي أثناء فتح الصفحة
    - يعتمد كلياً على DOM API (textContent) بلا HTML ديناميكي.
    ============================================================ */
 (() => {
   "use strict";
 
   const ALERTS_URL = "/guide-alerts.json";
+  const CONFIG_URL = "/push-config.json";
   const STORAGE_FLAG = "nilein-guide-notify";
   const STORAGE_STATE = "nilein-guide-alerts-state";
   const STORAGE_CACHE = "nilein-guide-alerts-cache";
+  const STORAGE_TOPICS = "nilein-guide-notify-topics";
   const PERIODIC_TAG = "nilein-guide-alerts";
   const POLL_MS = 60000;
   const ICON = "/assets/icon-192.png";
+  const BADGE = "/assets/notify-badge.png";
+  const DEFAULT_TOPICS = ["schedules", "results", "services"];
 
   const supported = typeof window !== "undefined" && "Notification" in window;
   const roots = [];
   let alertsData = null;
   let pollTimer = null;
+  let pushConfig = null;
+  let pushState = "off";
+  let pushEndpoint = "";
+  let busy = false;
 
   function el(tag, className, text) {
     const node = document.createElement(tag);
@@ -78,12 +87,42 @@
     try { return Notification.permission || "default"; } catch (_) { return "default"; }
   }
 
+  function pushSupported() {
+    return supported && typeof navigator !== "undefined" &&
+      "serviceWorker" in navigator && "PushManager" in window;
+  }
+
+  function pushEnabled() {
+    return Boolean(pushConfig && pushConfig.enabled && pushConfig.vapidPublicKey &&
+      pushConfig.functionUrl && pushConfig.supabaseUrl && pushConfig.supabaseKey);
+  }
+
   function effectiveState() {
     const p = permission();
     if (p === "unsupported") return "unsupported";
     if (wantsNotifications() && p === "granted") return "on";
     if (p === "denied") return "denied";
     return "off";
+  }
+
+  function getTopics() {
+    const raw = storageGet(STORAGE_TOPICS);
+    if (!raw) return DEFAULT_TOPICS.slice();
+    try {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const clean = parsed.filter((t) => DEFAULT_TOPICS.includes(t));
+        if (clean.length) return Array.from(new Set(clean));
+        if (parsed.length === 0) return [];
+      }
+    } catch (_) { /* تجاهل */ }
+    return DEFAULT_TOPICS.slice();
+  }
+
+  function setTopics(topics) {
+    const clean = Array.from(new Set((topics || []).filter((t) => DEFAULT_TOPICS.includes(t))));
+    storageSet(STORAGE_TOPICS, JSON.stringify(clean));
+    return clean;
   }
 
   function readAlertsState() {
@@ -113,6 +152,26 @@
     if (value === "/" || /^\/[^/]/.test(value)) return value;
     if (/^https:\/\//i.test(value)) return value;
     return "";
+  }
+
+  function b64urlToUint8Array(value) {
+    const s = String(value || "").replace(/-/g, "+").replace(/_/g, "/");
+    const pad = s.length % 4 ? "=".repeat(4 - (s.length % 4)) : "";
+    const bin = atob(s + pad);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  async function loadPushConfig() {
+    if (pushConfig) return pushConfig;
+    try {
+      const response = await fetch(CONFIG_URL, { cache: "no-store" });
+      if (!response.ok) return null;
+      const data = await response.json();
+      if (data && typeof data === "object") pushConfig = data;
+    } catch (_) { /* الإعداد غير متاح */ }
+    return pushConfig;
   }
 
   async function fetchAlerts() {
@@ -145,15 +204,123 @@
     if (!("serviceWorker" in navigator)) return Promise.resolve(null);
     return Promise.race([
       navigator.serviceWorker.ready.catch(() => null),
-      new Promise((resolve) => setTimeout(() => resolve(null), timeout || 2500))
+      new Promise((resolve) => setTimeout(() => resolve(null), timeout || 3000))
     ]);
   }
 
-  async function showNotification(title, options) {
+  async function supabaseRpc(name, payload) {
+    const config = pushConfig;
+    if (!config || !config.supabaseUrl || !config.supabaseKey) throw new Error("push_config_missing");
+    const base = String(config.supabaseUrl).replace(/\/+$/, "");
+    const key = String(config.supabaseKey);
+    const response = await fetch(`${base}/rest/v1/rpc/${name}`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "apikey": key,
+        "Authorization": `Bearer ${key}`
+      },
+      body: JSON.stringify(payload || {})
+    });
+    if (!response.ok) throw new Error(`rpc_${response.status}`);
+    try { return await response.json(); } catch (_) { return null; }
+  }
+
+  async function getPushSubscription() {
+    if (!pushSupported()) return null;
+    const ready = await swReady(3000);
+    if (!ready || !ready.pushManager) return null;
+    try { return await ready.pushManager.getSubscription(); } catch (_) { return null; }
+  }
+
+  function subscriptionPayload(sub) {
+    const json = sub && typeof sub.toJSON === "function" ? sub.toJSON() : {};
+    const keys = (json && json.keys) || {};
+    if (!json || !json.endpoint || !keys.p256dh || !keys.auth) return null;
+    return { endpoint: json.endpoint, p256dh: keys.p256dh, auth: keys.auth };
+  }
+
+  async function saveSubscriptionToBackend(sub) {
+    const data = subscriptionPayload(sub);
+    if (!data) throw new Error("invalid_subscription");
+    await supabaseRpc("guide_push_subscribe", {
+      p_endpoint: data.endpoint,
+      p_p256dh: data.p256dh,
+      p_auth: data.auth,
+      p_topics: getTopics(),
+      p_user_agent: String(navigator.userAgent || "").slice(0, 280)
+    });
+    return data.endpoint;
+  }
+
+  async function removeSubscriptionFromBackend(endpoint) {
+    if (!endpoint || !pushEnabled()) return;
+    try { await supabaseRpc("guide_push_unsubscribe", { p_endpoint: endpoint }); } catch (_) { /* سيزيله الخادم لاحقاً */ }
+  }
+
+  async function ensurePushSubscription() {
+    if (!pushEnabled() || !pushSupported()) return { ok: false, reason: "unsupported" };
+    const ready = await swReady(4000);
+    if (!ready || !ready.pushManager) return { ok: false, reason: "unsupported" };
+    let sub = null;
+    try { sub = await ready.pushManager.getSubscription(); } catch (_) { sub = null; }
+    if (!sub) {
+      try {
+        sub = await ready.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64urlToUint8Array(pushConfig.vapidPublicKey)
+        });
+      } catch (error) {
+        const name = String(error && error.name || "");
+        return { ok: false, reason: name === "NotAllowedError" ? "denied" : "subscribe_failed" };
+      }
+    }
+    pushEndpoint = sub.endpoint;
+    try {
+      await saveSubscriptionToBackend(sub);
+      pushState = "subscribed";
+      return { ok: true, sub };
+    } catch (_) {
+      pushState = "local";
+      return { ok: false, reason: "backend", sub };
+    }
+  }
+
+  async function refreshPushState() {
+    const current = effectiveState();
+    if (current === "unsupported") { pushState = "unsupported"; return; }
+    if (current === "denied") { pushState = "denied"; return; }
+    if (current !== "on") { pushState = "off"; return; }
+    if (!pushEnabled() || !pushSupported()) { pushState = "local"; return; }
+    const existing = await getPushSubscription();
+    if (existing) {
+      pushEndpoint = existing.endpoint;
+      pushState = "subscribed";
+    } else {
+      pushState = "local";
+    }
+  }
+
+  function notificationOptions(options) {
     const opts = Object.assign(
-      { icon: ICON, badge: ICON, dir: "rtl", lang: "ar", data: { url: "/guide.html" } },
+      {
+        icon: ICON,
+        badge: BADGE,
+        dir: "rtl",
+        lang: "ar",
+        data: { url: "/guide.html#notify" },
+        actions: [
+          { action: "open", title: "عرض التفاصيل" },
+          { action: "dismiss", title: "لاحقاً" }
+        ]
+      },
       options || {}
     );
+    return opts;
+  }
+
+  async function showNotification(title, options) {
+    const opts = notificationOptions(options);
     const ready = await swReady(2500);
     if (ready && typeof ready.showNotification === "function") {
       try {
@@ -212,10 +379,27 @@
     unsupported: "غير مدعوم"
   };
   const DESCRIPTION = {
-    on: "ستصلك تنبيهات فورية عند أي تغيير في دليل الطالب: المواعيد والجداول والرسوم والخدمات والتنبيهات المهمة.",
-    off: "فعّل الإشعارات ليصلك تنبيه فوري عند كل تغيير في هذا القسم، ويمكنك إيقافها في أي وقت.",
+    on: "ستصلك تنبيهات فورية عند أي تغيير في دليل الطالب: المواعيد والجداول والنتائج والخدمات، حتى لو كان الموقع مغلقاً.",
+    off: "فعّل الإشعارات ليصلك تنبيه فوري عند كل تغيير في هذا القسم، ويمكنك اختيار أنواع التنبيهات وإيقافها في أي وقت.",
     denied: "الإشعارات محظورة من إعدادات المتصفح. افتح إعدادات الموقع واسمح بالإشعارات ثم أعد المحاولة.",
     unsupported: "هذا المتصفح لا يدعم إشعارات الويب. تابع آخر تحديثات الدليل من القائمة أدناه."
+  };
+  const COMPACT_DESC = {
+    onPush: "إشعارات فورية مفعّلة (Web Push) — تصلك حتى مع إغلاق الموقع",
+    onLocal: "مفعّلة أثناء فتح الموقع — الإشعارات الفورية غير متاحة حالياً",
+    onPending: "جارٍ تفعيل الإشعارات الفورية…",
+    off: "تنبيه فوري عند كل تغيير في الدليل",
+    denied: "الإشعارات محظورة من إعدادات المتصفح",
+    unsupported: "هذا المتصفح لا يدعم الإشعارات"
+  };
+  const PUSH_LINE = {
+    subscribed: "الإشعارات الفورية (Web Push) مفعّلة: تصلك التنبيهات حتى لو كان الموقع مغلقاً، حسب الأنواع المختارة أدناه.",
+    local: "الإشعارات المحلية مفعّلة فقط: تصلك أثناء فتح الموقع أو التطبيق. الإشعارات الفورية غير متاحة على هذا الجهاز أو المتصفح.",
+    pending: "جارٍ تفعيل الإشعارات الفورية مع خدمة Push المشفّرة…",
+    unsupported: "هذا المتصفح لا يدعم الإشعارات الفورية في الخلفية. يمكنك متابعة التنبيهات أثناء فتح الصفحة.",
+    denied: "الإشعارات محظورة من إعدادات المتصفح؛ اسمح بها ثم أعد المحاولة.",
+    off: "عند التفعيل تُرسل التنبيهات عبر خدمة Push آمنة ومشفّرة، ولا نحفظ سوى بيانات اشتراك المتصفح.",
+    backend: "تعذّر حفظ الاشتراك على الخادم حالياً؛ ستصلك التنبيهات أثناء فتح الموقع فقط، وسنعيد المحاولة تلقائياً."
   };
   const ACTION_LABEL = {
     on: "إيقاف الإشعارات",
@@ -230,31 +414,55 @@
     unsupported: "غير مدعوم"
   };
   const NOTE_TEXT = {
-    on: "تعمل الإشعارات أثناء فتح الموقع، ومع تطبيق مثبّت قد يفحص المتصفح التحديثات دورياً في الخلفية عند دعم الجهاز.",
+    on: "يمكنك اختيار أنواع التنبيهات وإيقافها في أي وقت من هذه الصفحة، والتنبيه الفوري يعمل حتى لو كان الموقع مغلقاً (Web Push).",
     off: "لا نطلب الإذن إلا عند ضغطك على زر التفعيل، ويمكنك إلغاء الاشتراك في أي وقت.",
     denied: "بعد السماح بالإشعارات من إعدادات الموقع في المتصفح، اضغط «إعادة المحاولة».",
     unsupported: "يمكنك متابعة آخر تحديثات الدليل من القائمة أدناه أو من صفحة التحديثات."
   };
 
+  function compactDescription(state) {
+    if (state !== "on") return COMPACT_DESC[state] || "";
+    if (pushState === "subscribed") return COMPACT_DESC.onPush;
+    if (pushState === "pending") return COMPACT_DESC.onPending;
+    return COMPACT_DESC.onLocal;
+  }
+
   function updateRoot(root) {
     const state = effectiveState();
     const compact = root.dataset.guideNotify === "compact";
     root.dataset.notifyState = state;
+    root.dataset.pushState = pushState;
     const status = root.querySelector("[data-notify-status]");
     if (status) status.textContent = STATUS_LABEL[state] || "";
     const desc = root.querySelector("[data-notify-desc]");
-    if (desc) desc.textContent = DESCRIPTION[state] || "";
+    if (desc) desc.textContent = compact ? compactDescription(state) : (DESCRIPTION[state] || "");
     const toggle = root.querySelector("[data-notify-toggle]");
     if (toggle) {
       const labels = compact ? ACTION_LABEL_COMPACT : ACTION_LABEL;
-      toggle.textContent = labels[state] || "";
-      toggle.disabled = state === "unsupported";
+      toggle.textContent = busy ? "جارٍ التفعيل…" : (labels[state] || "");
+      toggle.disabled = busy || state === "unsupported";
       toggle.setAttribute("aria-pressed", String(state === "on"));
     }
     const test = root.querySelector("[data-notify-test]");
-    if (test) test.hidden = state !== "on";
+    if (test) {
+      test.hidden = state !== "on";
+      test.disabled = busy;
+    }
     const note = root.querySelector("[data-notify-note]");
     if (note) note.textContent = NOTE_TEXT[state] || "";
+    const pushLine = root.querySelector("[data-notify-push]");
+    if (pushLine) {
+      const key = state === "on" && pushState === "off" ? "pending" : pushState;
+      pushLine.textContent = PUSH_LINE[key] || PUSH_LINE.off;
+    }
+    const topics = root.querySelectorAll("input[data-notify-topic]");
+    if (topics.length) {
+      const selected = getTopics();
+      topics.forEach((box) => {
+        box.checked = selected.includes(box.value);
+        box.disabled = state === "unsupported" || state === "denied" || busy;
+      });
+    }
   }
 
   function updateAll() {
@@ -276,7 +484,12 @@
         const li = el("li", "ng-alert-item");
         const date = el("span", "ng-alert-date", item.date || "");
         const body = el("div", "ng-alert-body");
-        append(body, el("strong", null, item.title || ""), el("p", null, item.body || ""));
+        const title = el("strong", null, item.title || "");
+        if (item.urgent === true) {
+          const urgent = el("span", "ng-alert-urgent", "مهم");
+          append(title, " ", urgent);
+        }
+        append(body, title, el("p", null, item.body || ""));
         const url = safeAlertUrl(item.url);
         if (url) {
           const link = el("a", "ng-alert-link", "عرض ←");
@@ -294,11 +507,43 @@
     });
   }
 
+  function buildTopics() {
+    const fieldset = el("fieldset", "ng-topics");
+    fieldset.appendChild(el("legend", "ng-topics-title", "أنواع التنبيهات التي تصلك"));
+    const wrap = el("div", "ng-topics-grid");
+    const labels = {
+      schedules: "المواعيد والجداول",
+      results: "النتائج",
+      services: "الخدمات والإجراءات"
+    };
+    DEFAULT_TOPICS.forEach((topic) => {
+      const label = el("label", "ng-topic");
+      const box = el("input");
+      box.type = "checkbox";
+      box.value = topic;
+      box.dataset.notifyTopic = topic;
+      box.checked = getTopics().includes(topic);
+      append(label, box, el("span", "ng-topic-label", labels[topic] || topic));
+      wrap.appendChild(label);
+    });
+    fieldset.appendChild(wrap);
+    fieldset.appendChild(el("p", "ng-topics-hint", "اختر ما يهمك؛ تُطبَّق هذه الأنواع على الإشعارات الفورية (Web Push)."));
+    return fieldset;
+  }
+
   function buildFull(root) {
     const card = el("div", "ng-notify");
     const main = el("div", "ng-notify-main");
     const ico = el("span", "ng-notify-ico", "🔔");
     ico.setAttribute("aria-hidden", "true");
+    const img = el("img");
+    img.src = ICON;
+    img.alt = "";
+    img.width = 30;
+    img.height = 30;
+    img.loading = "lazy";
+    img.decoding = "async";
+    ico.replaceChildren(img);
     const copy = el("div", "ng-notify-copy");
     const head = el("div", "ng-notify-head");
     const status = el("span", "ng-notify-status", "");
@@ -319,6 +564,9 @@
     test.hidden = true;
     append(actions, toggle, test);
 
+    const pushLine = el("p", "ng-push-line", "");
+    pushLine.dataset.notifyPush = "";
+    pushLine.setAttribute("aria-live", "polite");
     const note = el("p", "ng-notify-note", "");
     note.dataset.notifyNote = "";
 
@@ -328,14 +576,22 @@
     list.setAttribute("aria-live", "polite");
     append(alerts, el("h4", null, "آخر تحديثات الدليل"), list);
 
-    append(card, main, actions, note, alerts);
+    append(card, main, actions, pushLine, buildTopics(), note, alerts);
     root.replaceChildren(card);
   }
 
   function buildCompact(root) {
     const bar = el("div", "ng-notify-bar");
-    const ico = el("span", "ng-notify-bar-ico", "🔔");
+    const ico = el("span", "ng-notify-bar-ico", "");
     ico.setAttribute("aria-hidden", "true");
+    const img = el("img");
+    img.src = ICON;
+    img.alt = "";
+    img.width = 26;
+    img.height = 26;
+    img.loading = "lazy";
+    img.decoding = "async";
+    ico.replaceChildren(img);
     const copy = el("div", "ng-notify-bar-copy");
     const desc = el("small", null, "");
     desc.dataset.notifyDesc = "";
@@ -349,12 +605,27 @@
     root.replaceChildren(bar);
   }
 
+  async function syncSubscriptionInBackground() {
+    if (!pushEnabled() || !pushSupported()) return;
+    if (effectiveState() !== "on") return;
+    try {
+      const result = await ensurePushSubscription();
+      if (!result.ok) pushState = result.reason === "unsupported" ? "local" : (result.reason === "backend" ? "backend" : pushState);
+    } catch (_) {
+      pushState = "local";
+    }
+    updateAll();
+  }
+
   async function subscribe() {
+    if (busy) return;
     const current = permission();
     if (current === "unsupported") {
       toast("هذا المتصفح لا يدعم الإشعارات");
       return;
     }
+    busy = true;
+    updateAll();
     let result = current;
     if (current !== "granted") {
       try {
@@ -364,6 +635,8 @@
       }
     }
     if (result !== "granted") {
+      busy = false;
+      await refreshPushState();
       updateAll();
       toast(result === "denied" ? "الإشعارات محظورة من إعدادات المتصفح" : "لم يتم السماح بالإشعارات");
       return;
@@ -380,21 +653,76 @@
       syncStateToSW(data, { version: state.version, seen: state.ids });
       renderAlerts(data);
     }
+
+    let pushResult = { ok: false, reason: "unsupported" };
+    if (pushEnabled() && pushSupported()) {
+      pushState = "pending";
+      updateAll();
+      await loadPushConfig();
+      pushResult = await ensurePushSubscription();
+      if (!pushResult.ok) {
+        pushState = pushResult.reason === "denied" ? "denied" : (pushResult.reason === "backend" ? "backend" : "local");
+      } else {
+        pushState = "subscribed";
+      }
+    } else {
+      pushState = "local";
+    }
+    busy = false;
     updateAll();
     registerPeriodicSync();
-    const shown = await showNotification("تم تفعيل إشعارات دليل الطالب", {
-      body: "سنرسل لك تنبيهاً فور كل تغيير في المواعيد والجداول والخدمات.",
+
+    const title = "تم تفعيل إشعارات دليل الطالب";
+    const body = pushResult.ok
+      ? "ستصلك تنبيهات فورية (Web Push) عند كل تغيير في المواعيد والجداول والنتائج والخدمات، حتى لو كان الموقع مغلقاً."
+      : "ستصلك التنبيهات أثناء فتح الموقع أو التطبيق. لتفعيل الإشعارات الفورية تأكد من السماح بها وتثبيت التطبيق.";
+    const shown = await showNotification(title, {
+      body,
       tag: "nilein-guide-welcome",
       data: { url: "/guide.html#notify" }
     });
-    toast(shown ? "تم تفعيل إشعارات دليل الطالب ✓" : "تم التفعيل؛ ستظهر التنبيهات داخل الصفحة");
+    if (pushResult.ok) toast("تم تفعيل الإشعارات الفورية ✓");
+    else if (pushResult.reason === "backend") toast("تم التفعيل محلياً؛ تعذّر حفظ الاشتراك على الخادم حالياً");
+    else toast(shown ? "تم تفعيل إشعارات دليل الطالب ✓" : "تم التفعيل؛ ستظهر التنبيهات داخل الصفحة");
   }
 
   async function unsubscribe() {
+    if (busy) return;
+    busy = true;
+    updateAll();
+    try {
+      const existing = await getPushSubscription();
+      if (existing) {
+        const endpoint = existing.endpoint;
+        try { await existing.unsubscribe(); } catch (_) { /* تجاهل */ }
+        await removeSubscriptionFromBackend(endpoint);
+      }
+    } catch (_) { /* تجاهل */ }
+    pushEndpoint = "";
+    pushState = "off";
     storageRemove(STORAGE_FLAG);
     await unregisterPeriodicSync();
+    busy = false;
     updateAll();
     toast("تم إيقاف إشعارات دليل الطالب");
+  }
+
+  async function requestTestPush() {
+    const config = pushConfig;
+    if (!config || !config.functionUrl || !pushEndpoint) return { ok: false };
+    try {
+      const response = await fetch(config.functionUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "test", endpoint: pushEndpoint })
+      });
+      let data = null;
+      try { data = await response.json(); } catch (_) { data = null; }
+      if (response.ok && data && data.ok) return { ok: true };
+      return { ok: false, error: (data && data.error) || `http_${response.status}` };
+    } catch (_) {
+      return { ok: false, error: "network" };
+    }
   }
 
   async function sendTest() {
@@ -402,12 +730,57 @@
       toast("فعّل الإشعارات أولاً");
       return;
     }
+    if (pushState === "subscribed" && pushEndpoint && pushEnabled()) {
+      toast("جارٍ إرسال التنبيه التجريبي…");
+      let result = await requestTestPush();
+      if (!result.ok && result.error === "not_subscribed") {
+        const resync = await ensurePushSubscription();
+        if (resync.ok) result = await requestTestPush();
+      }
+      if (result.ok) {
+        toast("أُرسل تنبيه تجريبي عبر الإشعارات الفورية — تفقّد شريط الإشعارات");
+        return;
+      }
+      if (result.error === "rate_limited") {
+        toast("أُرسل تنبيه تجريبي قبل قليل؛ انتظر نصف دقيقة ثم أعد المحاولة");
+        return;
+      }
+      /* نجرب التنبيه المحلي كبديل */
+    }
     const shown = await showNotification("تنبيه تجريبي — دليل الطالب", {
       body: "هكذا سيصلك تنبيه عند أي تغيير في المواعيد أو الجداول أو الخدمات.",
       tag: "nilein-guide-test",
-      data: { url: "/guide.html" }
+      data: { url: "/guide.html#notify" }
     });
     toast(shown ? "أُرسل التنبيه التجريبي" : "تعذّر عرض التنبيه على هذا الجهاز");
+  }
+
+  async function onTopicsChanged(root, changedBox) {
+    const boxes = Array.from(root.querySelectorAll("input[data-notify-topic]"));
+    if (!boxes.length) return;
+    let selected = boxes.filter((box) => box.checked).map((box) => box.value);
+    if (!selected.length) {
+      if (changedBox) changedBox.checked = true;
+      selected = boxes.filter((box) => box.checked).map((box) => box.value);
+      toast("اختر نوعاً واحداً على الأقل من التنبيهات");
+      return;
+    }
+    setTopics(selected);
+    if (effectiveState() === "on" && pushSupported() && pushEnabled()) {
+      const existing = await getPushSubscription();
+      if (existing) {
+        try {
+          await saveSubscriptionToBackend(existing);
+          pushState = "subscribed";
+          pushEndpoint = existing.endpoint;
+          toast("تم حفظ أنواع التنبيهات");
+        } catch (_) {
+          pushState = "local";
+          toast("تم الحفظ محلياً؛ سيتحدث الاشتراك عند أول اتصال");
+        }
+      }
+    }
+    updateAll();
   }
 
   async function checkForUpdates(notify) {
@@ -428,12 +801,15 @@
     const seen = new Set(Array.isArray(state.ids) ? state.ids : []);
     const fresh = items.filter((item) => item && item.id && !seen.has(item.id));
     if (notify && effectiveState() === "on" && fresh.length) {
-      for (const item of fresh.slice(0, 3)) {
-        await showNotification(String(item.title || "تحديث في دليل الطالب"), {
-          body: String(item.body || ""),
-          tag: String(item.id),
-          data: { url: safeAlertUrl(item.url) || "/guide.html" }
-        });
+      if (pushState !== "subscribed") {
+        for (const item of fresh.slice(0, 3)) {
+          await showNotification(String(item.title || "تحديث في دليل الطالب"), {
+            body: String(item.body || ""),
+            tag: String(item.id),
+            data: { url: safeAlertUrl(item.url) || "/guide.html" },
+            vibrate: item.urgent === true ? [120, 60, 120, 60, 120] : [80, 50, 80]
+          });
+        }
       }
       toast("جديد في دليل الطالب: " + String(fresh[0].title || ""));
       const latest = document.querySelector("[data-guide-updated]");
@@ -454,6 +830,11 @@
       } else if (target.hasAttribute("data-notify-test")) {
         sendTest();
       }
+    });
+    root.addEventListener("change", (event) => {
+      const target = event.target;
+      if (!target || !target.matches || !target.matches("input[data-notify-topic]")) return;
+      onTopicsChanged(root, target);
     });
   }
 
@@ -498,6 +879,10 @@
       updateRoot(root);
     });
     listenServiceWorker();
+    loadPushConfig().then(() => refreshPushState()).then(() => {
+      updateAll();
+      if (effectiveState() === "on") syncSubscriptionInBackground();
+    }).catch(() => {});
     fetchAlerts().then((data) => {
       if (data) {
         alertsData = data;
@@ -509,10 +894,12 @@
   }
 
   window.NileinGuideNotify = {
-    version: "70",
+    version: "71",
     refresh: () => checkForUpdates(true),
     getState: effectiveState,
-    getAlerts: () => alertsData
+    getPushState: () => pushState,
+    getAlerts: () => alertsData,
+    getTopics: () => getTopics()
   };
 
   if (document.readyState === "loading") {

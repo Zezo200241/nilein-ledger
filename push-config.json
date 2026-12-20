@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "enabled": true,
+  "vapidPublicKey": "BDhTTiEeVyjcnCwbf4uiSOjyl6_qVTM3VCG01IdAy0At50wpKi-QQWd19Gsv-IWRBPdaMuWi4vqLO2Z_FsPhJpk",
+  "functionUrl": "https://jihvhxdqoufqwrryotgf.supabase.co/functions/v1/guide-push",
+  "supabaseUrl": "https://jihvhxdqoufqwrryotgf.supabase.co",
+  "supabaseKey": "sb_publishable_UwatUVxfUGNKKSNNcY8A-Q_FR1Y5-FC",
+  "alertsUrl": "/guide-alerts.json",
+  "topics": [
+    {
+      "id": "schedules",
+      "label": "المواعيد والجداول"
+    },
+    {
+      "id": "results",
+      "label": "النتائج"
+    },
+    {
+      "id": "services",
+      "label": "الخدمات والإجراءات"
+    }
+  ]
+}
