@@ -569,13 +569,13 @@ body { line-height: 1.78; }
   position: fixed;
   z-index: 120;
   inset-inline: 12px;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  grid-template-columns: repeat(5, 1fr);
-  gap: 4px;
-  padding: 6px;
+  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+  padding: 7px 6px;
   border: 1px solid var(--nx-hairline);
   border-radius: var(--r-42d92f3218);
-  background: color-mix(in srgb, var(--surface) 80%, transparent);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
   -webkit-backdrop-filter: blur(22px) saturate(160%);
   backdrop-filter: blur(22px) saturate(160%);
   box-shadow: 0 18px 44px var(--c-fn-e0f673a472), var(--nx-highlight);
@@ -585,31 +585,42 @@ body { line-height: 1.78; }
   position: relative;
   display: grid;
   justify-items: center;
-  gap: 3px;
-  padding: 8px 4px 12px;
+  align-content: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 54px;
+  margin: 0;
+  padding: 8px 2px 11px;
   border: 0;
   border-radius: var(--r-4678bd4d8a);
   background: transparent;
   color: var(--muted);
-  font-size: 10.5px;
+  font-family: inherit;
+  font-size: clamp(9.5px, 2.7vw, 11px);
   font-weight: 700;
-  transition: color .22s, background .22s, transform .22s var(--nx-ease);
+  line-height: 1.25;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+  transition: color .22s, background .22s, transform .22s var(--nx-ease), opacity .22s;
 }
 
-.nx-bottom-nav button svg { width: 21px; height: 21px; }
-.nx-bottom-nav button:active { transform: scale(.94); }
+.nx-bottom-nav button svg { width: 21px; height: 21px; flex: none; transition: transform .22s var(--nx-ease); }
+.nx-bottom-nav button span { display: block; max-width: 100%; }
+.nx-bottom-nav button:active { transform: scale(.95); }
+.nx-bottom-nav button:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
 .nx-bottom-nav button.active {
-  color: var(--emerald);
-  background: linear-gradient(150deg, var(--c-fn-484147191a), var(--c-fn-4010f1a6fc));
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 11%, transparent);
 }
+.nx-bottom-nav button.active svg { transform: translateY(-1px); }
 
 .nx-bottom-nav button.active::before {
   content: "";
   position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 3px;
+  inset-inline: 0;
+  margin-inline: auto;
   width: 18px;
   height: 3px;
   border-radius: var(--r-7a328ebc94);
@@ -642,7 +653,7 @@ body { line-height: 1.78; }
 @media (max-width: 760px) {
   html { scroll-padding-top: 158px; }
 
-  body { padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+  body { padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
 
   /* زجاج أكثف على الجوال حتى لا تظهر الكتابة خلف الشريطين */
   .navbar,
@@ -682,15 +693,15 @@ body { line-height: 1.78; }
   .resource-card { border-radius: var(--r-6d27d54c6c); }
   .subject-heading { padding: 10px 13px; }
 
-  .toast { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .toast { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 
-  .back-to-top { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  .back-to-top { bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-width: 400px) {
-  .nx-bottom-nav { inset-inline: 8px; }
-  .nx-bottom-nav button { font-size: 9.5px; }
-  .nx-bottom-nav button svg { width: 19px; height: 19px; }
+  .nx-bottom-nav { inset-inline: 8px; padding: 6px 4px; }
+  .nx-bottom-nav button { padding-inline: 0; }
+  .nx-bottom-nav button svg { width: 20px; height: 20px; }
 }
 
 /* ===== 13) الطباعة ===== */
@@ -706,6 +717,8 @@ body { line-height: 1.78; }
 /* ===== 14) احترام تقليل الحركة ===== */
 @media (prefers-reduced-motion: reduce) {
   .js-modern .nx-reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  .nx-bottom-nav button,
+  .nx-bottom-nav button svg { transition: none; }
   .nx-bento-card:hover,
   .official-card:hover,
   .resource-card:hover,

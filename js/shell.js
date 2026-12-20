@@ -113,7 +113,10 @@
       var path = href.split("#")[0].split("?")[0].replace(/^\.\//, "").replace(/^\/+/, "");
       var target = "/" + path;
       if (target === "/index.html") target = "/";
-      if (target === here) a.setAttribute("aria-current", "page");
+      var current = target === here;
+      a.classList.toggle("active", current);
+      if (current) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
     });
   }
 

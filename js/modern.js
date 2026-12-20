@@ -11,7 +11,13 @@
   window.__NILEIN_MODERN__ = true;
 
   const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const isHome = !!document.getElementById("home") || !!document.getElementById("resourceGrid");
+  const path = String(location.pathname || "");
+  const page = (path.split("/").pop() || "index.html").toLowerCase();
+  const isHome = page === "" || page === "index.html";
+  const onYears = page === "years.html";
+  const onLibrary = page === "library.html";
+  const onContribute = page === "contribute.html";
+  let filterTouched = false;
 
   /* ---------- 1) شريط التنقل السفلي ---------- */
   const ICONS = {
@@ -22,10 +28,6 @@
     contributions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>'
   };
 
-  const path = String(location.pathname || "");
-  const onYears = /(?:^|\/)years\.html$/.test(path);
-  const onContribute = /(?:^|\/)contribute\.html$/.test(path);
-  const onAbout = /(?:^|\/)about\.html$/.test(path);
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
     { id: "years", label: "السنوات", icon: ICONS.years, href: onYears ? "#years" : "years.html" },
@@ -59,56 +61,107 @@
     return document.querySelector('#topSectionTabs .top-tab-btn[data-top-tab="' + id + '"]');
   }
 
+  function scrollTop() {
+    window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+  }
+
   function go(id) {
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
+    if (id === "home" && isHome) {
+      scrollTop();
       setActive("home");
       return;
     }
 
-    const btn = isHome ? topTabButton(id) : null;
-    if (btn) {
-      btn.click();
-      setActive(id);
+    if (onLibrary && id === "library") {
+      filterTouched = true;
+      window.__NILEIN_LIBRARY__?.setFilter("الكل");
+      if (location.hash) {
+        try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+      }
+      scrollTop();
+      setActive("library");
       return;
+    }
+
+    if (onLibrary && id === "exams") {
+      filterTouched = true;
+      window.__NILEIN_LIBRARY__?.setFilter("امتحانات");
+      if (String(location.hash || "").toLowerCase() !== "#exams") {
+        try { history.replaceState(null, "", location.pathname + location.search + "#exams"); } catch (_) {}
+      }
+      const librarySection = document.getElementById("library");
+      if (librarySection) librarySection.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      setActive("exams");
+      return;
+    }
+
+    if (onYears && id === "years") {
+      const yearsSection = document.getElementById("years");
+      if (yearsSection) yearsSection.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      else scrollTop();
+      setActive("years");
+      return;
+    }
+
+    if (onContribute && id === "contributions") {
+      const contributionsSection = document.getElementById("contributions");
+      if (contributionsSection) contributionsSection.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+      else scrollTop();
+      setActive("contributions");
+      return;
+    }
+
+    if (isHome) {
+      const btn = topTabButton(id);
+      if (btn) {
+        btn.click();
+        setActive(id);
+        return;
+      }
     }
 
     const item = ITEMS.find((x) => x.id === id);
-    if (item && item.href && item.href.charAt(0) !== "#") {
-      const targetPath = item.href.split("#")[0];
-      if (targetPath && path.endsWith("/" + targetPath)) {
-        if (item.href.indexOf("#") !== -1) {
-          window.location.href = item.href;
+    if (item && item.href) {
+      if (item.href.charAt(0) === "#") {
+        const target = document.getElementById(item.href.slice(1));
+        if (target) {
+          target.removeAttribute("hidden");
+          target.style.display = "";
+          target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
         } else {
-          window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
-          setActive(id);
+          scrollTop();
         }
+        setActive(id);
         return;
       }
       window.location.href = item.href;
-      return;
     }
-
-    const target = document.getElementById(id);
-    if (target) {
-      target.removeAttribute("hidden");
-      target.style.display = "";
-      target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    }
-    setActive(id);
   }
 
   function setActive(id) {
     document.querySelectorAll("#nxBottomNav [data-nx-nav]").forEach((b) => {
-      b.classList.toggle("active", b.dataset.nxNav === id);
+      const on = b.dataset.nxNav === id;
+      b.classList.toggle("active", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
     });
   }
 
+  function activeForPage() {
+    if (isHome) return "home";
+    if (onYears) return "years";
+    if (onContribute) return "contributions";
+    if (onLibrary) {
+      const examsChip = document.querySelector('.filter-chip[data-filter="امتحانات"]');
+      if (examsChip && examsChip.classList.contains("active")) return "exams";
+      if (!filterTouched && String(location.hash || "").toLowerCase() === "#exams") return "exams";
+      return "library";
+    }
+    return "";
+  }
+
   function syncActiveFromTabs() {
-    if (!isHome) { setActive(onAbout ? "" : onYears ? "years" : onContribute ? "contributions" : "home"); return; }
-    if (window.scrollY < 220) { setActive("home"); return; }
-    const active = document.querySelector("#topSectionTabs .top-tab-btn.active");
-    setActive(active ? active.dataset.topTab : "library");
+    setActive(activeForPage());
   }
 
   /* ---------- 2) ربط بطاقات Bento بالتبويبات ---------- */
@@ -227,19 +280,31 @@
     setupCounters();
     setupTilt();
 
-    let ticking = false;
-    const onScroll = () => {
-      if (ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => { syncActiveFromTabs(); ticking = false; });
-    };
-    window.addEventListener("scroll", onScroll, { passive: true });
-
-    /* مزامنة عند تبديل التبويبات أو تغيير الهدفة */
+    /* مزامنة الحالة النشطة عند تبديل الفلاتر/التبويبات أو تغيير الهدفة */
     document.addEventListener("click", (e) => {
-      if (e.target.closest("[data-top-tab]")) setTimeout(syncActiveFromTabs, 30);
+      const chip = e.target.closest(".filter-chip");
+      const reset = e.target.closest("#resetSearch");
+      if (chip || reset) {
+        filterTouched = true;
+        if (onLibrary) {
+          const filter = chip ? chip.dataset.filter || "" : "الكل";
+          const hash = String(location.hash || "").toLowerCase();
+          if (filter === "امتحانات" && hash !== "#exams") {
+            try { history.replaceState(null, "", location.pathname + location.search + "#exams"); } catch (_) {}
+          } else if (filter !== "امتحانات" && hash === "#exams") {
+            try { history.replaceState(null, "", location.pathname + location.search); } catch (_) {}
+          }
+        }
+        setTimeout(syncActiveFromTabs, 0);
+      } else if (e.target.closest("[data-top-tab]")) {
+        setTimeout(syncActiveFromTabs, 30);
+      }
     });
-    window.addEventListener("hashchange", () => setTimeout(syncActiveFromTabs, 60));
+    document.addEventListener("nilein:sections-updated", () => syncActiveFromTabs());
+    window.addEventListener("hashchange", () => {
+      filterTouched = false;
+      setTimeout(syncActiveFromTabs, 60);
+    });
 
     syncActiveFromTabs();
   }

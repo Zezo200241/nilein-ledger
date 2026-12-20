@@ -268,6 +268,23 @@ html { overflow-x: clip; }
 .site-header.is-condensed .brand-mark { transform: scale(.9); }
 .brand-mark { transition: transform .26s var(--ease); }
 
+/* إخفاء الهيدر عند التمرير لأسفل (transform/opacity فقط) وإعادته عند التمرير لأعلى/التركيز */
+/* ارتفاع ثابت للهيدر يمنع قفزة المحتوى (CLS) عند انكماش البطاقة */
+.site-header {
+  min-height: 76px;
+  transition: transform .3s var(--ease), opacity .22s var(--ease);
+}
+.site-header.is-scroll-hidden {
+  transform: translateY(-100%);
+  opacity: 0;
+  pointer-events: none;
+}
+.site-header.is-scroll-hidden:focus-within {
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+}
+
 /* ===== الهيرو: شريط كحلي كامل العرض ===== */
 .hero-band {
   position: relative;
@@ -393,7 +410,7 @@ html { overflow-x: clip; }
   .hero-band .hero h1 { font-size: clamp(36px, 11vw, 46px); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .site-header .navbar, .brand-mark { transition: none; }
+  .site-header .navbar, .brand-mark, .site-header { transition: none; }
 }
 
 /* المرحلة 1: ضبط الهيرو على الجوال (كانت أزراره شريطًا لاصقًا أبيض فوق الشريط الداكن) */
