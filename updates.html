@@ -24,6 +24,7 @@
   <link rel="stylesheet" href="css/polish.css?v=v67-dark">
   <link rel="stylesheet" href="css/modern.css?v=v68-nav">
   <link rel="stylesheet" href="css/design-v2.css?v=v68-nav">
+  <link rel="stylesheet" href="css/guide.css?v=v69-guide">
   <link rel="manifest" href="/manifest.json">
   <script src="js/analytics.js?v=v49-stats" defer></script>
 </head>
@@ -46,6 +47,7 @@
       </a>
       <div class="nav-links" id="navLinks">
                 <a href="index.html">الرئيسية</a>
+        <a href="guide.html">دليل الطالب</a>
         <a href="years.html">السنوات الدراسية</a>
         <a href="library.html">المكتبة</a>
         <a href="contribute.html">ساهم معنا</a>
@@ -77,6 +79,11 @@
       </div>
     </section>
 
+    <!-- الحالة والمواعيد: أهم ما يجري الآن في الدفعة -->
+    <section class="section container ng-status-section" id="status" aria-label="الحالة والمواعيد">
+      <div data-guide-status="compact"></div>
+    </section>
+
     <!-- بريف الأسبوع: موجز أخبار مهنة المحاسبة (يظهر فقط عند وجود بريف منشور) -->
     <section class="section container nx-brief-section" id="weekly" aria-labelledby="briefTitle" hidden>
       <div class="nx-brief-card">
@@ -105,7 +112,7 @@
     <section class="section container" id="faqsSection" data-empty="true" hidden>
       <div class="section-heading">
         <div><span class="eyebrow"><i></i> دليل سريع</span><h2>الأسئلة الشائعة</h2><p>إجابات مختصرة عن أكثر الاستفسارات تداولاً بين الطلاب.</p></div>
-        <span class="heading-chip" id="faqsCountChip">7 أسئلة</span>
+        <span class="heading-chip" id="faqsCountChip">18 سؤالاً</span>
       </div>
       <div class="faq-list" id="faqList"></div>
     </section>
@@ -117,7 +124,9 @@
   <script src="js/supabase-config.js?v=v39-corner"></script>
   <script src="js/shell.js?v=v68-nav"></script>
   <script src="js/brief.js?v=v54-updates"></script>
-  <script src="js/faqs-defaults.js?v=v67-faq"></script>
+  <script src="js/faqs-defaults.js?v=v69-guide"></script>
+  <script src="js/guide-data.js?v=v69-guide"></script>
+  <script src="js/guide.js?v=v69-guide"></script>
   <script src="js/updates.js?v=v64-shared"></script>
   <script src="js/modern.js?v=v68-nav"></script>
   <script src="js/design-v3.js?v=v68-nav" defer></script>

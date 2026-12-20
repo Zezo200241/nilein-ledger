@@ -7,7 +7,7 @@ import re
 import subprocess
 import sys
 
-SCOPE_PAGES = ["index.html", "library.html", "years.html", "contribute.html", "updates.html", "about.html"]
+SCOPE_PAGES = ["index.html", "library.html", "years.html", "contribute.html", "updates.html", "about.html", "guide.html"]
 REF_PAGES = ["college.html", "challenge.html", "students.html", "wall.html"]
 ALL_PAGES = SCOPE_PAGES + REF_PAGES
 CSS_ORDER = ["css/styles.css", "css/polish.css", "css/modern.css", "css/design-v2.css"]

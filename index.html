@@ -66,6 +66,7 @@
   <link rel="stylesheet" href="css/polish.css?v=v67-dark">
   <link rel="stylesheet" href="css/modern.css?v=v68-nav">
   <link rel="stylesheet" href="css/design-v2.css?v=v68-nav">
+  <link rel="stylesheet" href="css/guide.css?v=v69-guide">
   <link rel="manifest" href="/manifest.json">
   <script src="js/analytics.js?v=v49-stats" defer></script>
 </head>
@@ -134,6 +135,7 @@
       </a>
       <div class="nav-links" id="navLinks">
         <a href="index.html">الرئيسية</a>
+        <a href="guide.html">دليل الطالب</a>
         <a href="years.html">السنوات الدراسية</a>
         <a href="library.html">المكتبة</a>
         <a href="contribute.html">ساهم معنا</a>
@@ -188,6 +190,11 @@
       </div>
     </section>
     </div>
+
+    <!-- الحالة والمواعيد: أهم ما يجري الآن في الدفعة -->
+    <section class="section container ng-status-section" id="status" aria-label="الحالة والمواعيد">
+      <div data-guide-status="compact"></div>
+    </section>
 
     <!-- وصول سريع: Bento Grid -->
     <section class="section container nx-bento-section" id="quick" aria-label="وصول سريع">
@@ -254,6 +261,20 @@
           <div class="nx-bento-foot">
             <span class="nx-bento-stat">جديد • مساحة ترفيهية</span>
             <span class="nx-bento-go">ادخل الركن <i>←</i></span>
+          </div>
+        </a>
+
+        <a class="nx-bento-card nx-card-guide nx-reveal" href="guide.html">
+          <span class="nx-bento-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A2.5 2.5 0 0 1 7.5 2H19v17.5H7.5A2.5 2.5 0 0 0 5 22Z"/><path d="M5 19.5A2.5 2.5 0 0 1 7.5 17H19"/><path d="M9 6.5h6M9 10h4"/><circle cx="17.5" cy="13.5" r="2.6"/><path d="M17.5 12.4v1.4l.9.6"/></svg>
+          </span>
+          <div class="nx-bento-copy">
+            <strong>دليل الطالب: الحالة والمواعيد والخدمات</strong>
+            <p>أهم ما يجري الآن، جداول المحاضرات والملاحق الرسمية، وخطوات النتائج والتسجيل والرسوم وإعادة التصحيح والمصطلحات في صفحة واحدة.</p>
+          </div>
+          <div class="nx-bento-foot">
+            <span class="nx-bento-stat">جديد • محدّث 20 ديسمبر</span>
+            <span class="nx-bento-go">افتح الدليل <i>←</i></span>
           </div>
         </a>
 
@@ -366,7 +387,9 @@
   <script src="js/supabase-config.js?v=v39-corner"></script>
   <script src="js/shell.js?v=v68-nav"></script>
   <script src="js/app.js?v=v66-split"></script>
-  <script src="js/faqs-defaults.js?v=v67-faq"></script>
+  <script src="js/faqs-defaults.js?v=v69-guide"></script>
+  <script src="js/guide-data.js?v=v69-guide"></script>
+  <script src="js/guide.js?v=v69-guide"></script>
   <script src="js/footer-ui.js?v=v65-split"></script>
   <script src="js/nilein-contrib.js?v=v66-split"></script>
   <script src="js/modern.js?v=v68-nav"></script>

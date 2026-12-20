@@ -20,7 +20,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 SITE_HOST = "https://acc-batch33.onrender.com"
 PUBLIC_PAGES = ["index.html", "college.html", "students.html", "challenge.html", "wall.html",
-                "updates.html", "library.html", "years.html", "contribute.html", "about.html"]
+                "updates.html", "library.html", "years.html", "contribute.html", "about.html", "guide.html"]
 SITEMAP_PATHS = {"/"} | {"/" + p for p in PUBLIC_PAGES if p != "index.html"}
 ALL_PAGES = PUBLIC_PAGES + ["admin.html", "reset-password.html"]
 SHELL_REQUIRED_HTML = {"/", "/index.html"} | {"/" + p for p in PUBLIC_PAGES if p != "index.html"}
