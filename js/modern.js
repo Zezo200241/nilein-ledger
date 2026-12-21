@@ -25,17 +25,15 @@
     home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M9.8 20v-5.4h4.4V20"/></svg>',
     library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15.5H6.5A2.5 2.5 0 0 0 4 21Z"/><path d="M4 18.5A2.5 2.5 0 0 1 6.5 16H19"/><path d="M8 7h7"/></svg>',
     exams: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>',
-    contributions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>',
-    guide: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.5C10 4.8 7.6 4.2 4 4.4v13.8c3.6-.2 6 .4 8 2.1 2-1.7 4.4-2.3 8-2.1V4.4c-3.6-.2-6 .4-8 2.1Z"/><path d="M12 6.5v13.8"/></svg>',
-    more: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>'
+    contributions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-7-9.2A4 4 0 0 1 12 8a4 4 0 0 1 7 2.8C19 15.6 12 20 12 20Z"/></svg>'
   };
 
   const ITEMS = [
     { id: "home", label: "الرئيسية", icon: ICONS.home, href: isHome ? "#home" : "index.html" },
     { id: "years", label: "السنوات", icon: ICONS.years, href: onYears ? "#years" : "years.html" },
     { id: "library", label: "المكتبة", icon: ICONS.library, href: "library.html" },
-    { id: "guide", label: "الدليل", icon: ICONS.guide, href: "guide.html" },
-    { id: "more", label: "المزيد", icon: ICONS.more, href: "#menu" }
+    { id: "exams", label: "الامتحانات", icon: ICONS.exams, href: "library.html#exams" },
+    { id: "contributions", label: "ساهم", icon: ICONS.contributions, href: onContribute ? "#contributions" : "contribute.html" }
   ];
 
   function buildBottomNav() {
@@ -68,11 +66,6 @@
   }
 
   function go(id) {
-    if (id === "more") {
-      const toggle = document.getElementById("menuToggle");
-      if (toggle) toggle.click();
-      return;
-    }
     if (id === "home" && isHome) {
       scrollTop();
       setActive("home");

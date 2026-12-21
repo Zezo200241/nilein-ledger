@@ -93,19 +93,9 @@
     const faqChip = document.getElementById("faqsCountChip");
     if (!faqList) return;
 
-    /* إزالة الأسئلة المكررة (نفس النص بعد توحيد الهمزات والتشكيل) */
-    const seenQ = new Set();
-    const normQ = (v) => String(v || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[\u064B-\u065F]/g, "").replace(/\s+/g, " ").trim();
-    list = list.filter((f) => {
-      const k = normQ(f.question);
-      if (!k || seenQ.has(k)) return false;
-      seenQ.add(k);
-      return true;
-    });
-
     if (list.length > 0) {
       if (faqSec) { faqSec.hidden = false; faqSec.dataset.empty = "false"; }
-      if (faqChip) faqChip.textContent = `${list.length} سؤالاً`;
+      if (faqChip) faqChip.textContent = `${list.length} أسئلة`;
       faqList.innerHTML = list
         .map(
           (f) => `

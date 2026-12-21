@@ -106,7 +106,6 @@
   };
 
   const runAll = () => {
-    if (window.__NILEIN_LAYOUT__) return;
     syncFaqs();
     syncSpacing();
     syncCompactFooter();
@@ -132,7 +131,6 @@
   const STYLE_ID = "nilein-three-tier-footer-style";
 
   const ensureStyles = () => {
-    if (window.__NILEIN_LAYOUT__) return;
     let st = document.getElementById(STYLE_ID);
     if (!st) {
       st = document.createElement("style");
@@ -335,7 +333,6 @@
   };
 
   const run = () => {
-    if (window.__NILEIN_LAYOUT__) return;
     buildThreeTierFooter();
   };
 

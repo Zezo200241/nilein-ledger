@@ -534,7 +534,7 @@
   function buildFull(root) {
     const card = el("div", "ng-notify");
     const main = el("div", "ng-notify-main");
-    const ico = el("span", "ng-notify-ico", "");
+    const ico = el("span", "ng-notify-ico", "🔔");
     ico.setAttribute("aria-hidden", "true");
     const img = el("img");
     img.src = ICON;
