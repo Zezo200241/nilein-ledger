@@ -50,7 +50,7 @@
     if (window.nileinData && window.nileinData.downloadCounts && typeof window.nileinData.downloadCounts === "object") return window.nileinData.downloadCounts;
     return {};
   }
-  function medalFor(idx) { return idx===0?"🥇":idx===1?"🥈":idx===2?"🥉":`#${idx+1}`; }
+  function medalFor(idx) { return idx < 3 ? String(idx + 1) : `#${idx+1}`; }
   function rankClass(idx){ return idx===0?"gold":idx===1?"silver":idx===2?"bronze":""; }
 
   function aggregate(items) {

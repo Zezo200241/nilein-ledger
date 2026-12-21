@@ -24,7 +24,9 @@
   <link rel="stylesheet" href="css/polish.css?v=v67-dark">
   <link rel="stylesheet" href="css/modern.css?v=v68-nav">
   <link rel="stylesheet" href="css/design-v2.css?v=v68-nav">
-  <link rel="stylesheet" href="css/guide.css?v=v71-guide">
+  <link rel="stylesheet" href="css/guide.css?v=v72-layout">
+  <link rel="stylesheet" href="css/tokens.css?v=v72-layout">
+  <link rel="stylesheet" href="css/layout-2026.css?v=v72-layout">
   <link rel="manifest" href="/manifest.json">
   <script src="js/analytics.js?v=v49-stats" defer></script>
 </head>
@@ -74,7 +76,7 @@
       <p>ابحث في المقررات والملفات الدراسية، احفظ ما يهمك في «محفوظاتي»، وتنقّل حسب السنة أو السمستر أو نوع الملف.</p>
       <div class="nx-corner-pills" aria-hidden="true">
         <span>بحث فوري</span>
-        <span>★ محفوظاتي</span>
+        <span><span class="nx-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="14" height="14"><path d="m12 3.8 2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.5l5.4-.8Z"/></svg></span>محفوظاتي</span>
         <span>بنك الامتحانات</span>
       </div>
     </section>
@@ -84,7 +86,7 @@
         <div class="library-toolbar">
           <label class="search-box">
             <span>⌕</span>
-            <input id="searchInput" type="search" placeholder="ابحث عن مادة أو ملف... (اضغط / للبحث)" autocomplete="off" autocapitalize="off" spellcheck="false">
+            <input id="searchInput" type="search" placeholder="ابحث عن مادة أو ملف..." autocomplete="off" autocapitalize="off" spellcheck="false">
             <button type="button" class="search-clear" id="searchClear" aria-label="مسح البحث" hidden>×</button>
             <kbd id="searchShortcutHint">Ctrl + K</kbd>
           </label>
@@ -156,7 +158,7 @@
       </div>
       <div class="preview-actions-row">
         <button class="button button-primary preview-action" id="previewAction" type="button" disabled>الملف غير متاح حالياً</button>
-        <button class="button button-quiet preview-action-print" id="previewActionPrint" type="button" disabled>🖨 طباع الملف</button>
+        <button class="button button-quiet preview-action-print" id="previewActionPrint" type="button" disabled>طباعة الملف</button>
         <button class="button button-quiet preview-share" id="previewShare" type="button" aria-label="مشاركة المادة">
           <span>مشاركة</span> ↗
         </button>
@@ -266,10 +268,11 @@
   <script src="js/shell.js?v=v68-nav"></script>
   <script src="js/app.js?v=v66-split"></script>
   <script src="js/faqs-defaults.js?v=v67-faq"></script>
-  <script src="js/footer-ui.js?v=v65-split"></script>
+  <script src="js/footer-ui.js?v=v72-layout"></script>
   <script src="js/nilein-contrib.js?v=v66-split"></script>
   <script src="js/nilein-viewer.js?v=v39-corner"></script>
-  <script src="js/modern.js?v=v68-nav"></script>
+  <script src="js/modern.js?v=v72-layout"></script>
   <script src="js/design-v3.js?v=v68-nav" defer></script>
+<script src="js/layout.js?v=v72-layout"></script>
 </body>
 </html>

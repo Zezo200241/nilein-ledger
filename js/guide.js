@@ -239,6 +239,9 @@
 
     function paintEventCopy(evt) {
       if (!evt) return;
+      /* وسم «مباشر» يظهر فقط للأحداث القريبة خلال 21 يوماً */
+      const soon = evt.target ? (evt.target.getTime() - Date.now()) <= 21 * 86400000 : false;
+      live.hidden = !soon;
       eventTitle.textContent = evt.title;
       eventMeta.textContent = evt.meta || "";
       if (evt.href) {
@@ -736,6 +739,9 @@
       buttons.push(btn);
       list.appendChild(btn);
     });
+
+    /* حالة افتراضية مفعّلة بدل لوحة فارغة */
+    if (situations.length) select(situations[0]);
 
     append(layout, list, panel);
     host.replaceChildren(layout);

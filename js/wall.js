@@ -132,15 +132,8 @@
       img.decoding = "async";
       img.alt = row.caption ? String(row.caption).slice(0, 80) : "صورة من جدار الدفعة";
       const src = publicUrl(row.image_path);
-      const bg = 'url("' + String(src).replace(/"/g, "%22") + '")';
-      media.style.backgroundImage = bg;
       img.src = src;
       img.addEventListener("error", () => { fig.remove(); });
-      const blur = document.createElement("span");
-      blur.className = "nx-wall-blur";
-      blur.setAttribute("aria-hidden", "true");
-      blur.style.backgroundImage = bg;
-      media.appendChild(blur);
       media.appendChild(img);
 
       const isLiked = liked.has(row.id);
